@@ -1,7 +1,9 @@
 # Setting up PlayTrack Progress Reports on Google Sheets
 
-This takes about 10 minutes. You need the 5 files in this folder:
-`Code.gs`, `Index.html`, `Styles.html`, `Logo.html`, `App.html`.
+This takes about 10 minutes. You only need **2 files**: `Code.gs` and `Index.html`.
+Index.html loads the website's design and program from the PlayTrack files on GitHub (a fixed version), so there are no long files to copy.
+
+(`Styles.html`, `Logo.html` and `App.html` are only needed for an offline-style setup without GitHub. You can skip them.)
 
 ## 1. Create the Google Sheet
 1. Go to sheets.google.com and create a **blank spreadsheet**.
@@ -12,12 +14,10 @@ This takes about 10 minutes. You need the 5 files in this folder:
 1. In the Sheet, click **Extensions → Apps Script**. A new tab opens.
 2. Rename the project (top left, "Untitled project") to **PlayTrack Progress Reports**.
 3. **Code.gs:** delete everything in the editor, then paste the whole contents of `Code.gs`. Click 💾 Save.
-4. For each HTML file, click **＋** next to "Files", choose **HTML**, and type the name **without** ".html":
-   - `Index`: paste the contents of `Index.html`
-   - `Styles`: paste the contents of `Styles.html`
-   - `Logo`: paste the contents of `Logo.html`
-   - `App`: paste the contents of `App.html` (it's long; select all and paste)
+4. Click **＋** next to "Files", choose **HTML**, and type the name **Index** (without ".html").
+   Delete the starter code and paste the whole contents of `Index.html`.
 5. Click 💾 **Save**.
+   If you added Styles, Logo, or App files earlier, you can delete them (⋮ next to the file → Delete).
 
 ## 3. Create the tabs (one time)
 1. At the top of the editor, choose the function **setup** and click **▶ Run**.

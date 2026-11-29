@@ -3,17 +3,28 @@
 <head>
   <base target="_top">
   <meta charset="utf-8">
-  <?!= include('Styles'); ?>
+  <!-- The website's look and program are loaded from the PlayTrack GitHub files (fixed version). -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/benedictgamueda07-byte/awesome@3af4a41096511a76db45d9218e96a3044300dd66/playtrack-pr/app.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><img id="brand-logo" alt="UpKidz"><span>Progress Reports</span></div>
+    <div class="brand"><img id="brand-logo" alt=""><span>Progress Reports</span></div>
     <nav id="nav"></nav>
   </header>
-  <main id="view"></main>
+  <main id="view"><p style="padding:16px;font-family:Arial">Loading…</p></main>
   <div id="print-root"></div>
   <div id="toast"></div>
-  <?!= include('Logo'); ?>
-  <?!= include('App'); ?>
+  <script src="https://cdn.jsdelivr.net/gh/benedictgamueda07-byte/awesome@3af4a41096511a76db45d9218e96a3044300dd66/playtrack-pr/logo.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/benedictgamueda07-byte/awesome@3af4a41096511a76db45d9218e96a3044300dd66/playtrack-pr/app.js"></script>
+  <script>
+    // Shows a clear message if the program could not load.
+    setTimeout(function () {
+      if (!document.querySelector('#nav button')) {
+        document.getElementById('view').innerHTML =
+          '<div style="padding:16px;font-family:Arial;color:#B42318">The website could not start. ' +
+          'Check your internet connection and reload. If it keeps happening, press F12, open "Console", and send a screenshot of the red errors.</div>';
+      }
+    }, 8000);
+  </script>
 </body>
 </html>
