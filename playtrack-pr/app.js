@@ -108,14 +108,110 @@ function migrate(s) {
   s.design.show = Object.assign(defaultDesign().show, s.design.show || {});
   return s;
 }
+// ---------------------------------------------------------------- saving
+// Two modes:
+//  • Local: opened as a file. Everything is saved in this browser (localStorage).
+//  • Google: running as a Google Apps Script web app. Each changed record is saved
+//    as its own row in the Google Sheet, so teachers working at the same time
+//    don't overwrite each other's work.
+const REMOTE = !!(window.google && google.script && google.script.run);
 let saveTimer = null;
+let synced = {};          // key -> JSON last saved to the Sheet
+let syncing = false, syncAgain = false, lastLoad = 0;
+const SYNC = { state: 'idle', user: '' };
+
 function save() {
   clearTimeout(saveTimer);
+  if (REMOTE) { setSync('pending'); saveTimer = setTimeout(syncNow, 900); return; }
   saveTimer = setTimeout(() => {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
     catch (e) { toast('Could not save: browser storage is full. Use smaller photos or export and clear old data.'); }
   }, 250);
 }
+
+// Every record becomes one row: "Table|id" -> object
+function recordMap(st) {
+  const m = {};
+  st.children.forEach(x => { m['Children|' + x.id] = x; });
+  st.months.forEach(x => { m['Months|' + x.id] = x; });
+  st.themes.forEach(x => { m['Themes|' + x.id] = x; });
+  st.sessions.forEach(x => { m['Sessions|' + x.id] = x; });
+  Object.keys(st.obs || {}).forEach(sid => Object.keys(st.obs[sid] || {}).forEach(cid => { m[`Observations|${sid}|${cid}`] = st.obs[sid][cid]; }));
+  Object.keys(st.reports || {}).forEach(k => { m['Reports|' + k] = st.reports[k]; });
+  m['Config|settings'] = st.settings;
+  m['Config|design'] = st.design;
+  return m;
+}
+// Readable columns written next to the data, so the Sheet is easy to read.
+// Order must match HEADERS in Code.gs.
+function viewRow(table, id, x) {
+  const T = s => String(s == null ? '' : s).slice(0, 40000);
+  if (table === 'Children') return [x.fullName, x.nickname, x.pronoun, x.birthdate, x.program, x.start, x.end];
+  if (table === 'Months') return [x.label, x.start, x.end];
+  if (table === 'Themes') { const m = getMonth(x.monthId); return [m ? m.label : '', x.week, x.name, x.goal].concat(STATIONS.map(s => T((x.prepared || {})[s.k])), [T(x.tryHome)]); }
+  if (table === 'Sessions') { const t = getTheme(x.themeId); return [x.date, t ? t.name : '']; }
+  if (table === 'Observations') {
+    const [sid, cid] = id.split('|'); const s = S.sessions.find(q => q.id === sid), t = s && getTheme(s.themeId), c = getChild(cid);
+    return [s ? s.date : '', t ? t.name : '', c ? c.fullName : '', x.present === false ? 'Absent' : 'Present']
+      .concat(STATIONS.map(q => (x.levels || {})[q.k] || ''), STATIONS.map(q => T((x.notes || {})[q.k])), [(x.chips || []).join(', '), T(x.language), T(x.general)]);
+  }
+  if (table === 'Reports') { const [cid, mid] = id.split('|'); const c = getChild(cid), m = getMonth(mid); return [c ? c.fullName : '', m ? m.label : '', x.status, x.dateReported, T(x.strengths), T(x.comments)]; }
+  return [];
+}
+function syncNow() {
+  if (!REMOTE) return;
+  if (syncing) { syncAgain = true; return; }
+  const cur = recordMap(S), upserts = [], deletes = [], sent = {};
+  Object.keys(cur).forEach(k => {
+    const j = JSON.stringify(cur[k]);
+    if (synced[k] !== j) {
+      const i = k.indexOf('|'), table = k.slice(0, i), id = k.slice(i + 1);
+      upserts.push({ table, id, data: j, view: viewRow(table, id, cur[k]) }); sent[k] = j;
+    }
+  });
+  Object.keys(synced).forEach(k => { if (!(k in cur)) { const i = k.indexOf('|'); deletes.push({ table: k.slice(0, i), id: k.slice(i + 1) }); } });
+  if (!upserts.length && !deletes.length) { setSync('saved'); return; }
+  syncing = true; setSync('saving');
+  google.script.run
+    .withSuccessHandler(() => {
+      Object.assign(synced, sent); deletes.forEach(d => { delete synced[d.table + '|' + d.id]; });
+      syncing = false; setSync('saved');
+      if (syncAgain) { syncAgain = false; syncNow(); }
+    })
+    .withFailureHandler(err => {
+      syncing = false; setSync('error', err && err.message);
+      clearTimeout(saveTimer); saveTimer = setTimeout(syncNow, 8000); // retry
+    })
+    .saveChanges({ upserts, deletes });
+}
+function remoteLoad(cb) {
+  setSync('loading');
+  google.script.run
+    .withSuccessHandler(res => {
+      const data = JSON.parse(res);
+      SYNC.user = data.user || '';
+      S = migrate(data.state);
+      synced = {};
+      Object.entries(recordMap(S)).forEach(([k, v]) => { synced[k] = JSON.stringify(v); });
+      // settings/design rows that don't exist yet in the Sheet should be saved
+      if (!data.hasConfig) { delete synced['Config|settings']; delete synced['Config|design']; }
+      lastLoad = Date.now(); setSync('saved'); cb && cb();
+    })
+    .withFailureHandler(err => { setSync('error', err && err.message); $('#view').innerHTML = `<div class="card"><h2>Could not open the data</h2><p class="hint">${esc(err && err.message)}</p><p class="hint">Make sure the Google Sheet is shared with your Google account (${esc(SYNC.user || 'this account')}) as an Editor, then reload.</p></div>`; })
+    .getData();
+}
+function refreshFromSheet() {
+  if (!REMOTE) return;
+  if (syncing || SYNC.state === 'pending' || SYNC.state === 'saving') { toast('Still saving. Try again in a moment.'); return; }
+  remoteLoad(() => { render(); toast('Updated with the latest data.'); });
+}
+function setSync(state, msg) {
+  SYNC.state = state;
+  const el = $('#sync'); if (!el) return;
+  const txt = { idle: '', loading: 'Loading…', pending: 'Saving…', saving: 'Saving…', saved: '✓ Saved', error: '⚠ Not saved, retrying' }[state] || '';
+  el.textContent = txt; el.className = 'sync ' + state; el.title = msg || (SYNC.user ? 'Signed in as ' + SYNC.user : '');
+}
+window.addEventListener('beforeunload', e => { if (REMOTE && (syncing || SYNC.state === 'pending' || SYNC.state === 'error')) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------------------------------------------------------------- helpers
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -437,7 +533,12 @@ const VIEWS = [
   ['dashboard', 'Dashboard'], ['children', 'Children'], ['themes', 'Themes'], ['observe', 'Observe'],
   ['reports', 'Reports'], ['design', 'Design'], ['data', 'Data & Settings'],
 ];
-function renderNav() { $('#nav').innerHTML = VIEWS.map(([k, l]) => `<button data-nav="${k}" class="${UI.view === k ? 'on' : ''}">${l}</button>`).join(''); $('#brand-logo').src = S.settings.logo || ''; }
+function renderNav() {
+  $('#nav').innerHTML = VIEWS.map(([k, l]) => `<button data-nav="${k}" class="${UI.view === k ? 'on' : ''}">${l}</button>`).join('') +
+    (REMOTE ? `<button data-act="refresh" title="Load the latest changes from other teachers">↻ Refresh</button><span id="sync"></span>` : '');
+  $('#brand-logo').src = S.settings.logo || '';
+  if (REMOTE) setSync(SYNC.state);
+}
 function ensureMonth() {
   if (!UI.monthId || !getMonth(UI.monthId)) {
     const ms = sortedMonths(); const t = todayISO();
@@ -675,7 +776,7 @@ function vData() {
       <label class="f">Program name<input type="text" value="${esc(S.settings.programName)}" data-e="settings" data-f="programName"></label>
       <label class="f">Program length (months)<input type="number" min="1" max="24" value="${esc(S.settings.programMonths)}" data-e="settings" data-f="programMonths" data-num="1"></label></div></div>
     <div class="card"><h2>Backup</h2>
-      <div class="alert info">All data is saved in this browser on this computer only (${size} KB). Export a backup regularly, and use Import to move data to another computer.</div>
+      ${REMOTE ? `<div class="alert info">Data is saved in your Google Sheet and shared by all teachers${SYNC.user ? ` (you are signed in as ${esc(SYNC.user)})` : ''}. Google keeps the Sheet's version history (File → Version history) if you ever need to recover old data.</div>` : `<div class="alert info">All data is saved in this browser on this computer only (${size} KB). Export a backup regularly, and use Import to move data to another computer.</div>`}
       <div class="row"><button class="btn primary" data-act="export">Export backup (.json)</button>
         <label class="btn">Import backup<input type="file" accept="application/json,.json" hidden data-upload="import"></label></div></div>
     <div class="card"><h2>Start over</h2><div class="row">
@@ -757,9 +858,10 @@ document.addEventListener('click', e => {
     'logo-reset': () => { S.settings.logo = window.DEFAULT_LOGO || ''; },
     'add-sig': () => { S.settings.signatories.push({ name: '', role: '' }); },
     'del-sig': () => { S.settings.signatories.splice(Number(el.dataset.v), 1); },
+    'refresh': () => { refreshFromSheet(); return false; },
     'export': () => { const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }); const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = `playtrack-backup-${todayISO()}.json`; aEl.click(); return false; },
     'load-sample': () => { if (!confirm('Replace ALL current data with sample data?')) return false; S = sampleState(); UI.monthId = null; UI.childId = null; },
-    'clear-all': () => { if (!confirm('Delete ALL data in this browser? Export a backup first if you need it.')) return false; S = emptyState(); UI.monthId = null; UI.childId = null; },
+    'clear-all': () => { if (!confirm(REMOTE ? 'Delete ALL data in the Google Sheet for everyone? This cannot be undone here (use the Sheet\'s version history to recover).' : 'Delete ALL data in this browser? Export a backup first if you need it.')) return false; S = emptyState(); UI.monthId = null; UI.childId = null; },
   };
   if (!acts[a]) return;
   const r = acts[a]();
@@ -768,15 +870,25 @@ document.addEventListener('click', e => {
 });
 function addDays(iso, n) { const d = parseD(iso) || new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
+// Images are kept small: a Google Sheets cell holds at most 50,000 characters.
+const MAX_IMG_CHARS = 38000;
 function readImage(file, maxSide, cb, keepPng) {
   const fr = new FileReader();
   fr.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-      const cv = document.createElement('canvas'); cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      cb(keepPng ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.85));
+      let side = maxSide, url = '';
+      for (let tries = 0; tries < 8; tries++) {
+        const scale = Math.min(1, side / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+        const ctx = cv.getContext('2d');
+        if (!keepPng || tries > 0) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        url = keepPng && tries === 0 ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.8);
+        if (url.length <= MAX_IMG_CHARS) break;
+        side = Math.round(side * 0.8);
+      }
+      cb(url);
     };
     img.src = fr.result;
   };
@@ -785,8 +897,8 @@ function readImage(file, maxSide, cb, keepPng) {
 function handleUpload(el) {
   const f = el.files && el.files[0]; if (!f) return;
   const kind = el.dataset.upload;
-  if (kind === 'photo') readImage(f, 320, url => { const c = getChild(el.dataset.id); if (c) { c.photo = url; save(); render(); } });
-  else if (kind === 'logo') readImage(f, 600, url => { S.settings.logo = url; save(); render(); }, true);
+  if (kind === 'photo') readImage(f, 260, url => { const c = getChild(el.dataset.id); if (c) { c.photo = url; save(); render(); } });
+  else if (kind === 'logo') readImage(f, 400, url => { S.settings.logo = url; save(); render(); }, true);
   else if (kind === 'import') {
     const fr = new FileReader();
     fr.onload = () => {
@@ -856,6 +968,15 @@ function sampleState() {
 }
 
 // ---------------------------------------------------------------- start
-S = load();
-render();
+if (REMOTE) {
+  S = emptyState();
+  renderNav();
+  $('#view').innerHTML = '<div class="card hint">Loading data from Google Sheets…</div>';
+  remoteLoad(render);
+  // pick up other teachers' changes when coming back to the tab
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 120000 && SYNC.state === 'saved') refreshFromSheet(); });
+} else {
+  S = load();
+  render();
+}
 })();

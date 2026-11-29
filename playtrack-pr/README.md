@@ -2,9 +2,11 @@
 
 A simple website for writing the monthly Toddlers PlayTrack progress report around the 6 Stations of PlayTrack.
 
-## How to open it
-- **Easiest:** double-click `dist/PlayTrack-Progress-Reports.html`. It works offline in Chrome or Edge.
-- Or open `index.html` with `app.js`, `app.css`, and `logo.js` kept in the same folder.
+## Two ways to run it
+- **Google Sheets (shared by all teachers):** follow `apps-script/SETUP-GOOGLE.md`. Data is saved in a Google Sheet, and the website is hosted free by Google Apps Script.
+- **Offline, one computer:** double-click `dist/PlayTrack-Progress-Reports.html`. Data is saved in that browser only.
+
+Both are built from the same source (`app.js`, `app.css`, `logo.js`). After changing the source, run `python3 build.py` to update `dist/` and `apps-script/`.
 
 ## Workflow
 1. **Children:** add each child once (full name, nickname, pronoun, birthdate, package dates, photo).
@@ -28,6 +30,5 @@ Focus & Independence · Social Confidence · Communication and Language · Curio
 Levels: 1 Beginning · 2 Emerging · 3 Developing · 4 Confident
 
 ## Data
-- All data is stored **in the browser on this computer** (localStorage). Nothing is uploaded.
-- Use **Data & Settings → Export backup** regularly, and **Import** to move data to another computer.
-- To let all teachers share the same data from different devices, the next step is to add an online database with logins.
+- **Google version:** one row per record in the Sheet tabs (Children, Months, Themes, Sessions, Observations, Reports, Config). Only changed records are saved, so several teachers can work at once.
+- **Offline version:** stored in the browser (localStorage). Use **Data & Settings → Export backup** regularly.
