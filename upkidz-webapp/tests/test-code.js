@@ -59,7 +59,7 @@ run("__activeEmail = 'staff@example.com'");
 ok(run('getBootstrap()').dues['2026-10'].status === 'Paid', 'staff sees paid status');
 r = run(`setDuesStatus(2026, 10, false)`); ok(!r.ok && /owner/.test(r.message), 'staff cannot change dues', r.message);
 run("__activeEmail = 'owner@example.com'");
-r = run(`setDuesStatus(2026, 10, false)`); ok(r.ok && r.data.dues['2026-10'].status === 'Unpaid', 'owner marks unpaid');
+r = run(`setDuesStatus(2026, 10, false)`); ok(r.ok && r.data.dues['2026-10'].status === '', 'owner removes paid status (blank)');
 r = run(`setDuesStatus(2026, 13, true, 10)`); ok(!r.ok, 'invalid month rejected');
 r = run(`saveConfig({branch:'Malasiqui Branch', tHealthy:0.75})`); ok(r.ok && r.data.settings.config.branch === 'Malasiqui Branch' && r.data.settings.config.tHealthy === 0.75, 'config save');
 // import: Excel history layout with header at A3 (22 columns like the Excel file)

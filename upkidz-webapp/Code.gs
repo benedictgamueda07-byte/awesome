@@ -201,7 +201,7 @@ function readDues_() {
     var y = Number(r[0]), m = monthIndex_(r[1]);
     if (!y || !m) return;
     var iso = function (v) { return v instanceof Date ? v.toISOString() : (v || ''); };
-    out[y + '-' + m] = { status: String(r[3] || 'Unpaid'), amount: Number(r[2]) || 0, paidDate: iso(r[4]),
+    out[y + '-' + m] = { status: String(r[3] || ''), amount: Number(r[2]) || 0, paidDate: iso(r[4]),
       note: String(r[5] || ''), verifiedBy: String(r[6] || ''), verifiedAt: iso(r[7]) };
   });
   return out;
@@ -339,13 +339,13 @@ function setDuesStatus(year, month, paid, amount, paidDate, note) {
     var vals = n > 0 ? sh.getRange(2, 1, n, DUES_HEADERS.length).getValues() : [];
     var who = '';
     try { who = Session.getActiveUser().getEmail(); } catch (e) { }
-    var row = [y, MONTHS[m - 1], paid ? Math.round(amt * 100) / 100 : '', paid ? 'Paid' : 'Unpaid', pd,
+    var row = [y, MONTHS[m - 1], paid ? Math.round(amt * 100) / 100 : '', paid ? 'Paid' : '', pd,
       clean_(note).slice(0, 300), who, new Date()];
     var at = -1;
     for (var i = 0; i < vals.length; i++) if (Number(vals[i][0]) === y && monthIndex_(vals[i][1]) === m) at = i;
     if (at >= 0) sh.getRange(at + 2, 1, 1, row.length).setValues([row]);
     else sh.appendRow(row);
-    return { ok: true, message: MONTHS[m - 1] + ' ' + y + ' dues marked ' + (paid ? 'PAID' : 'unpaid') + '.', data: getBootstrap() };
+    return { ok: true, message: MONTHS[m - 1] + ' ' + y + (paid ? ' dues marked PAID.' : ': paid status removed.'), data: getBootstrap() };
   });
 }
 

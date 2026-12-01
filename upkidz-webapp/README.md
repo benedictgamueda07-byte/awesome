@@ -24,10 +24,10 @@ The whole project is **two files**:
   and **Re-enroll**.
 - **Monthly Records:** the three program tables for any month (sorted by package length, then name), with
   totals, royalty, marketing, total dues, retention and drops. Includes **Print**.
-  - **Dues & Payments:** every month's total dues with **Paid / Unpaid**, the date paid, the reference or
+  - **Dues & Payments:** every month's total dues with **✓ Paid** (blank until verified), the date paid, the reference or
     note, and who verified it.
   - **Only the owner can verify a payment:** click *Mark as paid*, enter the date and reference, then
-    *Verify as paid*. You can edit it or mark it unpaid later.
+    *Verify as paid*. You can edit it or remove the Paid status later.
   - The branch admin sees the status (also on the Dashboard Total Dues card) but cannot change it.
   - If the dues change after verification, the table flags "changed since verified".
   - Payments are stored in the **Dues** sheet.

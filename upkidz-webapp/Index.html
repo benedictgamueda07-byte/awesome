@@ -472,10 +472,7 @@ function statusTag(v, t, lower) {
 function curAbs() { return abs(S.year, S.month); }
 function duesRec(a) { return (S.data.dues || {})[Math.floor(a / 12) + '-' + (a % 12 + 1)] || null; }
 function duesPaid(a) { var d = duesRec(a); return !!(d && d.status === 'Paid'); }
-function duesBadge(a, amount) {
-  if (duesPaid(a)) return '<span class="badge good">✓ Paid</span>';
-  return amount > 0 ? '<span class="badge warn">Unpaid</span>' : '<span class="badge grey">No dues</span>';
-}
+function duesBadge(a) { return duesPaid(a) ? '<span class="badge good">✓ Paid</span>' : ''; }
 function fmtDate(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); }
 
 /* ---------------- chrome ---------------- */
@@ -533,7 +530,7 @@ function renderDashboard(el) {
       statCard(k.students, 'Active Students', mname + ' ' + S.year, 'monthly') +
       statCard(k.newCount + k.reCount, 'New Enrollments', k.newCount + ' new • ' + k.reCount + ' re-enrolled', 'students') +
       statCard(peso(k.equiv), 'Equivalent Sales', 'Σ price ÷ package months', 'performance') +
-      statCard(peso(k.dues), 'Total Dues', 'Royalty + Marketing • ' + (duesPaid(a) ? '✓ Paid' : k.dues > 0 ? 'Unpaid' : 'no dues'), 'monthly', true) +
+      statCard(peso(k.dues), 'Total Dues', 'Royalty + Marketing' + (duesPaid(a) ? ' • ✓ Paid' : ''), 'monthly', true) +
     '</div>' +
     '<div class="row-2">' +
       '<div class="card"><div class="card-h"><h3>Students</h3><span class="pill">' + mname + '</span></div>' +
@@ -820,7 +817,7 @@ function openDuesModal(m) {
     '<div class="sum-row"><span>Total dues</span><b style="color:var(--orange-600);font-size:18px">' + peso(k.dues, 2) + '</b></div></div>' +
     '<div class="fields" style="grid-template-columns:1fr"><div class="field"><label for="dDate">Date paid</label><input id="dDate" type="date" value="' + (paid && d.paidDate ? String(d.paidDate).slice(0, 10) : iso) + '"></div>' +
     '<div class="field"><label for="dNote">Reference / note (optional)</label><input id="dNote" maxlength="300" placeholder="e.g. OR #1234, BDO transfer" value="' + esc(paid ? d.note : '') + '"></div></div>' +
-    '<div class="btns"><button class="btn primary" id="dPaid">✓ Verify as paid</button>' + (paid ? '<button class="btn danger" id="dUnpaid">Mark unpaid</button>' : '') + '<button class="btn ghost" data-close>Cancel</button></div>';
+    '<div class="btns"><button class="btn primary" id="dPaid">✓ Verify as paid</button>' + (paid ? '<button class="btn danger" id="dUnpaid">Remove “Paid”</button>' : '') + '<button class="btn ghost" data-close>Cancel</button></div>';
   showModal();
   var send = function (isPaid) {
     call('setDuesStatus', S.year, m, isPaid, Math.round(k.dues * 100) / 100, document.getElementById('dDate').value, document.getElementById('dNote').value)
