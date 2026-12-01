@@ -12,6 +12,7 @@ Attribute VB_Name = "UpKidzEnrollment"
 '    SearchStudent         - show a student's profile (all enrollments)
 '    ReEnrollStudent       - fill the form for a returning student
 '    GoToDashboard         - navigation
+'    GoToBusinessHealth    - open the Business Health (KPI) sheet
 '    SortAllMonths         - re-sort every month (runs automatically after changes)
 '    RefreshEndOfYear      - rebuild the End of Year record (runs automatically)
 '    CopyForNextYear       - End of Year button: copy the record for next year
@@ -393,6 +394,11 @@ Public Sub ReEnrollStudent()
            ", then click SUBMIT ENROLLMENT. It will be saved as a re-enrollment under " & sid & ".", vbInformation
 End Sub
 
+Public Sub GoToBusinessHealth()
+    Worksheets("Business Health").Activate
+    Worksheets("Business Health").Range("B4").Select
+End Sub
+
 Public Sub GoToDashboard()
     Worksheets(SH_DASH).Activate
     Range("inProgram").Select
@@ -439,6 +445,9 @@ Private Sub BuildButtons(recreate As Boolean)
     PlaceButton ds, ds.Range("G12:H12"), "btnSearch", "PROFILE / SEARCH", "SearchStudent", RGB(32, 55, 100), 10
     PlaceButton ds, ds.Range("I12:J12"), "btnReenroll", "RE-ENROLL", "ReEnrollStudent", RGB(55, 86, 35), 10
     PlaceButton ss, ss.Range("J3:L3"), "btnBack", "BACK TO DASHBOARD", "GoToDashboard", RGB(32, 55, 100), 9
+    PlaceButton ds, ds.Range("G31:J31"), "btnHealth", "BUSINESS HEALTH", "GoToBusinessHealth", RGB(55, 86, 35), 11
+    PlaceButton Worksheets("Business Health"), Worksheets("Business Health").Range("D4:F4"), "btnBackBh", _
+                "BACK TO DASHBOARD", "GoToDashboard", RGB(32, 55, 100), 9
     PlaceButton eo, eo.Range("O3:R3"), "btnCopyEoy", "COPY FOR NEXT YEAR", "CopyForNextYear", RGB(55, 86, 35), 11
     PlaceButton bo, bo.Range("O3:R3"), "btnImport", "IMPORT / TRANSFER", "ImportCarryOver", RGB(55, 86, 35), 11
 End Sub

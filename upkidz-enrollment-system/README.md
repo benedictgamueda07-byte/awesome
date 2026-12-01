@@ -65,6 +65,32 @@ comes over, and every unfinished package continues in the new year's monthly she
 > of Year sheet; it does the same thing. If you changed prices or programs, copy the **Settings** sheet's
 > lists into the new file as well: a carried program must exist there.
 
+## 3b. Business Health (KPI sheet)
+Open it with the **BUSINESS HEALTH** button on the Dashboard (second tab). Everything is calculated
+automatically from the enrollment data; the only things you can type are the month and the targets.
+
+- **Month + health status:** pick a month (it starts at the current month). The banner shows
+  **HEALTHY / NEEDS ATTENTION / AT RISK** with a score.
+- **8 KPI cards:** Active Students (vs last month), Equivalent Sales (growth %), Avg Revenue per
+  Student, Retention Rate, Renewal Rate, Drop Rate, New + Re-enrolled, and Total Dues. Cards are marked
+  ● Good / ● Watch / ● Risk against the targets.
+- **Targets (white cells):** retention (good ≥ 85%, watch ≥ 70%), renewal (≥ 70% / ≥ 50%), drop rate
+  (≤ 5% / ≤ 10%), sales growth (≥ 0% / ≥ −5%), discount rate (≤ 10% / ≤ 15%), plus an optional monthly
+  sales target and active-students target. Change them to suit your branch.
+- **Health score:** each scored KPI earns Good = 2, Watch = 1, Risk = 0 points. Score = points ÷ maximum.
+  80%+ Healthy, 50–79% Needs attention, below 50% At risk. Renewal rate only counts for finished months.
+- **12-month trend table:** active students, net growth, new, re-enrollments, dropped, drop rate,
+  retention, packages ending, renewed, renewal rate, equivalent sales, sales growth, avg revenue per
+  student, new sales booked, discounts, discount rate, avg package length, total dues, program mix %,
+  health score, plus a year total/average row.
+- **Year to date, program mix, and 3 charts:** students vs sales; new / re-enrolled / dropped;
+  retention / renewal / drop rate.
+
+**Renewal rate** = students whose package *ended* that month (not dropped) who enrolled again later in
+any program, matched by Student ID. Recent months fill in as students re-enroll. Re-enrollments made in
+next year's file are not counted in this year's file. Keep names spelled the same, or the same child
+gets two Student IDs and the renewal is missed.
+
 ## 4. Formulas
 - **Per Month** (per student) = Net Price ÷ package months. Example: ₱18,000 for 6 Months = ₱3,000.
 - **Equivalent Sales** (per month) = sum of *Per Month* for every student on that month's sheet.

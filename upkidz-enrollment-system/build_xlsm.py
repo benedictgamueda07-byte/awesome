@@ -445,7 +445,10 @@ DASH_BUTTONS = [  # name, text, macro, color, size, c1, c2, (row1, row2) 0-based
     ("btnCancel", "CANCEL ENROLLMENT", "CancelEnrollment", "C00000", 10, 8, 9, (7, 7)),
     ("btnSearch", "PROFILE / SEARCH", "SearchStudent", "203764", 10, 6, 7, (11, 11)),
     ("btnReenroll", "RE-ENROLL", "ReEnrollStudent", "375623", 10, 8, 9, (11, 11)),
+    ("btnHealth", "BUSINESS HEALTH", "GoToBusinessHealth", "375623", 11, 6, 9, (30, 30)),
 ]
+BH_W = [14] + [12.5] * 22
+BH_BUTTONS = [("btnBackBh", "BACK TO DASHBOARD", "GoToDashboard", "203764", 9, 3, 5, (3, 3))]
 SEARCH_BUTTONS = [("btnBack", "BACK TO DASHBOARD", "GoToDashboard", "203764", 9, 9, 11, (2, 2))]
 CARRY_W = [18, 11, 16, 13, 22, 18, 26, 11, 10, 11, 10, 34, 26, 12, 11, 12, 12, 10, 12, 10, 16, 40, 10, 10, 40]
 EOY_BUTTONS = [("btnCopyEoy", "COPY FOR NEXT YEAR", "CopyForNextYear", "375623", 11, 14, 17, (2, 2))]
@@ -459,7 +462,28 @@ VBA_REL = "http://schemas.microsoft.com/office/2006/relationships/vbaProject"
 def add_drawing(files, sheet_part, drawing_name, anchors_xml):
     """Attach a new drawing part to a worksheet part (sheet must have no drawing yet)."""
     sheet_xml = files[sheet_part].decode("utf-8")
-    assert "<drawing " not in sheet_xml, f"{sheet_part} already has a drawing"
+    if "<drawing " in sheet_xml:
+        # sheet already has a drawing (e.g. charts): add the buttons to it
+        rid = re.search(r'<drawing [^>]*r:id="([^"]+)"', sheet_xml).group(1)
+        rels_part = sheet_part.replace("worksheets/", "worksheets/_rels/") + ".rels"
+        rels = files[rels_part].decode("utf-8")
+        tgt = None
+        for rel in re.findall(r'<Relationship\b[^>]*>', rels):
+            if 'Id="%s"' % rid in rel:
+                tgt = re.search(r'Target="([^"]+)"', rel).group(1)
+        dpart = tgt.lstrip("/") if tgt.startswith("/") else "xl/drawings/" + tgt.split("/")[-1]
+        dxml = files[dpart].decode("utf-8")
+        root_end = re.search(r"<(?:\w+:)?wsDr\b[^>]*", dxml).end()
+        root = dxml[:root_end]
+        if "xmlns:xdr=" not in root:
+            root += ' xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"'
+        if "xmlns:a=" not in root:
+            root += ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+        dxml = root + dxml[root_end:]
+        close = dxml.rindex("</")
+        dxml = dxml[:close] + "".join(anchors_xml) + dxml[close:]
+        files[dpart] = dxml.encode("utf-8")
+        return
     rels_part = sheet_part.replace("worksheets/", "worksheets/_rels/") + ".rels"
     if rels_part in files:
         rels = files[rels_part].decode("utf-8")
@@ -537,6 +561,8 @@ def main():
                 [anchor_xml(i + 1, *b[:5], b[5], b[6], b[7], DASH_W) for i, b in enumerate(DASH_BUTTONS)])
     add_drawing(files, part_of["Student Search"], f"drawing{nxt + 1}.xml",
                 [anchor_xml(i + 1, *b[:5], b[5], b[6], b[7], SEARCH_W) for i, b in enumerate(SEARCH_BUTTONS)])
+    add_drawing(files, part_of["Business Health"], f"drawing{nxt + 4}.xml",
+                [anchor_xml(100 + i, *b[:5], b[5], b[6], b[7], BH_W) for i, b in enumerate(BH_BUTTONS)])
     add_drawing(files, part_of["End of Year"], f"drawing{nxt + 2}.xml",
                 [anchor_xml(i + 1, *b[:5], b[5], b[6], b[7], CARRY_W) for i, b in enumerate(EOY_BUTTONS)])
     add_drawing(files, part_of["Beginning of Year"], f"drawing{nxt + 3}.xml",
