@@ -900,7 +900,12 @@ function renderSettings(el) {
     var v = c[key]; if (type === 'pct' && v !== '' && v !== null && v !== undefined) v = Math.round(Number(v) * 1000) / 10;
     return '<div class="field"><label for="c_' + key + '">' + label + '</label><input id="c_' + key + '" data-key="' + key + '" data-type="' + type + '" type="' + (type === 'text' ? 'text' : 'number') + '" step="any" value="' + esc(v === null || v === undefined ? '' : v) + '">' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
   };
-  el.innerHTML = '<div class="set-grid"><div class="card"><div class="card-h"><h3>Branch & targets</h3></div><div class="fields">' +
+  el.innerHTML = '<div class="card" style="margin-bottom:20px"><div class="card-h"><h3>Upload data</h3><span class="muted" style="font-size:12px">Excel (.xlsx), CSV or JSON</span></div>' +
+    '<p class="muted" style="margin:0 0 12px;font-size:13px">Upload enrollment records, e.g. a branch import file or the Excel system’s <b>Enrollment History</b>. Columns are matched by their header names ' +
+    '(Enrollment ID, Full Name, Program, Package, Start Month, …). Records already in the system are skipped, so uploading the same file twice is safe.</p>' +
+    '<div class="btns" style="margin-top:0"><label class="btn teal" for="upFile" style="cursor:pointer">Choose file…</label><input id="upFile" type="file" accept=".xlsx,.xls,.csv,.json" style="display:none"><span class="muted" id="upName" style="align-self:center;font-size:13px"></span></div>' +
+    '<div id="upPreview"></div></div>' +
+    '<div class="set-grid"><div class="card"><div class="card-h"><h3>Branch & targets</h3></div><div class="fields">' +
     f('branch', 'Branch name', 'text') + f('admin', 'Admin name', 'text') +
     f('royalty', 'Royalty rate (%)', 'pct') + f('marketing', 'Marketing contribution (%)', 'pct') +
     f('tRet', 'Target: retention at least (%)', 'pct') + f('tRenew', 'Target: renewal at least (%)', 'pct') +
@@ -913,6 +918,7 @@ function renderSettings(el) {
     S.data.settings.packages.map(function (p) { var pr = S.data.settings.programs.filter(function (x) { return x.program === p.program; })[0]; return '<tr><td>' + esc(p.program) + '</td><td>' + esc(pr ? pr.section : '—') + '</td><td>' + esc(p.package) + '</td><td class="num">' + p.months + '</td><td class="num">' + peso(p.fee) + '</td></tr>'; }).join('') +
     '</tbody></table></div>' +
     '<div style="margin-top:16px;font-size:13px" class="muted"><b style="color:var(--ink)">Importing your Excel data:</b> in the spreadsheet, paste the Excel “Enrollment History” (and “Previous Years”) table with its header row at <b>Import!A3</b>, then use the menu <b>UpKidz → Import rows from the Import sheet</b>. Rows already imported are skipped.</div></div></div>';
+  document.getElementById('upFile').onchange = function () { if (this.files && this.files[0]) readUpload(this.files[0]); this.value = ''; };
   document.getElementById('saveCfg').onclick = function () {
     var out = {};
     Array.prototype.forEach.call(document.querySelectorAll('[data-key]'), function (i) {
@@ -921,6 +927,113 @@ function renderSettings(el) {
     });
     call('saveConfig', out).then(function (r) { if (!r.ok) { toast(r.message, true); return; } loadData(r.data); toast(r.message); render(); }).catch(function (e) { toast(String(e), true); });
   };
+}
+
+/* ---------------- UPLOAD ---------------- */
+var XLSX_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+function loadXlsx() {
+  return new Promise(function (resolve, reject) {
+    if (window.XLSX) return resolve(window.XLSX);
+    var sc = document.createElement('script'); sc.src = XLSX_SRC;
+    sc.onload = function () { resolve(window.XLSX); }; sc.onerror = function () { reject(new Error('Could not load the Excel reader. Check your internet connection.')); };
+    document.head.appendChild(sc);
+  });
+}
+function cellOut(v) {
+  if (v instanceof Date) return v.getFullYear() + '-' + ('0' + (v.getMonth() + 1)).slice(-2) + '-' + ('0' + v.getDate()).slice(-2);
+  return v === null || v === undefined ? '' : v;
+}
+function findTable(rows, mustHave) {
+  for (var i = 0; i < Math.min(rows.length, 15); i++) {
+    var h = (rows[i] || []).map(function (x) { return String(x).trim().toLowerCase(); });
+    if (mustHave.every(function (k) { return h.indexOf(k) >= 0; })) {
+      var body = rows.slice(i + 1).filter(function (r) { return r.some(function (x) { return String(x).trim() !== ''; }); });
+      return [rows[i]].concat(body).map(function (r) { return r.map(cellOut); });
+    }
+  }
+  return null;
+}
+// JSON upload: { "enrollments": [ {"Enrollment ID": ..., "Full Name": ..., ...} ], "programs": [...], "priceList": [...] }
+// (or just an array of enrollment objects). Turned into the same header + rows tables as an Excel sheet.
+function objsToRows(list) {
+  if (!Array.isArray(list) || !list.length) return [];
+  if (Array.isArray(list[0])) return list;
+  var head = [];
+  list.forEach(function (o) { Object.keys(o || {}).forEach(function (k) { if (head.indexOf(k) < 0) head.push(k); }); });
+  return [head].concat(list.map(function (o) { return head.map(function (k) { var v = o[k]; return v === null || v === undefined ? '' : v; }); }));
+}
+function readJsonSheets(file) {
+  return new Promise(function (resolve, reject) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var j = JSON.parse(fr.result);
+        if (Array.isArray(j)) j = { enrollments: j };
+        resolve({ 'Import': objsToRows(j.enrollments || j.import || []), 'Programs': objsToRows(j.programs || []), 'Price List': objsToRows(j.priceList || j.packages || []) });
+      } catch (e) { reject(new Error('This is not a valid JSON file: ' + e.message)); }
+    };
+    fr.onerror = function () { reject(new Error('Could not read the file.')); };
+    fr.readAsText(file);
+  });
+}
+function readUpload(file) {
+  var box = document.getElementById('upPreview');
+  document.getElementById('upName').textContent = file.name;
+  box.innerHTML = '<div class="loading" style="padding:20px"><div class="spinner"></div>Reading file…</div>';
+  var isJson = /\.json$/i.test(file.name);
+  (isJson ? readJsonSheets(file) : loadXlsx().then(function (X) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        try {
+          var wb = X.read(new Uint8Array(fr.result), { type: 'array', cellDates: true }), out = {};
+          wb.SheetNames.forEach(function (n) { out[n] = X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }); });
+          resolve(out);
+        } catch (e) { reject(e); }
+      };
+      fr.onerror = function () { reject(new Error('Could not read the file.')); };
+      fr.readAsArrayBuffer(file);
+    });
+  })).then(function (sheets) {
+    var table = null, programs = null, packages = null;
+    var order = Object.keys(sheets).sort(function (a, b) {
+      var pri = function (n) { n = n.toLowerCase(); return n === 'import' ? 0 : n === 'enrollment history' ? 1 : n === 'enrollments' ? 2 : n === 'previous years' ? 3 : 9; };
+      return pri(a) - pri(b);
+    });
+    order.forEach(function (n) {
+      var rows = sheets[n];
+      if (!table) table = findTable(rows, ['enrollment id', 'full name']);
+      if (!programs) { var t = findTable(rows, ['program', 'section']); if (t && t[0].map(function (x) { return String(x).toLowerCase(); }).indexOf('package') < 0) programs = t; }
+      if (!packages) { var q = findTable(rows, ['program', 'package', 'months']); if (q && q[0].map(function (x) { return String(x).toLowerCase(); }).indexOf('enrollment id') < 0) packages = q; }
+    });
+    if (!table && !programs) throw new Error('No enrollment table found. The file needs a header row with "Enrollment ID" and "Full Name".');
+    var head = table ? table[0].map(function (x) { return String(x).trim().toLowerCase(); }) : [];
+    var missing = ['enrollment id', 'full name', 'program', 'package', 'start month'].filter(function (k) { return table && head.indexOf(k) < 0; });
+    if (missing.length) throw new Error('Missing column(s): ' + missing.join(', ') + '.');
+    var have = {}; S.enr.forEach(function (e) { have[String(e.eid).toUpperCase()] = true; });
+    var body = table ? table.slice(1).filter(function (r) { return String(r[head.indexOf('enrollment id')]).trim(); }) : [];
+    var fresh = body.filter(function (r) { return !have[String(r[head.indexOf('enrollment id')]).trim().toUpperCase()]; });
+    var ni = head.indexOf('full name'), pi = head.indexOf('program');
+    var progRows = programs ? programs.slice(1) : [], pkgRows = packages ? packages.slice(1).map(function (r) { var h = packages[0].map(function (x) { return String(x).toLowerCase(); }); return [r[h.indexOf('program')], r[h.indexOf('package')], r[h.indexOf('months')], r[h.indexOf('program fee')] !== undefined && h.indexOf('program fee') >= 0 ? r[h.indexOf('program fee')] : r[h.indexOf('fee')]]; }) : [];
+    if (programs) { var ph = programs[0].map(function (x) { return String(x).toLowerCase(); }); progRows = progRows.map(function (r) { return [r[ph.indexOf('program')], r[ph.indexOf('section')], ph.indexOf('short label') >= 0 ? r[ph.indexOf('short label')] : '']; }); }
+    box.innerHTML = '<div class="summary" style="margin-top:14px">' +
+      '<div class="sum-row"><span>Enrollment rows in the file</span><b>' + body.length + '</b></div>' +
+      '<div class="sum-row"><span>New — will be added</span><b style="color:var(--good)">' + fresh.length + '</b></div>' +
+      '<div class="sum-row"><span>Already in the system — skipped</span><b>' + (body.length - fresh.length) + '</b></div>' +
+      (fresh.length ? '<div class="sum-row"><span>Examples</span><b style="font-weight:500">' + fresh.slice(0, 4).map(function (r) { return esc(r[ni]) + ' (' + esc(r[pi]) + ')'; }).join(', ') + (fresh.length > 4 ? ', …' : '') + '</b></div>' : '') +
+      (programs ? '<label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:13px"><input type="checkbox" id="upCatalog" checked> Also replace the programs and price list with the file’s (' + progRows.length + ' programs, ' + pkgRows.length + ' packages)</label>' : '') +
+      '</div><div class="btns"><button class="btn primary" id="upGo"' + (fresh.length || programs ? '' : ' disabled') + '>' + (fresh.length ? 'Import ' + fresh.length + ' enrollment' + (fresh.length > 1 ? 's' : '') : 'Update programs only') + '</button><button class="btn ghost" id="upCancel">Cancel</button></div>';
+    document.getElementById('upCancel').onclick = function () { box.innerHTML = ''; document.getElementById('upName').textContent = ''; };
+    document.getElementById('upGo').onclick = function () {
+      var btn = this; btn.disabled = true; btn.textContent = 'Importing…';
+      var cat = document.getElementById('upCatalog');
+      call('importUpload', { table: table || [], programs: progRows, packages: pkgRows, updateCatalog: !!(cat && cat.checked) })
+        .then(function (r) {
+          if (!r.ok) { toast(r.message, true); btn.disabled = false; btn.textContent = 'Try again'; return; }
+          loadData(r.data); toast(r.message); render();
+        }).catch(function (e) { toast(String(e && e.message || e), true); btn.disabled = false; });
+    };
+  }).catch(function (e) { box.innerHTML = '<div class="check no" style="margin-top:12px">⚠ ' + esc(e.message || e) + '</div>'; });
 }
 
 /* ---------------- modal helpers ---------------- */

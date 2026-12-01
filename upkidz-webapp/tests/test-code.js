@@ -75,5 +75,18 @@ const b = run('getBootstrap()');
 ok(b.rows.length === 5 && typeof b.rows[0][2] === 'string', 'bootstrap rows + ISO dates', b.rows.length);
 const imp = b.rows.find(x => x[0] === 'UPK-2025-0007');
 ok(imp && imp[6] === 'Juan Dela Cruz' && imp[10] === 2025, 'imported row', JSON.stringify(imp));
+// website upload (importUpload): owner only, optional catalog replace, dedupe
+run("__activeEmail = 'staff@example.com'");
+r = run(`importUpload({table:[['Enrollment ID','Full Name','Program','Package','Start Month','Start Year'],['UPK-2024-0001','Up Load','Toddler PlayTrack','6 Months','March',2026]]})`);
+ok(!r.ok && /owner/.test(r.message), 'staff cannot upload', r.message);
+run("__activeEmail = 'owner@example.com'");
+const upT = `[['Enrollment ID','Full Name','Program','Package','Start Month','Start Year','Date Submitted'],['UPK-2024-0001','up load','Toddler PlayTrack','6 Months','March',2026,'2026-03-01'],['UPK-2026-0001','Dup','Toddler PlayTrack','6 Months','January',2026,'']]`;
+r = run(`importUpload({table:${upT}})`);
+ok(r.ok && r.imported === 1 && r.skipped === 1 && r.data.rows.some(x => x[0] === 'UPK-2024-0001' && x[6] === 'Up Load'), 'owner upload imports new, skips existing', r.message);
+r = run(`importUpload({table:${upT}})`); ok(r.ok && r.imported === 0, 'upload again adds nothing');
+r = run(`importUpload({table:[], updateCatalog:true, programs:[['Toddler PlayTrack','Toddlers Group',''],['Reading','One-on-One Tutoring','']], packages:[['Toddler PlayTrack','6 Months',6,18000],['Reading','1 Month',1,2000]]})`);
+ok(r.ok && /2 programs, 2 packages/.test(r.message), 'upload replaces programs + price list', r.message);
+r = run(`importUpload({table:[], updateCatalog:true, programs:[['X','Nowhere','']], packages:[['X','1 Month',1,100]]})`);
+ok(!r.ok, 'bad section rejected', r.message);
 r = run('loadSampleData()'); ok(!r.ok, 'sample data refuses non-empty sheet');
 console.log(`passed ${pass}, failed ${fail}`);

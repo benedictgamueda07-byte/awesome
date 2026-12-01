@@ -516,18 +516,69 @@ function importFromSheet() {
 
 function importRows_() {
   ensureSetup_();
-  var s = ss_();
-  var imp = s.getSheetByName(SH_IMP);
+  var imp = ss_().getSheetByName(SH_IMP);
   var last = imp.getLastRow(), lastC = imp.getLastColumn();
   if (last < 4) return { ok: false, message: 'Nothing to import. Paste the table (with its header row) at Import!A3.' };
-  var vals = imp.getRange(3, 1, last - 2, lastC).getValues();
+  try {
+    return importTable_(imp.getRange(3, 1, last - 2, lastC).getValues());
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+/**
+ * Owner only - called by the website's Settings > Upload data.
+ * payload = {table: [[header...], [row...], ...], programs: [[Program, Section, Short label]...],
+ *            packages: [[Program, Package, Months, Fee]...], updateCatalog: true/false}
+ * Dates arrive as ISO strings.
+ */
+function importUpload(payload) {
+  if (!canEditSettings_()) return { ok: false, message: 'Only the owner can upload data.' };
+  ensureSetup_();
+  return withLock_(function () {
+    var parts = [];
+    try {
+      if (payload && payload.updateCatalog && payload.programs && payload.programs.length) {
+        parts.push(writeCatalog_(payload.programs, payload.packages || []));
+      }
+      var res = (payload && payload.table && payload.table.length > 1) ? importTable_(payload.table) : { ok: true, message: 'No enrollment rows in the file.' };
+      parts.push(res.message);
+      return { ok: true, message: parts.join('\n'), imported: res.imported || 0, skipped: res.skipped || 0, data: getBootstrap() };
+    } catch (e) {
+      return { ok: false, message: e.message };
+    }
+  });
+}
+
+/** Replaces the Settings programs table (D) and price list (H) with the uploaded ones. */
+function writeCatalog_(programs, packages) {
+  var progs = programs.map(function (r) { return [clean_(r[0]), clean_(r[1]), clean_(r[2])]; }).filter(function (r) { return r[0]; });
+  var pkgs = packages.map(function (r) { return [clean_(r[0]), clean_(r[1]), Number(r[2]) || 0, Number(r[3]) || 0]; }).filter(function (r) { return r[0] && r[1]; });
+  progs.forEach(function (r) {
+    if (SECTIONS.indexOf(r[1]) < 0) throw new Error('Program "' + r[0] + '" has an unknown section "' + r[1] + '". Use: ' + SECTIONS.join(', ') + '.');
+  });
+  pkgs.forEach(function (r) {
+    if (!(r[2] >= 1 && r[2] <= 12) || !(r[3] > 0)) throw new Error('Package "' + r[0] + ' - ' + r[1] + '" needs 1-12 months and a fee.');
+  });
+  var set = ss_().getSheetByName(SH_SET);
+  var rows = Math.max(set.getLastRow(), 4 + Math.max(progs.length, pkgs.length)) - 3;
+  set.getRange(4, 4, rows, 3).setValues(Array.apply(null, Array(rows)).map(function () { return ['', '', '']; }));
+  set.getRange(4, 8, rows, 4).setValues(Array.apply(null, Array(rows)).map(function () { return ['', '', '', '']; }));
+  if (progs.length) set.getRange(4, 4, progs.length, 3).setValues(progs);
+  if (pkgs.length) set.getRange(4, 8, pkgs.length, 4).setValues(pkgs);
+  return 'Programs and price list updated (' + progs.length + ' programs, ' + pkgs.length + ' packages).';
+}
+
+/** vals[0] = header row; columns are matched by header name. */
+function importTable_(vals) {
+  var s = ss_();
   var head = vals[0].map(function (h) { return clean_(h).toLowerCase(); });
   var alias = { 'months covered (this year)': 'months covered', 'drop month': 'last month attended',
     'last month': 'last month attended' };
   var col = {};
   head.forEach(function (h, i) { col[alias[h] || h] = i; });
   ['enrollment id', 'full name', 'program', 'package', 'start month'].forEach(function (k) {
-    if (!(k in col)) throw new Error('The Import sheet needs a "' + k + '" column in row 3.');
+    if (!(k in col)) throw new Error('The data needs a "' + k + '" column in its header row.');
   });
   var g = function (r, k) { return (k in col) ? r[col[k]] : ''; };
   var rows = readEnrollments_();
@@ -548,7 +599,7 @@ function importRows_() {
     var fee = Number(g(r, 'program fee')) || 0, disc = Number(g(r, 'discount')) || 0;
     var net = Number(g(r, 'net price')) || (fee - disc);
     var status = clean_(g(r, 'status')) || 'Active';
-    out.push([eid, clean_(g(r, 'student id')), g(r, 'date submitted') || new Date(), clean_(g(r, 'type')) || 'New',
+    out.push([eid, clean_(g(r, 'student id')), toDate_(g(r, 'date submitted')) || new Date(), clean_(g(r, 'type')) || 'New',
       program, section, properName_(clean_(g(r, 'full name'))), clean_(g(r, 'package')), months,
       MONTHS[monthIndex_(g(r, 'start month')) - 1] || '', startYear, fee, disc, net,
       Number(g(r, 'per month')) || (months ? Math.round(net / months * 100) / 100 : 0), status,
@@ -565,7 +616,14 @@ function importRows_() {
     }
   });
   if (out.length) s.getSheetByName(SH_ENR).getRange(rows.length + 2, 1, out.length, ENR_HEADERS.length).setValues(out);
-  return { ok: true, message: 'Imported ' + out.length + ' enrollment(s). Skipped ' + skipped + ' already in the system.' };
+  return { ok: true, imported: out.length, skipped: skipped,
+    message: 'Imported ' + out.length + ' enrollment(s). Skipped ' + skipped + ' already in the system.' };
+}
+
+function toDate_(v) {
+  if (v instanceof Date) return v;
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) { var d = new Date(v); return isNaN(d.getTime()) ? null : d; }
+  return null;
 }
 
 // =============================================================================

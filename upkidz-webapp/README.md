@@ -40,7 +40,7 @@ The whole project is **two files**:
   Then a 12-month trend grouped the same way, and 2 charts.
 - **Settings** *(only you, the account that deployed the app, can see or change these)*: branch name
   (shown under the logo), admin
-  name, royalty and marketing rates, KPI targets, and the price list. To let another account manage
+  name, royalty and marketing rates, KPI targets, the price list, and **Upload data**. To let another account manage
   Settings, add its email to `SETTINGS_EDITORS` at the top of Code.gs.
 
 ## Setup (about 10 minutes)
@@ -53,7 +53,7 @@ The whole project is **two files**:
 4. *(Optional)* **Project Settings → Show "appsscript.json"**, then paste `appsscript.json`. This sets the
    Manila time zone and makes the web app private to you by default.
 5. Save. Choose the function **setup** in the toolbar, click **Run**, and allow the permissions.
-   This creates the sheets **Enrollments, Settings, Marketing, Import**.
+   This creates the sheets **Enrollments, Settings, Dues, Import**.
    - Check **Settings**: branch name, rates, targets, programs (with Section) and the price list.
 6. **Deploy → New deployment → ⚙ Web app.**
    - *Execute as:* **Me**.
@@ -71,10 +71,23 @@ Back in the spreadsheet, the **UpKidz** menu (after reloading the sheet) has *Se
 2. Otherwise the one it used before.
 3. Otherwise it **creates "UpKidz Enrollment Database"** in your Google Drive automatically.
 
-The sidebar link **Open Spreadsheet** always opens the one in use. To force a specific spreadsheet, paste
+Run **showDatabaseUrl** in the editor to see which one is in use. To force a specific spreadsheet, paste
 its ID (the long code in its URL) into `var SPREADSHEET_ID = '';` near the top of Code.gs.
 
-## Bringing in your Excel data
+## Bringing in your data
+### From the website (easiest)
+1. Open the web app → **Settings** (only the owner sees it) → **Upload data** → **Choose file…**
+2. Pick an **Excel (.xlsx)**, **CSV** or **JSON** file. The app finds the sheet with an *Enrollment ID* /
+   *Full Name* header row (e.g. the **Import** sheet of a branch import file, or the Excel system's
+   **Enrollment History**).
+3. A preview shows how many rows are **new** and how many are **already in the system** (skipped).
+   If the file also has **Programs** and **Price List** sheets, tick the box to replace them in Settings.
+4. Click **Import**. Uploading the same file again adds nothing.
+
+JSON format: `{"programs":[{"Program":…,"Section":…,"Short label":…}], "priceList":[{"Program":…,"Package":…,"Months":…,"Program Fee":…}], "enrollments":[{"Enrollment ID":…,"Full Name":…,"Program":…,"Package":…,"Start Month":…,"Start Year":…, …}]}`
+(the same column names as the Enrollments sheet; a plain array of enrollments also works).
+
+### Through the spreadsheet
 1. In the Excel file, select the **Enrollment History** table *including its header row*, and copy it.
 2. In the Google Sheet, open **Import**, click **A3**, and paste.
    - Do the same afterwards for **Previous Years** if you have it: clear the Import rows first, then paste
@@ -93,12 +106,11 @@ Same rules as the Excel system:
 - Retention = students also enrolled last month ÷ last month's students.
 - Renewal = packages that ended (not dropped) whose student enrolled again later.
 - LTV = total paid ÷ students.
-- AOV = average net price per enrollment.
-- Cost per new student = marketing spend ÷ new students.
+- Average package value = average net price per enrollment.
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:
-- `node tests/test-code.js` runs 25 checks: enrollment, re-enrollment, duplicates, validation, drops, price
-  kept on edit, cancel, marketing spend, settings, and import de-duplication.
+- `node tests/test-code.js` runs 38 checks: enrollment, re-enrollment, duplicates, validation, drops, price
+  kept on edit, cancel, owner-only settings / dues / upload, and import de-duplication.
 - `node tests/build-preview.js sample <path-to-chart.umd.js>` builds `preview.html`, a fully working copy of
   the web app (with fictional sample data) that you can open in a browser.
