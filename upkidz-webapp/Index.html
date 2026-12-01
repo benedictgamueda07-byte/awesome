@@ -160,6 +160,9 @@
 
   /* monthly records */
   .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .sortbar { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .sortbar select { height: 40px; border-radius: 10px; border: 0; padding: 0 10px; background: #fff; font: inherit; font-size: 13px; font-weight: 500; }
+  .sortdir { height: 40px; width: 40px; border-radius: 10px; border: 0; background: #fff; font-size: 16px; font-weight: 700; cursor: pointer; color: var(--orange); }
   .toolbar select { height: 40px; border-radius: 10px; border: 0; padding: 0 10px; background: #fff; font-weight: 500; }
   .kpi-band { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 18px; }
   .kpi { background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); border-top: 4px solid var(--orange); }
@@ -739,6 +742,8 @@ function renderStudents(el) {
     s.spent = s.list.filter(function (e) { return e.live; }).reduce(function (t, e) { return t + e.net; }, 0);
     var live = s.list.filter(function (e) { return e.live; });
     s.lastAbs = live.length ? Math.max.apply(null, live.map(function (e) { return e.lastAbs; })) : null;
+    s.firstAbs = live.length ? Math.min.apply(null, live.map(function (e) { return e.start; })) : null;
+    s.count = live.length;
     s.programs = Array.from(new Set(live.map(function (e) { return e.program; })));
   });
   var q = S.query.toLowerCase();
@@ -746,15 +751,29 @@ function renderStudents(el) {
     if (S.filter === 'active' && !s.activeNow) return false;
     if (S.filter === 'inactive' && s.activeNow) return false;
     return !q || s.name.toLowerCase().indexOf(q) >= 0 || String(s.sid).toLowerCase().indexOf(q) >= 0;
-  }).sort(function (x, y) { return x.name.localeCompare(y.name); });
+  });
+  // Sort: name, first month enrolled, last month attended, total spent, total enrollments (↑/↓ toggles direction)
+  var SORTS = { name: ['Name (A–Z)', 'name', 1], first: ['First month enrolled', 'firstAbs', 1], last: ['Last month attended', 'lastAbs', -1], spent: ['Total spent', 'spent', -1], count: ['Total enrollments', 'count', -1] };
+  var so = SORTS[S.sort] ? S.sort : 'name', sd = SORTS[so][2] * (S.sortRev ? -1 : 1), sk = SORTS[so][1];
+  shown.sort(function (x, y) {
+    var vx = x[sk], vy = y[sk];
+    if (vx === null || vx === undefined) return 1; if (vy === null || vy === undefined) return -1;
+    var c = sk === 'name' ? vx.localeCompare(vy) : vx - vy;
+    return c * sd || x.name.localeCompare(y.name);
+  });
+  var ascending = sd > 0;
   el.innerHTML = '<div class="toolbar">' + monthPicker() + '<div class="chips">' +
     [['all', 'All students'], ['active', 'Active in ' + MONTHS[S.month - 1]], ['inactive', 'Not active']].map(function (c) { return '<button class="chip ' + (S.filter === c[0] ? 'on' : '') + '" data-filter="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
-    '</div><span class="muted" style="margin-left:auto;font-size:12px">' + shown.length + ' of ' + list.length + ' students</span></div>' +
-    '<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Programs</th><th class="num">Enrollments</th><th class="num">Total spent</th><th>Last month</th><th>Status</th></tr></thead><tbody>' +
+    '</div><div class="sortbar"><span class="muted" style="font-size:12px">' + shown.length + ' of ' + list.length + ' students</span>' +
+      '<label class="muted" for="stuSort" style="font-size:12px">Sort by</label><select id="stuSort">' + Object.keys(SORTS).map(function (k) { return '<option value="' + k + '"' + (k === so ? ' selected' : '') + '>' + SORTS[k][0] + '</option>'; }).join('') + '</select>' +
+      '<button class="sortdir" id="stuSortDir" title="' + (ascending ? 'Ascending — click for descending' : 'Descending — click for ascending') + '">' + (ascending ? '↑' : '↓') + '</button></div></div>' +
+    '<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Programs</th><th class="num">Enrollments</th><th class="num">Total spent</th><th>First month</th><th>Last month</th><th>Status</th></tr></thead><tbody>' +
     (shown.length ? shown.map(function (s) {
-      return '<tr class="click" data-sid="' + esc(s.sid) + '"><td><div style="display:flex;gap:10px;align-items:center"><div class="avatar">' + esc(initials(s.name)) + '</div><b style="font-weight:600">' + esc(s.name) + '</b></div></td><td>' + esc(s.sid) + '</td><td>' + esc(s.programs.join(', ') || '—') + '</td><td class="num">' + s.list.filter(function (e) { return e.live; }).length + '</td><td class="num">' + peso(s.spent) + '</td><td>' + (s.lastAbs !== null ? absLabel(s.lastAbs, true) : '—') + '</td><td>' + (s.activeNow ? '<span class="badge good">Active</span>' : '<span class="badge grey">Not active</span>') + '</td></tr>';
-    }).join('') : '<tr><td colspan="7" class="empty-state">No students found.</td></tr>') +
+      return '<tr class="click" data-sid="' + esc(s.sid) + '"><td><div style="display:flex;gap:10px;align-items:center"><div class="avatar">' + esc(initials(s.name)) + '</div><b style="font-weight:600">' + esc(s.name) + '</b></div></td><td>' + esc(s.sid) + '</td><td>' + esc(s.programs.join(', ') || '—') + '</td><td class="num">' + s.count + '</td><td class="num">' + peso(s.spent) + '</td><td>' + (s.firstAbs !== null ? absLabel(s.firstAbs, true) : '—') + '</td><td>' + (s.lastAbs !== null ? absLabel(s.lastAbs, true) : '—') + '</td><td>' + (s.activeNow ? '<span class="badge good">Active</span>' : '<span class="badge grey">Not active</span>') + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty-state">No students found.</td></tr>') +
     '</tbody></table></div></div>';
+  document.getElementById('stuSort').onchange = function () { S.sort = this.value; S.sortRev = false; render(); };
+  document.getElementById('stuSortDir').onclick = function () { S.sortRev = !S.sortRev; render(); };
 }
 function openProfile(sid) {
   var s = students().filter(function (x) { return x.sid === sid; })[0]; if (!s) return;

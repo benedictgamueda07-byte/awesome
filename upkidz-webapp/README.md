@@ -22,7 +22,8 @@ The whole project is **two files**:
 - **Add Student:** program, package, name (capitalised automatically), start month and year (suggested from
   the last student added; the year can be last year, this year or next year), and discount. The live summary shows duration, fee, net price and per month, and
   flags returning students and packages that continue into next year.
-- **Students:** search and filters. A profile shows each student's history, with **Edit / Drop**, **Cancel**
+- **Students:** search, filters, and **Sort by** (top right): name, first month enrolled, last month attended,
+  total spent, or total enrollments; the arrow button flips the order. A profile shows each student's history, with **Edit / Drop**, **Cancel**
   and **Re-enroll**.
 - **Monthly Records:** the three program tables for any month (sorted by package length, then name), with
   totals, royalty, marketing, total dues, retention and drops. Includes **Print**.
