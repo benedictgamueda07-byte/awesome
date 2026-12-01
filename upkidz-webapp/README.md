@@ -1,0 +1,87 @@
+# UpKidz Enrollment System — Google Apps Script web app
+
+A browser version of the UpKidz Enrollment System. The UI is a dashboard in the style of the
+"Edusync" reference, in UpKidz orange and teal, with the UpKidz logo. The data lives in a
+**Google Sheet**, so there are no macros to enable, it works on phones, and **one sheet holds every
+year** (no End of Year / Beginning of Year copy-paste).
+
+| File | Put it in Apps Script as |
+|---|---|
+| `Code.gs` | Script file **Code.gs** (server: database, saving, validation, import) |
+| `Index.html` | HTML file **Index** (page layout) |
+| `Styles.html` | HTML file **Styles** (design) |
+| `App.html` | HTML file **App** (all pages, KPIs and charts) |
+| `Logo.html` | HTML file **Logo** (the UpKidz logo, embedded) |
+| `appsscript.json` | Project manifest (optional, see step 4) |
+
+## Pages
+- **Dashboard:** active students, new enrollments, equivalent sales, total dues; students per program
+  (donut); equivalent sales and dues for the last 8 months; enrollment flow (new / re-enrolled /
+  dropped); recent enrollments; program performance; top packages; calendar; **renewals due** with a
+  one-click Re-enroll; recent activity.
+- **Enroll:** program, package (filtered by program), name (capitalised automatically), start month and
+  year, discount. The live summary shows duration, fee, net price and per month, and flags packages that
+  continue into next year and **returning students** (saved as a re-enrollment under the same Student ID).
+  It warns about duplicates and blocks invalid entries.
+- **Students:** search and filters. Click a student to open their **profile**: total spent, enrollments,
+  months enrolled, full history, **Edit / Drop** (status Dropped + last month attended), and **Re-enroll**.
+- **Monthly Records:** the three program tables (Toddlers, Preschool, One-on-One) for any month, sorted by
+  package length then name, plus the KPI band (students, equivalent sales, royalty, marketing, total dues,
+  retention, dropped). Includes **Print**.
+- **Business Health:** **HEALTHY / NEEDS ATTENTION**, 12 KPI cards (including **Lifetime Value**,
+  **Average Order Value**, **Repeat Student Rate**, and **Cost per New Student / LTV:CAC**), targets,
+  customer value, year to date, a 12-month trend where you type monthly marketing spend, and 3 charts.
+- **Settings:** branch name, admin name, royalty and marketing rates, KPI targets. Programs and the price
+  list are edited in the Settings sheet.
+
+## Setup (about 10 minutes)
+1. Create a new **Google Sheet** (e.g. "UpKidz Enrollment – Malasiqui").
+2. In the sheet: **Extensions → Apps Script**.
+3. Add the files:
+   - Replace the contents of `Code.gs` with this `Code.gs`.
+   - Click **＋ → HTML** and create **Index**, **Styles**, **App** and **Logo** (without ".html"). Paste
+     the matching file contents into each. `Logo.html` is one long line of text, so paste all of it.
+4. *(Optional)* **Project Settings → Show "appsscript.json"**, then paste `appsscript.json`. This sets the
+   Manila time zone and makes the web app private to you by default.
+5. Save. Choose the function **setup** in the toolbar, click **Run**, and allow the permissions.
+   This creates the sheets **Enrollments, Settings, Marketing, Import**.
+   - Check **Settings**: branch name, rates, targets, programs (with Section) and the price list.
+6. **Deploy → New deployment → ⚙ Web app.**
+   - *Execute as:* **Me**.
+   - *Who has access:* **Only myself**, or **Anyone within [your Google Workspace]** if staff should use
+     it. Avoid "Anyone": the data is about children.
+   - Click **Deploy** and open the **Web app URL**. Bookmark it, or add it to a phone's home screen.
+7. After you change the code: **Deploy → Manage deployments → Edit → Version: New version → Deploy**.
+   The URL stays the same.
+
+Back in the spreadsheet, the **UpKidz** menu (after reloading the sheet) has *Set up / repair sheets*,
+*Import rows from the Import sheet*, and *Load sample data* (fictional names, only into an empty sheet).
+
+## Bringing in your Excel data
+1. In the Excel file, select the **Enrollment History** table *including its header row*, and copy it.
+2. In the Google Sheet, open **Import**, click **A3**, and paste.
+   - Do the same afterwards for **Previous Years** if you have it: clear the Import rows first, then paste
+     at A3 again.
+3. Menu **UpKidz → Import rows from the Import sheet**. Rows already in the system are skipped, so
+   carried-over copies of the same enrollment are counted once.
+
+Columns are matched by header name, so the Excel layout works as-is. Every year can go into the same
+sheet: the app works out which months each package covers from Start Month/Year and the package length.
+
+## How the numbers are calculated
+Same rules as the Excel system:
+- Per month = net price ÷ package months.
+- Equivalent sales = Σ per month of the students active that month.
+- Royalty and marketing use the Settings rates; total dues = royalty + marketing.
+- Retention = students also enrolled last month ÷ last month's students.
+- Renewal = packages that ended (not dropped) whose student enrolled again later.
+- LTV = total paid ÷ students.
+- AOV = average net price per enrollment.
+- Cost per new student = marketing spend ÷ new students.
+
+## Tests
+`tests/` runs the real `Code.gs` against an in-memory spreadsheet:
+- `node tests/test-code.js` runs 25 checks: enrollment, re-enrollment, duplicates, validation, drops, price
+  kept on edit, cancel, marketing spend, settings, and import de-duplication.
+- `node tests/build-preview.js sample <path-to-chart.umd.js>` builds `preview.html`, a fully working copy of
+  the web app (with fictional sample data) that you can open in a browser.

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UpKidz Enrollment System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><img id="logo" alt="UpKidz"></div>
+      <nav class="nav" id="nav"></nav>
+      <div class="nav nav-bottom" id="navBottom"></div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" placeholder="Search student" autocomplete="off">
+          <div class="search-results" id="searchResults"></div>
+        </div>
+        <select id="yearSel" class="year-sel" aria-label="Year"></select>
+        <button class="accent-btn" id="quickAdd" title="New enrollment" aria-label="New enrollment">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </header>
+      <div class="content" id="content">
+        <div class="loading"><div class="spinner"></div>Loading UpKidz data…</div>
+      </div>
+      <footer class="foot" id="foot"></footer>
+    </main>
+  </div>
+  <div class="modal" id="modal" aria-hidden="true"><div class="modal-box" id="modalBox"></div></div>
+  <div class="toasts" id="toasts"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script>var LOGO_SRC = 'data:image/png;base64,<?!= include('Logo'); ?>';</script>
+  <?!= include('App'); ?>
+</body>
+</html>

@@ -1,0 +1,539 @@
+/**
+ * UpKidz Enrollment System - Google Apps Script web app
+ * ------------------------------------------------------
+ * Database: the Google Sheet this script is bound to.
+ *   Enrollments  one row per enrollment (same columns as the Excel "Enrollment History")
+ *   Settings     branch details, rates, targets, programs and price list
+ *   Marketing    monthly local marketing spend (for cost per new student)
+ *   Import       paste Excel "Enrollment History" / "Previous Years" rows here, then
+ *                menu UpKidz > Import rows from the Import sheet
+ *
+ * One sheet holds every year - months are worked out from Start Month/Year + package.
+ */
+
+var SH_ENR = 'Enrollments';
+var SH_SET = 'Settings';
+var SH_MKT = 'Marketing';
+var SH_IMP = 'Import';
+
+var ENR_HEADERS = ['Enrollment ID', 'Student ID', 'Date Submitted', 'Type', 'Program', 'Section',
+  'Full Name', 'Package', 'Months', 'Start Month', 'Start Year', 'Program Fee', 'Discount',
+  'Net Price', 'Per Month', 'Status', 'Last Month Attended', 'Last Month Year', 'Last Updated', 'Remarks'];
+var C = {}; ENR_HEADERS.forEach(function (h, i) { C[h] = i; });
+
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+  'September', 'October', 'November', 'December'];
+var SECTIONS = ['Toddlers Group', 'Preschool Group', 'One-on-One Tutoring'];
+var SECTION_BASE = { 'Toddlers Group': 'Toddler PlayTrack', 'Preschool Group': 'Preschool PlayTrack',
+  'One-on-One Tutoring': 'One-on-One Tutoring' };
+
+var CONFIG_KEYS = [
+  ['Branch name', 'branch', 'Main Branch'],
+  ['Admin name', 'admin', 'Admin'],
+  ['Royalty rate', 'royalty', 0.05],
+  ['Marketing contribution rate', 'marketing', 0.02],
+  ['Target: retention rate at least', 'tRet', 0.85],
+  ['Target: renewal rate at least', 'tRenew', 0.70],
+  ['Target: drop rate at most', 'tDrop', 0.05],
+  ['Target: sales growth at least', 'tGrowth', 0],
+  ['Target: discount rate at most', 'tDisc', 0.10],
+  ['Target: monthly equivalent sales (optional)', 'tSales', ''],
+  ['Target: active students (optional)', 'tStud', ''],
+  ['HEALTHY when KPIs on target reach', 'tHealthy', 0.80]
+];
+var DEFAULT_PROGRAMS = [
+  ['Toddler PlayTrack', 'Toddlers Group', ''], ['Toddler PlayTrack VIP', 'Toddlers Group', 'VIP'],
+  ['Preschool PlayTrack', 'Preschool Group', ''], ['One-on-One Tutoring 4x', 'One-on-One Tutoring', '4x'],
+  ['One-on-One Tutoring 2x', 'One-on-One Tutoring', '2x']];
+var DEFAULT_PACKAGES = [
+  ['Toddler PlayTrack', '3 Months', 3, 10000], ['Toddler PlayTrack', '6 Months', 6, 18000],
+  ['Toddler PlayTrack VIP', '3 Months', 3, 15000], ['Toddler PlayTrack VIP', '6 Months', 6, 24000],
+  ['Preschool PlayTrack', '3 Months', 3, 15000], ['Preschool PlayTrack', '6 Months', 6, 24000],
+  ['One-on-One Tutoring 4x', '1 Month', 1, 3500], ['One-on-One Tutoring 4x', '2 Months', 2, 6500],
+  ['One-on-One Tutoring 2x', '1 Month', 1, 2000], ['One-on-One Tutoring 2x', '3 Months', 3, 5000],
+  ['One-on-One Tutoring 2x', '10 Months', 10, 15700]];
+
+// =============================================================================
+// WEB APP
+// =============================================================================
+function doGet() {
+  ensureSetup_();
+  return HtmlService.createTemplateFromFile('Index').evaluate()
+    .setTitle('UpKidz Enrollment System')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function include(name) {
+  return HtmlService.createHtmlOutputFromFile(name).getContent();
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('UpKidz')
+    .addItem('Set up / repair sheets', 'setup')
+    .addItem('Import rows from the Import sheet', 'importFromSheet')
+    .addSeparator()
+    .addItem('Load sample data (demo)', 'loadSampleData')
+    .addToUi();
+}
+
+// =============================================================================
+// SPREADSHEET ACCESS + SETUP
+// =============================================================================
+function ss_() {
+  var s = null;
+  try { s = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { s = null; }
+  if (!s) {
+    var id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+    if (!id) throw new Error('Open the spreadsheet and run UpKidz > Set up / repair sheets first.');
+    s = SpreadsheetApp.openById(id);
+  }
+  return s;
+}
+
+function setup() {
+  ensureSetup_();
+  try { SpreadsheetApp.getUi().alert('UpKidz sheets are ready.\n\nNext: Deploy > New deployment > Web app.'); } catch (e) { }
+}
+
+function ensureSetup_() {
+  var s = ss_();
+  try { PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', s.getId()); } catch (e) { }
+  var enr = s.getSheetByName(SH_ENR);
+  if (!enr) {
+    enr = s.insertSheet(SH_ENR);
+    enr.getRange(1, 1, 1, ENR_HEADERS.length).setValues([ENR_HEADERS])
+      .setFontWeight('bold').setBackground('#1f2a44').setFontColor('#ffffff');
+    enr.setFrozenRows(1);
+  }
+  var set = s.getSheetByName(SH_SET);
+  if (!set) {
+    set = s.insertSheet(SH_SET);
+    set.getRange('A1').setValue('UPKIDZ SETTINGS (edit the values in column B and the tables)').setFontWeight('bold');
+    set.getRange(3, 1, 1, 2).setValues([['Setting', 'Value']]).setFontWeight('bold');
+    set.getRange(4, 1, CONFIG_KEYS.length, 2).setValues(CONFIG_KEYS.map(function (k) { return [k[0], k[2]]; }));
+    set.getRange(3, 4, 1, 3).setValues([['Program', 'Section', 'Short label']]).setFontWeight('bold');
+    set.getRange(4, 4, DEFAULT_PROGRAMS.length, 3).setValues(DEFAULT_PROGRAMS);
+    set.getRange(3, 8, 1, 4).setValues([['Program', 'Package', 'Months', 'Program Fee']]).setFontWeight('bold');
+    set.getRange(4, 8, DEFAULT_PACKAGES.length, 4).setValues(DEFAULT_PACKAGES);
+  }
+  var mkt = s.getSheetByName(SH_MKT);
+  if (!mkt) {
+    mkt = s.insertSheet(SH_MKT);
+    mkt.getRange(1, 1, 1, 3).setValues([['Year', 'Month', 'Marketing Spend']]).setFontWeight('bold');
+  }
+  var imp = s.getSheetByName(SH_IMP);
+  if (!imp) {
+    imp = s.insertSheet(SH_IMP);
+    imp.getRange('A1').setValue('Paste the Excel "Enrollment History" (or "Previous Years") table here, INCLUDING its header row, ' +
+      'starting at cell A3. Then use the menu: UpKidz > Import rows from the Import sheet.');
+  }
+}
+
+// =============================================================================
+// READ
+// =============================================================================
+function readSettings_() {
+  var set = ss_().getSheetByName(SH_SET);
+  var last = Math.max(set.getLastRow(), 4);
+  var vals = set.getRange(1, 1, last, 11).getValues();
+  var config = {};
+  CONFIG_KEYS.forEach(function (k) { config[k[1]] = k[2]; });
+  var byLabel = {};
+  CONFIG_KEYS.forEach(function (k) { byLabel[k[0].toLowerCase()] = k[1]; });
+  var programs = [], packages = [];
+  for (var r = 3; r < vals.length; r++) {
+    var row = vals[r];
+    var key = byLabel[String(row[0]).trim().toLowerCase()];
+    if (key) config[key] = row[1];
+    if (String(row[3]).trim()) programs.push({ program: clean_(row[3]), section: clean_(row[4]), short: clean_(row[5]) });
+    if (String(row[7]).trim()) packages.push({ program: clean_(row[7]), package: clean_(row[8]),
+      months: Number(row[9]) || 0, fee: Number(row[10]) || 0 });
+  }
+  return { config: config, programs: programs, packages: packages };
+}
+
+function readEnrollments_() {
+  var sh = ss_().getSheetByName(SH_ENR);
+  var n = sh.getLastRow() - 1;
+  if (n <= 0) return [];
+  return sh.getRange(2, 1, n, ENR_HEADERS.length).getValues().filter(function (r) { return String(r[0]).trim() !== ''; });
+}
+
+function readMarketing_() {
+  var sh = ss_().getSheetByName(SH_MKT);
+  var n = sh.getLastRow() - 1;
+  var out = {};
+  if (n <= 0) return out;
+  sh.getRange(2, 1, n, 3).getValues().forEach(function (r) {
+    if (r[0] && r[1]) out[Number(r[0]) + '-' + monthIndex_(r[1])] = Number(r[2]) || 0;
+  });
+  return out;
+}
+
+/** Everything the page needs, in one call (dates as ISO strings). */
+function getBootstrap() {
+  ensureSetup_();
+  var settings = readSettings_();
+  var rows = readEnrollments_().map(function (r) {
+    return r.map(function (v) { return (v instanceof Date) ? v.toISOString() : v; });
+  });
+  var email = '';
+  try { email = Session.getActiveUser().getEmail(); } catch (e) { }
+  var url = '';
+  try { url = ss_().getUrl(); } catch (e) { }
+  return { settings: settings, headers: ENR_HEADERS, rows: rows, marketing: readMarketing_(),
+    user: email, sheetUrl: url, now: new Date().toISOString() };
+}
+
+// =============================================================================
+// WRITE
+// =============================================================================
+/**
+ * f = {program, name, package, startMonth, startYear, discount}
+ * Returns {ok, message, data} or {needsConfirm, message} or {ok:false, message}.
+ */
+function submitEnrollment(f, force) {
+  return withLock_(function () {
+    var v = validate_(f, null);
+    if (v.error) return { ok: false, message: v.error };
+    var rows = readEnrollments_();
+    var dup = duplicateMonths_(rows, v, null);
+    if (dup && !force) {
+      return { needsConfirm: true, message: v.name + ' is already in ' + v.section + ' for ' + dup +
+        '. Add anyway? (Only if this is a different student with the same name.)' };
+    }
+    var sid = findStudentId_(rows, v.name);
+    var type = sid ? 'Re-enrollment' : 'New';
+    if (!sid) sid = nextId_(rows, C['Student ID'], 'STU-' + v.startYear + '-');
+    var eid = nextId_(rows, C['Enrollment ID'], 'UPK-' + v.startYear + '-');
+    var now = new Date();
+    var row = [eid, sid, now, type, v.program, v.section, v.name, v.package, v.months,
+      MONTHS[v.startMonth - 1], v.startYear, v.fee, v.discount, v.net, v.perMonth, 'Active', '', '', now,
+      type === 'New' ? 'Submitted.' : 'Re-enrolled.'];
+    ss_().getSheetByName(SH_ENR).appendRow(row);
+    return { ok: true, message: (type === 'New' ? 'Enrollment' : 'Re-enrollment') + ' saved: ' + v.name +
+      ' (' + eid + ', ' + sid + ') - ' + monthRangeText_(v.startMonth, v.startYear, v.months), data: getBootstrap() };
+  });
+}
+
+/**
+ * f = {program, name, package, startMonth, startYear, discount, status, lastMonth, lastYear}
+ */
+function updateEnrollment(id, f, force) {
+  return withLock_(function () {
+    var sh = ss_().getSheetByName(SH_ENR);
+    var rows = readEnrollments_();
+    var idx = findRow_(rows, id);
+    if (idx < 0) return { ok: false, message: 'Enrollment ' + id + ' was not found.' };
+    var old = rows[idx];
+    if (old[C['Status']] === 'Cancelled') return { ok: false, message: 'A cancelled enrollment cannot be edited.' };
+    var v = validate_(f, old);
+    if (v.error) return { ok: false, message: v.error };
+    var dup = duplicateMonths_(rows, v, id);
+    if (dup && !force) {
+      return { needsConfirm: true, message: v.name + ' is already in ' + v.section + ' for ' + dup + '. Save anyway?' };
+    }
+    var r = old.slice();
+    r[C['Program']] = v.program; r[C['Section']] = v.section; r[C['Full Name']] = v.name;
+    r[C['Package']] = v.package; r[C['Months']] = v.months; r[C['Start Month']] = MONTHS[v.startMonth - 1];
+    r[C['Start Year']] = v.startYear; r[C['Program Fee']] = v.fee; r[C['Discount']] = v.discount;
+    r[C['Net Price']] = v.net; r[C['Per Month']] = v.perMonth; r[C['Status']] = v.status;
+    r[C['Last Month Attended']] = v.status === 'Dropped' ? MONTHS[v.lastMonth - 1] : '';
+    r[C['Last Month Year']] = v.status === 'Dropped' ? v.lastYear : '';
+    r[C['Last Updated']] = new Date();
+    r[C['Remarks']] = String(old[C['Remarks']] || '') + (v.status === 'Dropped'
+      ? ' Dropped - last month ' + MONTHS[v.lastMonth - 1] + ' ' + v.lastYear + '.'
+      : ' Edited ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd') + '.');
+    if (r[C['Date Submitted']] instanceof Date === false && r[C['Date Submitted']]) r[C['Date Submitted']] = new Date(r[C['Date Submitted']]);
+    sh.getRange(idx + 2, 1, 1, ENR_HEADERS.length).setValues([r]);
+    return { ok: true, message: 'Saved ' + id + (v.status === 'Dropped' ? ' - dropped, last month ' +
+      MONTHS[v.lastMonth - 1] + ' ' + v.lastYear : '') + '.', data: getBootstrap() };
+  });
+}
+
+function cancelEnrollment(id) {
+  return withLock_(function () {
+    var sh = ss_().getSheetByName(SH_ENR);
+    var rows = readEnrollments_();
+    var idx = findRow_(rows, id);
+    if (idx < 0) return { ok: false, message: 'Enrollment ' + id + ' was not found.' };
+    if (rows[idx][C['Status']] === 'Cancelled') return { ok: false, message: id + ' is already cancelled.' };
+    sh.getRange(idx + 2, C['Status'] + 1).setValue('Cancelled');
+    sh.getRange(idx + 2, C['Last Updated'] + 1).setValue(new Date());
+    sh.getRange(idx + 2, C['Remarks'] + 1).setValue(String(rows[idx][C['Remarks']] || '') + ' Cancelled.');
+    return { ok: true, message: id + ' cancelled.', data: getBootstrap() };
+  });
+}
+
+function saveMarketingSpend(year, month, amount) {
+  return withLock_(function () {
+    var sh = ss_().getSheetByName(SH_MKT);
+    var n = sh.getLastRow() - 1;
+    var vals = n > 0 ? sh.getRange(2, 1, n, 3).getValues() : [];
+    var m = monthIndex_(month);
+    var amt = amount === '' || amount === null ? '' : Number(amount);
+    if (amt !== '' && (isNaN(amt) || amt < 0)) return { ok: false, message: 'Marketing spend must be a number.' };
+    for (var i = 0; i < vals.length; i++) {
+      if (Number(vals[i][0]) === Number(year) && monthIndex_(vals[i][1]) === m) {
+        sh.getRange(i + 2, 3).setValue(amt);
+        return { ok: true, data: getBootstrap() };
+      }
+    }
+    sh.appendRow([Number(year), MONTHS[m - 1], amt]);
+    return { ok: true, data: getBootstrap() };
+  });
+}
+
+/** Saves the Settings "Value" column for the keys sent from the Settings page. */
+function saveConfig(cfg) {
+  return withLock_(function () {
+    var set = ss_().getSheetByName(SH_SET);
+    var last = Math.max(set.getLastRow(), 4);
+    var vals = set.getRange(1, 1, last, 2).getValues();
+    CONFIG_KEYS.forEach(function (k) {
+      if (!(k[1] in cfg)) return;
+      for (var r = 3; r < vals.length; r++) {
+        if (String(vals[r][0]).trim().toLowerCase() === k[0].toLowerCase()) {
+          set.getRange(r + 1, 2).setValue(cfg[k[1]]);
+          return;
+        }
+      }
+    });
+    return { ok: true, message: 'Settings saved.', data: getBootstrap() };
+  });
+}
+
+// =============================================================================
+// VALIDATION + HELPERS
+// =============================================================================
+function validate_(f, old) {
+  var settings = readSettings_();
+  var v = {};
+  v.program = clean_(f.program);
+  v.name = properName_(clean_(f.name));
+  v.package = clean_(f.package);
+  v.startMonth = monthIndex_(f.startMonth);
+  v.startYear = Number(f.startYear) || 0;
+  v.discount = f.discount === '' || f.discount === null || f.discount === undefined ? 0 : Number(f.discount);
+  v.status = (String(f.status || 'Active').toLowerCase() === 'dropped') ? 'Dropped' : 'Active';
+  v.lastMonth = monthIndex_(f.lastMonth);
+  v.lastYear = Number(f.lastYear) || 0;
+  var p = settings.programs.filter(function (x) { return x.program.toLowerCase() === v.program.toLowerCase(); })[0];
+  var problems = [];
+  if (!v.program) problems.push('Select a program.');
+  else if (!p) problems.push('Program "' + v.program + '" is not in the Settings programs table.');
+  if (!v.name) problems.push('Enter the full name.');
+  if (!v.package) problems.push('Select a package.');
+  if (!v.startMonth) problems.push('Select the start month.');
+  if (v.startYear < 2000 || v.startYear > 2100) problems.push('Select the start year.');
+  if (isNaN(v.discount) || v.discount < 0) problems.push('Discount must be zero or more.');
+  v.section = p ? p.section : (old ? old[C['Section']] : '');
+  if (p && SECTIONS.indexOf(v.section) < 0) problems.push('Program "' + v.program + '" has no valid Section in Settings.');
+  // price: keep the recorded price when program + package did not change
+  if (old && String(old[C['Program']]).toLowerCase() === v.program.toLowerCase() &&
+      String(old[C['Package']]).toLowerCase() === v.package.toLowerCase() && Number(old[C['Program Fee']]) > 0) {
+    v.months = Number(old[C['Months']]); v.fee = Number(old[C['Program Fee']]);
+  } else if (v.package) {
+    var pk = settings.packages.filter(function (x) {
+      return x.program.toLowerCase() === v.program.toLowerCase() && x.package.toLowerCase() === v.package.toLowerCase();
+    })[0];
+    if (!pk) problems.push('Package "' + v.package + '" is not listed for ' + v.program + ' in Settings.');
+    else { v.months = pk.months; v.fee = pk.fee; }
+  }
+  if (!problems.length) {
+    if (!(v.months >= 1 && v.months <= 12)) problems.push('The package must cover 1 to 12 months.');
+    if (!(v.fee > 0)) problems.push('The package has no fee in Settings.');
+    if (v.discount > v.fee) problems.push('The discount is greater than the program fee.');
+  }
+  if (v.status === 'Dropped') {
+    if (!old) problems.push('"Dropped" is only used when editing an enrollment.');
+    else if (!v.lastMonth || !v.lastYear) problems.push('Select the last month attended.');
+  }
+  if (problems.length) return { error: problems.join('\n') };
+  v.net = v.fee - v.discount;
+  v.perMonth = Math.round(v.net / v.months * 100) / 100;
+  if (v.status === 'Dropped') {
+    var start = v.startYear * 12 + v.startMonth - 1, last = v.lastYear * 12 + v.lastMonth - 1;
+    if (last < start || last > start + v.months - 1) return { error: 'The last month attended is outside this package (' +
+      monthRangeText_(v.startMonth, v.startYear, v.months) + ').' };
+    if (last === start + v.months - 1) return { error: 'That is the final month of the package - the student completes it normally, no drop needed.' };
+  }
+  return v;
+}
+
+function attendedAbs_(startMonth, startYear, months, status, lastMonth, lastYear) {
+  var start = startYear * 12 + startMonth - 1, n = months;
+  if (status === 'Dropped' && lastMonth && lastYear) n = (lastYear * 12 + lastMonth - 1) - start + 1;
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(start + i);
+  return out;
+}
+
+function duplicateMonths_(rows, v, excludeId) {
+  var mine = attendedAbs_(v.startMonth, v.startYear, v.months, v.status, v.lastMonth, v.lastYear);
+  var hits = {};
+  rows.forEach(function (r) {
+    if (r[C['Enrollment ID']] === excludeId || r[C['Status']] === 'Cancelled') return;
+    if (String(r[C['Section']]) !== v.section) return;
+    if (clean_(r[C['Full Name']]).toLowerCase() !== v.name.toLowerCase()) return;
+    attendedAbs_(monthIndex_(r[C['Start Month']]), Number(r[C['Start Year']]), Number(r[C['Months']]),
+      r[C['Status']], monthIndex_(r[C['Last Month Attended']]), Number(r[C['Last Month Year']])).forEach(function (a) {
+      if (mine.indexOf(a) >= 0) hits[a] = true;
+    });
+  });
+  var list = Object.keys(hits).map(Number).sort(function (a, b) { return a - b; })
+    .map(function (a) { return MONTHS[a % 12] + ' ' + Math.floor(a / 12); });
+  return list.join(', ');
+}
+
+function findStudentId_(rows, name) {
+  for (var i = 0; i < rows.length; i++) {
+    if (clean_(rows[i][C['Full Name']]).toLowerCase() === name.toLowerCase() && rows[i][C['Student ID']]) return rows[i][C['Student ID']];
+  }
+  return '';
+}
+
+function nextId_(rows, col, prefix) {
+  var mx = 0;
+  rows.forEach(function (r) {
+    var s = String(r[col]);
+    if (s.indexOf(prefix) === 0) { var n = parseInt(s.substring(prefix.length), 10); if (n > mx) mx = n; }
+  });
+  return prefix + ('0000' + (mx + 1)).slice(-4);
+}
+
+function findRow_(rows, id) {
+  for (var i = 0; i < rows.length; i++) if (String(rows[i][C['Enrollment ID']]).toUpperCase() === String(id).toUpperCase()) return i;
+  return -1;
+}
+
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function monthIndex_(m) {
+  if (typeof m === 'number') return m >= 1 && m <= 12 ? m : 0;
+  var s = String(m || '').trim().toLowerCase();
+  if (!s) return 0;
+  for (var i = 0; i < 12; i++) if (MONTHS[i].toLowerCase() === s || MONTHS[i].toLowerCase().substring(0, 3) === s.substring(0, 3)) return i + 1;
+  return 0;
+}
+
+function monthRangeText_(m, y, n) {
+  var end = y * 12 + m - 1 + n - 1;
+  return MONTHS[m - 1] + ' ' + y + (n > 1 ? ' - ' + MONTHS[end % 12] + ' ' + Math.floor(end / 12) : '');
+}
+
+function clean_(s) { return String(s === null || s === undefined ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+function properName_(s) {
+  s = s.toLowerCase();
+  var out = '', prev = ' ';
+  for (var i = 0; i < s.length; i++) {
+    var ch = s.charAt(i);
+    out += (' -\'.('.indexOf(prev) >= 0) ? ch.toUpperCase() : ch;
+    prev = ch;
+  }
+  return out;
+}
+
+// =============================================================================
+// IMPORT (Excel "Enrollment History" / "Previous Years" pasted at Import!A3)
+// =============================================================================
+function importFromSheet() {
+  var res = importRows_();
+  try { SpreadsheetApp.getUi().alert(res.message); } catch (e) { }
+  return res;
+}
+
+function importRows_() {
+  ensureSetup_();
+  var s = ss_();
+  var imp = s.getSheetByName(SH_IMP);
+  var last = imp.getLastRow(), lastC = imp.getLastColumn();
+  if (last < 4) return { ok: false, message: 'Nothing to import. Paste the table (with its header row) at Import!A3.' };
+  var vals = imp.getRange(3, 1, last - 2, lastC).getValues();
+  var head = vals[0].map(function (h) { return clean_(h).toLowerCase(); });
+  var alias = { 'months covered (this year)': 'months covered', 'drop month': 'last month attended',
+    'last month': 'last month attended' };
+  var col = {};
+  head.forEach(function (h, i) { col[alias[h] || h] = i; });
+  ['enrollment id', 'full name', 'program', 'package', 'start month'].forEach(function (k) {
+    if (!(k in col)) throw new Error('The Import sheet needs a "' + k + '" column in row 3.');
+  });
+  var g = function (r, k) { return (k in col) ? r[col[k]] : ''; };
+  var rows = readEnrollments_();
+  var have = {};
+  rows.forEach(function (r) { have[String(r[0]).toUpperCase()] = true; });
+  var settings = readSettings_();
+  var out = [], skipped = 0;
+  for (var i = 1; i < vals.length; i++) {
+    var r = vals[i];
+    var eid = clean_(g(r, 'enrollment id')).toUpperCase();
+    if (!eid) continue;
+    if (have[eid]) { skipped++; continue; }           // already imported (also skips carry-over copies)
+    var program = clean_(g(r, 'program'));
+    var p = settings.programs.filter(function (x) { return x.program.toLowerCase() === program.toLowerCase(); })[0];
+    var section = clean_(g(r, 'section')) || (p ? p.section : '');
+    var months = Number(g(r, 'months')) || 0;
+    var startYear = Number(g(r, 'start year')) || Number(g(r, 'record year')) || new Date().getFullYear();
+    var fee = Number(g(r, 'program fee')) || 0, disc = Number(g(r, 'discount')) || 0;
+    var net = Number(g(r, 'net price')) || (fee - disc);
+    var status = clean_(g(r, 'status')) || 'Active';
+    out.push([eid, clean_(g(r, 'student id')), g(r, 'date submitted') || new Date(), clean_(g(r, 'type')) || 'New',
+      program, section, properName_(clean_(g(r, 'full name'))), clean_(g(r, 'package')), months,
+      MONTHS[monthIndex_(g(r, 'start month')) - 1] || '', startYear, fee, disc, net,
+      Number(g(r, 'per month')) || (months ? Math.round(net / months * 100) / 100 : 0), status,
+      clean_(g(r, 'last month attended')), g(r, 'last month year') || '', new Date(),
+      (clean_(g(r, 'remarks')) + ' Imported.').trim()]);
+    have[eid] = true;
+  }
+  // give missing Student IDs, matching by name
+  var all = rows.concat(out);
+  out.forEach(function (r) {
+    if (!r[1]) {
+      var sid = findStudentId_(all.filter(function (x) { return x[1]; }), r[6]);
+      r[1] = sid || nextId_(all, 1, 'STU-' + r[10] + '-');
+    }
+  });
+  if (out.length) s.getSheetByName(SH_ENR).getRange(rows.length + 2, 1, out.length, ENR_HEADERS.length).setValues(out);
+  return { ok: true, message: 'Imported ' + out.length + ' enrollment(s). Skipped ' + skipped + ' already in the system.' };
+}
+
+// =============================================================================
+// SAMPLE DATA (fictional names, for trying the app)
+// =============================================================================
+function loadSampleData() {
+  ensureSetup_();
+  var sh = ss_().getSheetByName(SH_ENR);
+  if (sh.getLastRow() > 1) {
+    try { SpreadsheetApp.getUi().alert('The Enrollments sheet already has data - sample data was not added.'); } catch (e) { }
+    return { ok: false, message: 'Enrollments already has data.' };
+  }
+  var first = ['Amara', 'Bea', 'Caleb', 'Dana', 'Eli', 'Faith', 'Gab', 'Hana', 'Ivan', 'Jade', 'Kai', 'Lia', 'Migo',
+    'Nina', 'Oli', 'Pia', 'Rafa', 'Sofi', 'Tino', 'Uma', 'Vince', 'Wyn', 'Xia', 'Yuri', 'Zoe', 'Aki', 'Bryce', 'Cara'];
+  var last = ['Santos', 'Reyes', 'Cruz', 'Garcia', 'Mendoza', 'Torres', 'Flores', 'Ramos', 'Lim', 'Tan', 'Navarro', 'Aquino'];
+  var settings = readSettings_();
+  var y = new Date().getFullYear(), seed = 7;
+  var rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  var rows = [], n = 0;
+  for (var i = 0; i < 46; i++) {
+    var pk = settings.packages[Math.floor(rnd() * settings.packages.length)];
+    var prog = settings.programs.filter(function (x) { return x.program === pk.program; })[0];
+    var name = first[i % first.length] + ' ' + last[Math.floor(rnd() * last.length)];
+    var sm = 1 + Math.floor(rnd() * 11), sy = rnd() < 0.2 ? y - 1 : y;
+    var disc = rnd() < 0.25 ? 1000 : 0, net = pk.fee - disc;
+    n++;
+    var status = rnd() < 0.08 && pk.months > 2 ? 'Dropped' : 'Active';
+    var lastAbs = sy * 12 + sm - 1 + Math.max(0, pk.months - 2);
+    rows.push([(sy === y ? 'UPK-' + y : 'UPK-' + (y - 1)) + '-' + ('000' + n).slice(-4), 'STU-' + y + '-' + ('000' + n).slice(-4),
+      new Date(sy, sm - 1, 1), 'New', pk.program, prog.section, name, pk.package, pk.months, MONTHS[sm - 1], sy, pk.fee, disc,
+      net, Math.round(net / pk.months * 100) / 100, status, status === 'Dropped' ? MONTHS[lastAbs % 12] : '',
+      status === 'Dropped' ? Math.floor(lastAbs / 12) : '', new Date(), 'Sample data.']);
+  }
+  sh.getRange(2, 1, rows.length, ENR_HEADERS.length).setValues(rows);
+  try { SpreadsheetApp.getUi().alert('Sample data added (' + rows.length + ' fictional enrollments).'); } catch (e) { }
+  return { ok: true };
+}

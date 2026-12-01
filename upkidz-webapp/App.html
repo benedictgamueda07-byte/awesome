@@ -1,0 +1,611 @@
+<script>
+/* =============================================================================
+   UpKidz Enrollment System - client
+   All numbers are computed here from the Enrollments rows sent by getBootstrap().
+   ============================================================================= */
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var SECTIONS = ['Toddlers Group', 'Preschool Group', 'One-on-One Tutoring'];
+var SEC_KEY = { 'Toddlers Group': 'tod', 'Preschool Group': 'pre', 'One-on-One Tutoring': 'tut' };
+var SEC_COLOR = { 'Toddlers Group': '#F96419', 'Preschool Group': '#0B8E97', 'One-on-One Tutoring': '#1F2A44' };
+var SEC_BASE = { 'Toddlers Group': 'Toddler PlayTrack', 'Preschool Group': 'Preschool PlayTrack', 'One-on-One Tutoring': 'One-on-One Tutoring' };
+var NOW = new Date();
+var S = { data: null, enr: [], page: 'dashboard', year: NOW.getFullYear(), month: NOW.getMonth() + 1, editId: null,
+  prefill: null, filter: 'all', query: '', calOffset: 0, charts: [] };
+
+var ICONS = {
+  dashboard: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+  enroll: '<path d="M12 5v14M5 12h14"/>',
+  students: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+  monthly: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  health: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  arrow: '<path d="M7 17 17 7M9 7h8v8"/>',
+  left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  print: '<path d="M6 9V3h12v6M6 18H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-2"/><rect x="6" y="14" width="12" height="7"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'
+};
+function icon(n) { return '<svg viewBox="0 0 24 24">' + (ICONS[n] || '') + '</svg>'; }
+var PAGES = [['dashboard', 'Dashboard'], ['enroll', 'Enroll'], ['students', 'Students'], ['monthly', 'Monthly Records'], ['health', 'Business Health']];
+
+/* ---------------- utilities ---------------- */
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function peso(n, d) { if (n === null || n === undefined || n === '' || isNaN(n)) return 'N/A'; return '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+function pct(n) { return (n === null || n === undefined || isNaN(n)) ? 'N/A' : (n * 100).toFixed(1) + '%'; }
+function num(n, d) { return (n === null || n === undefined || isNaN(n)) ? 'N/A' : Number(n).toLocaleString('en-PH', { maximumFractionDigits: d === undefined ? 0 : d }); }
+function monthIndex(m) { if (typeof m === 'number') return m; var s = String(m || '').trim().toLowerCase(); for (var i = 0; i < 12; i++) if (s && MONTHS[i].toLowerCase().slice(0, 3) === s.slice(0, 3)) return i + 1; return 0; }
+function abs(y, m) { return y * 12 + m - 1; }
+function absLabel(a, short) { var m = MONTHS[((a % 12) + 12) % 12]; return (short ? m.slice(0, 3) : m) + ' ' + Math.floor(a / 12); }
+function initials(n) { return String(n || '?').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
+function cfg(k) { return S.data.settings.config[k]; }
+function cfgNum(k) { var v = cfg(k); return v === '' || v === null || v === undefined || isNaN(Number(v)) ? null : Number(v); }
+function timeAgo(iso) {
+  if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) return '';
+  var s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  if (s < 86400 * 7) return Math.floor(s / 86400) + ' days ago';
+  return d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function toast(msg, err) { var t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.getElementById('toasts').appendChild(t); setTimeout(function () { t.remove(); }, err ? 7000 : 4200); }
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (resolve, reject) {
+    var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) { reject(e); });
+    r[fn].apply(r, args);
+  });
+}
+
+/* ---------------- data model ---------------- */
+function loadData(d) {
+  S.data = d;
+  var H = d.headers, ix = {}; H.forEach(function (h, i) { ix[h] = i; });
+  S.enr = d.rows.map(function (r) {
+    var e = { eid: r[ix['Enrollment ID']], sid: r[ix['Student ID']], date: r[ix['Date Submitted']], type: r[ix['Type']],
+      program: r[ix['Program']], section: r[ix['Section']], name: String(r[ix['Full Name']] || ''), package: r[ix['Package']],
+      months: Number(r[ix['Months']]) || 0, startMonth: monthIndex(r[ix['Start Month']]), startYear: Number(r[ix['Start Year']]) || 0,
+      fee: Number(r[ix['Program Fee']]) || 0, disc: Number(r[ix['Discount']]) || 0, net: Number(r[ix['Net Price']]) || 0,
+      pm: Number(r[ix['Per Month']]) || 0, status: r[ix['Status']] || 'Active', lastMonth: monthIndex(r[ix['Last Month Attended']]),
+      lastYear: Number(r[ix['Last Month Year']]) || 0, updated: r[ix['Last Updated']], remarks: r[ix['Remarks']] || '' };
+    e.start = abs(e.startYear, e.startMonth);
+    e.end = e.start + Math.max(e.months, 1) - 1;
+    e.lastAbs = (e.status === 'Dropped' && e.lastMonth && e.lastYear) ? abs(e.lastYear, e.lastMonth) : e.end;
+    e.live = e.status !== 'Cancelled';
+    e.key = e.name.trim().toLowerCase();
+    return e;
+  });
+}
+function attends(e, a) { return e.live && a >= e.start && a <= e.lastAbs; }
+function active(a) { return S.enr.filter(function (e) { return attends(e, a); }); }
+function pkgMonthsOfLabel(lbl) { var m = /(\d+)\s*Month/i.exec(lbl || ''); return m ? Number(m[1]) : 0; }
+function pkgLabel(e) {
+  var p = S.data.settings.programs.filter(function (x) { return x.program.toLowerCase() === String(e.program).toLowerCase(); })[0];
+  var pre = p && p.short ? p.short : '';
+  if (!pre) { var base = SEC_BASE[e.section] || ''; var low = String(e.program); pre = low.toLowerCase().indexOf(base.toLowerCase()) >= 0 ? low.replace(new RegExp(base, 'i'), '').trim() : low; }
+  return (pre ? pre + ' ' : '') + e.package;
+}
+function students() {
+  var map = {};
+  S.enr.forEach(function (e) {
+    var s = map[e.sid] || (map[e.sid] = { sid: e.sid, name: e.name, list: [] });
+    s.list.push(e); s.name = e.name;
+  });
+  return Object.keys(map).map(function (k) { var s = map[k]; s.list.sort(function (a, b) { return a.start - b.start; }); return s; });
+}
+
+/* ---------------- KPIs ---------------- */
+function monthKpi(a) {
+  var rows = active(a), prev = active(a - 1);
+  var k = { a: a, rows: rows, students: rows.length };
+  k.equiv = rows.reduce(function (s, e) { return s + e.pm; }, 0);
+  k.royalty = k.equiv * (cfgNum('royalty') || 0); k.marketing = k.equiv * (cfgNum('marketing') || 0); k.dues = k.royalty + k.marketing;
+  var prevNames = {}; prev.forEach(function (e) { prevNames[e.key] = true; });
+  var curNames = {}; rows.forEach(function (e) { curNames[e.key] = true; });
+  var pn = Object.keys(prevNames); k.prevStudents = pn.length;
+  k.retained = pn.filter(function (n) { return curNames[n]; }).length;
+  k.retention = pn.length ? k.retained / pn.length : null;
+  k.dropped = S.enr.filter(function (e) { return e.live && e.status === 'Dropped' && e.lastAbs === a; }).length;
+  k.dropRate = k.students ? k.dropped / k.students : null;
+  var starts = S.enr.filter(function (e) { return e.live && e.start === a; });
+  k.newCount = starts.filter(function (e) { return e.type !== 'Re-enrollment'; }).length;
+  k.reCount = starts.filter(function (e) { return e.type === 'Re-enrollment'; }).length;
+  k.booked = starts.reduce(function (s, e) { return s + e.net; }, 0);
+  k.discounts = starts.reduce(function (s, e) { return s + e.disc; }, 0);
+  var fees = starts.reduce(function (s, e) { return s + e.fee; }, 0);
+  k.discRate = fees ? k.discounts / fees : null;
+  k.avgPkg = starts.length ? starts.reduce(function (s, e) { return s + e.months; }, 0) / starts.length : null;
+  k.aov = starts.length ? k.booked / starts.length : null;
+  var ending = S.enr.filter(function (e) { return e.live && e.status === 'Active' && e.end === a; });
+  k.ending = ending.length;
+  k.renewed = ending.filter(function (e) { return S.enr.some(function (o) { return o.live && o.sid === e.sid && o.start > e.start; }); }).length;
+  k.renewalRate = k.ending ? k.renewed / k.ending : null;
+  var p = prevKpiEquiv(a - 1);
+  k.growth = p ? k.equiv / p - 1 : null;
+  k.arps = k.students ? k.equiv / k.students : null;
+  k.mix = {}; SECTIONS.forEach(function (sec) { var v = rows.filter(function (e) { return e.section === sec; }).reduce(function (s, e) { return s + e.pm; }, 0); k.mix[sec] = { count: rows.filter(function (e) { return e.section === sec; }).length, equiv: v, share: k.equiv ? v / k.equiv : null }; });
+  k.spend = (S.data.marketing || {})[Math.floor(a / 12) + '-' + (a % 12 + 1)];
+  k.cac = k.spend && k.newCount ? k.spend / k.newCount : null;
+  k.reShare = starts.length ? k.reCount / starts.length : null;
+  return k;
+}
+function prevKpiEquiv(a) { return active(a).reduce(function (s, e) { return s + e.pm; }, 0); }
+function lifetime() {
+  var live = S.enr.filter(function (e) { return e.live; });
+  var rev = live.reduce(function (s, e) { return s + e.net; }, 0);
+  var sids = {}; S.enr.forEach(function (e) { sids[e.sid] = true; });
+  var stu = Object.keys(sids).length;
+  var orders = {}; live.forEach(function (e) { orders[e.sid] = (orders[e.sid] || 0) + 1; });
+  var repeat = Object.keys(orders).filter(function (k) { return orders[k] >= 2; }).length;
+  var months = live.reduce(function (s, e) { return s + Math.max(0, e.lastAbs - e.start + 1); }, 0);
+  var first = live.length ? Math.min.apply(null, live.map(function (e) { return e.startYear; })) : null;
+  return { revenue: rev, students: stu, orders: live.length, ltv: stu ? rev / stu : null, aov: live.length ? rev / live.length : null,
+    perStudent: stu ? live.length / stu : null, repeat: stu ? repeat / stu : null, months: stu ? months / stu : null, since: first };
+}
+function healthOf(k, finished) {
+  var hits = [];
+  function hi(v, t) { if (t === null || v === null || v === undefined || isNaN(v)) return; hits.push(v >= t ? 1 : 0); }
+  function lo(v, t) { if (t === null || v === null || v === undefined || isNaN(v)) return; hits.push(v <= t ? 1 : 0); }
+  hi(k.retention, cfgNum('tRet'));
+  if (finished) hi(k.renewalRate, cfgNum('tRenew'));
+  if (k.students) lo(k.dropRate, cfgNum('tDrop'));
+  hi(k.growth, cfgNum('tGrowth'));
+  lo(k.discRate, cfgNum('tDisc'));
+  if (k.students) hi(k.equiv, cfgNum('tSales'));
+  if (k.students) hi(k.students, cfgNum('tStud'));
+  if (!hits.length) return null;
+  return hits.reduce(function (s, v) { return s + v; }, 0) / hits.length;
+}
+function statusTag(v, t, lower) {
+  if (t === null || v === null || v === undefined || isNaN(v)) return '';
+  var ok = lower ? v <= t : v >= t;
+  return ok ? '<span class="badge good">● Healthy</span>' : '<span class="badge warn">● Needs attention</span>';
+}
+function curAbs() { return abs(S.year, S.month); }
+
+/* ---------------- chrome ---------------- */
+function renderChrome() {
+  document.getElementById('logo').src = LOGO_SRC;
+  document.getElementById('nav').innerHTML = PAGES.map(function (p) {
+    return '<a href="#" data-page="' + p[0] + '" class="' + (S.page === p[0] ? 'active' : '') + '">' + icon(p[0]) + p[1] + '</a>';
+  }).join('');
+  document.getElementById('navBottom').innerHTML =
+    '<a href="#" data-page="settings" class="' + (S.page === 'settings' ? 'active' : '') + '">' + icon('settings') + 'Settings</a>' +
+    (S.data && S.data.sheetUrl ? '<a href="' + esc(S.data.sheetUrl) + '" target="_blank" rel="noopener">' + icon('sheet') + 'Open Spreadsheet</a>' : '') +
+    '<a href="#" id="refreshLink">' + icon('refresh') + 'Refresh data</a>';
+  var years = {}; years[NOW.getFullYear()] = 1; years[NOW.getFullYear() + 1] = 1;
+  S.enr.forEach(function (e) { years[e.startYear] = 1; years[Math.floor(e.lastAbs / 12)] = 1; });
+  var ys = Object.keys(years).map(Number).filter(function (y) { return y > 2000; }).sort();
+  document.getElementById('yearSel').innerHTML = ys.map(function (y) { return '<option ' + (y === S.year ? 'selected' : '') + '>' + y + '</option>'; }).join('');
+  document.getElementById('foot').innerHTML = '<span>© ' + NOW.getFullYear() + ' UpKidz Philippines' + (cfg('branch') ? ' — ' + esc(cfg('branch')) : '') + '</span>' +
+    '<span>Data: Google Sheets</span><span>' + S.enr.length + ' enrollment records</span>';
+}
+function go(page, opts) {
+  S.page = page; opts = opts || {};
+  if (page === 'enroll') { S.editId = opts.editId || null; S.prefill = opts.prefill || null; }
+  document.getElementById('sidebar').classList.remove('open'); document.getElementById('scrim').classList.remove('show');
+  render(); window.scrollTo(0, 0);
+}
+function destroyCharts() { S.charts.forEach(function (c) { try { c.destroy(); } catch (e) { } }); S.charts = []; }
+function render() {
+  destroyCharts(); renderChrome();
+  var titles = { dashboard: 'Dashboard', enroll: S.editId ? 'Edit Enrollment' : 'New Enrollment', students: 'Students', monthly: 'Monthly Records', health: 'Business Health', settings: 'Settings' };
+  document.getElementById('pageTitle').textContent = titles[S.page];
+  var el = document.getElementById('content');
+  ({ dashboard: renderDashboard, enroll: renderEnroll, students: renderStudents, monthly: renderMonthly, health: renderHealth, settings: renderSettings })[S.page](el);
+}
+function chart(id, conf) {
+  if (typeof Chart === 'undefined') return;
+  var c = document.getElementById(id); if (!c) return;
+  Chart.defaults.font.family = 'Poppins'; Chart.defaults.color = '#7C879B';
+  S.charts.push(new Chart(c, conf));
+}
+function selMonthOptions(sel) { return MONTHS.map(function (m, i) { return '<option value="' + (i + 1) + '" ' + (i + 1 === sel ? 'selected' : '') + '>' + m + '</option>'; }).join(''); }
+
+/* ---------------- DASHBOARD ---------------- */
+function renderDashboard(el) {
+  var a = curAbs(), k = monthKpi(a), mname = MONTHS[S.month - 1];
+  var last8 = []; for (var i = 7; i >= 0; i--) last8.push(monthKpi(a - i));
+  var recent = S.enr.slice().sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); }).slice(0, 4);
+  var ending = S.enr.filter(function (e) { return e.live && e.status === 'Active' && (e.end === a || e.end === a + 1); })
+    .sort(function (x, y) { return x.end - y.end || x.name.localeCompare(y.name); });
+  var progRows = SECTIONS.map(function (sec) { return { sec: sec, c: k.mix[sec] }; });
+  var pk = {}; k.rows.forEach(function (e) { var l = e.program + ' • ' + e.package; pk[l] = pk[l] || { l: l, n: 0, v: 0, sec: e.section }; pk[l].n++; pk[l].v += e.pm; });
+  var top = Object.keys(pk).map(function (x) { return pk[x]; }).sort(function (x, y) { return y.n - x.n; }).slice(0, 5);
+  var activity = S.enr.slice().sort(function (x, y) { return String(y.updated).localeCompare(String(x.updated)); }).slice(0, 5);
+
+  el.innerHTML = '<div class="dash"><div class="dash-main">' +
+    '<div class="stats">' +
+      statCard(k.students, 'Active Students', mname + ' ' + S.year, 'monthly') +
+      statCard(k.newCount + k.reCount, 'New Enrollments', k.newCount + ' new • ' + k.reCount + ' re-enrolled', 'students') +
+      statCard(peso(k.equiv), 'Equivalent Sales', 'Σ price ÷ package months', 'health') +
+      statCard(peso(k.dues), 'Total Dues', 'Royalty + Marketing', 'monthly', true) +
+    '</div>' +
+    '<div class="row-2">' +
+      '<div class="card"><div class="card-h"><h3>Students</h3><span class="pill">' + mname + '</span></div>' +
+        '<div class="donut-wrap"><canvas id="donut"></canvas><div class="donut-center"><div><small>Total</small><b>' + k.students + '</b></div></div></div>' +
+        '<div class="donut-legend">' + SECTIONS.map(function (s) { return '<div><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + SEC_COLOR[s] + '"></i> ' + s.replace(' Tutoring', '').replace(' Group', '') + '<b>' + k.mix[s].count + '</b></div>'; }).join('') + '</div></div>' +
+      '<div class="card"><div class="card-h"><h3>Equivalent Sales</h3><span class="pill">Last 8 months</span></div>' +
+        '<div class="legend"><span><i style="background:#F96419"></i>Equivalent sales</span><span><i style="background:#17C5CE"></i>Total dues</span></div>' +
+        '<div class="chart-box"><canvas id="sales"></canvas></div></div>' +
+    '</div>' +
+    '<div class="row-2b">' +
+      '<div class="card"><div class="card-h"><h3>Enrollment Flow</h3><span class="pill">Last 6 months</span></div>' +
+        '<div class="legend"><span><i style="background:#F96419"></i>New</span><span><i style="background:#17C5CE"></i>Re-enrolled</span><span><i style="background:#1F2A44"></i>Dropped</span></div>' +
+        '<div class="chart-box" style="height:200px"><canvas id="flow"></canvas></div></div>' +
+      '<div class="card"><div class="card-h"><h3>Recent Enrollments</h3><button class="link" data-go="students">View all</button></div><div class="list">' +
+        (recent.length ? recent.map(function (e) {
+          return '<div class="li"><div class="ic" style="background:' + (SEC_COLOR[e.section] || '#8792A6') + '">' + icon(e.type === 'Re-enrollment' ? 'refresh' : 'star') + '</div>' +
+            '<div class="tx"><b>' + esc(e.name) + '</b><span>' + esc(e.type) + ' • ' + esc(e.program) + ' ' + esc(e.package) + '</span></div>' +
+            '<div class="meta">' + absLabel(e.start, true) + '<br>' + peso(e.net) + '</div></div>';
+        }).join('') : '<div class="empty-state">No enrollments yet.</div>') + '</div></div>' +
+    '</div>' +
+    '<div class="row-2b">' +
+      '<div class="card"><div class="card-h"><h3>Program Performance</h3><span class="pill">' + mname + '</span></div><div class="tbl-wrap"><table><thead><tr><th>Program</th><th class="num">Students</th><th class="num">Sales / mo</th><th class="num">Share</th></tr></thead><tbody>' +
+        progRows.map(function (p) { return '<tr><td><span class="badge ' + ({ 'Toddlers Group': '', 'Preschool Group': 'teal', 'One-on-One Tutoring': 'navy' })[p.sec] + '">' + esc(p.sec.replace(' Group', '').replace(' Tutoring', '')) + '</span></td><td class="num">' + p.c.count + '</td><td class="num">' + peso(p.c.equiv) + '</td><td class="num">' + pct(p.c.share) + '</td></tr>'; }).join('') +
+        '</tbody></table></div></div>' +
+      '<div class="card"><div class="card-h"><h3>Top Packages</h3><span class="pill">' + mname + '</span></div><div class="list">' +
+        (top.length ? top.map(function (t) { return '<div class="li"><div class="avatar ' + (t.sec === 'Preschool Group' ? 'teal' : '') + '">' + t.n + '</div><div class="tx"><b>' + esc(t.l) + '</b><span>' + t.n + ' student' + (t.n > 1 ? 's' : '') + '</span></div><div class="meta">' + peso(t.v) + '<br>per month</div></div>'; }).join('') : '<div class="empty-state">No active students this month.</div>') +
+      '</div></div>' +
+    '</div>' +
+  '</div>' +
+  '<div class="dash-side">' +
+    '<div class="card profile-card"><div class="avatar">' + esc(initials(cfg('admin') || 'Admin')) + '</div><div><b>' + esc(cfg('admin') || 'Admin') + '</b><small>' + esc(cfg('branch') || '') + '</small></div></div>' +
+    '<div class="card">' + calendarHtml() + '</div>' +
+    '<div class="card"><div class="card-h"><h3>Renewals Due</h3><span class="pill">' + ending.length + '</span></div><div class="list">' +
+      (ending.length ? ending.slice(0, 5).map(function (e) {
+        return '<div class="event"><div class="when"><span class="badge">Ends ' + absLabel(e.end, true) + '</span>' + esc(e.package) + '</div>' +
+          '<div class="t">' + esc(e.name) + '</div><div class="s">' + esc(e.program) + '</div>' +
+          '<div style="margin-top:8px"><button class="btn sm teal" data-reenroll="' + esc(e.sid) + '">Re-enroll</button></div></div>';
+      }).join('') + (ending.length > 5 ? '<div class="muted" style="font-size:12px">+' + (ending.length - 5) + ' more — see Students</div>' : '') : '<div class="empty-state">No packages end this month or next.</div>') +
+    '</div></div>' +
+    '<div class="card activity"><div class="card-h"><h3>Recent Activity</h3></div><div class="list">' +
+      (activity.length ? activity.map(function (e) { return '<div class="li"><div class="avatar">' + esc(initials(e.name)) + '</div><div class="tx" style="font-size:12.5px"><b style="display:inline;font-weight:600">' + esc(e.name) + '</b> ' + activityText(e) + '<span class="time">' + timeAgo(e.updated) + '</span></div></div>'; }).join('') : '<div class="empty-state">Nothing yet.</div>') +
+    '</div></div>' +
+  '</div></div>';
+
+  chart('donut', { type: 'doughnut', data: { labels: SECTIONS, datasets: [{ data: SECTIONS.map(function (s) { return k.mix[s].count; }), backgroundColor: SECTIONS.map(function (s) { return SEC_COLOR[s]; }), borderWidth: 0 }] },
+    options: { cutout: '68%', plugins: { legend: { display: false } }, maintainAspectRatio: false } });
+  chart('sales', { type: 'line', data: { labels: last8.map(function (x) { return absLabel(x.a, true).slice(0, 3); }), datasets: [
+      { label: 'Equivalent sales', data: last8.map(function (x) { return Math.round(x.equiv); }), borderColor: '#F96419', backgroundColor: 'rgba(249,100,25,.14)', fill: true, tension: .42, pointRadius: 3 },
+      { label: 'Total dues', data: last8.map(function (x) { return Math.round(x.dues); }), borderColor: '#17C5CE', backgroundColor: 'rgba(23,197,206,.12)', fill: true, tension: .42, pointRadius: 3 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + peso(c.raw); } } } },
+      scales: { y: { grid: { color: '#EEF2F7' }, ticks: { callback: function (v) { return v >= 1000 ? (v / 1000) + 'K' : v; } } }, x: { grid: { display: false } } } } });
+  var six = last8.slice(2);
+  chart('flow', { type: 'bar', data: { labels: six.map(function (x) { return absLabel(x.a, true).slice(0, 3); }), datasets: [
+      { label: 'New', data: six.map(function (x) { return x.newCount; }), backgroundColor: '#F96419', borderRadius: 8 },
+      { label: 'Re-enrolled', data: six.map(function (x) { return x.reCount; }), backgroundColor: '#17C5CE', borderRadius: 8 },
+      { label: 'Dropped', data: six.map(function (x) { return x.dropped; }), backgroundColor: '#1F2A44', borderRadius: 8 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { precision: 0 }, grid: { color: '#EEF2F7' } } } } });
+}
+function statCard(n, lbl, sub, page, hi) {
+  return '<button class="stat' + (hi ? ' hi' : '') + '" data-go="' + page + '"><div><div class="num">' + n + '</div><div class="lbl">' + lbl + '</div><div class="sub">' + esc(sub) + '</div></div><span class="arrow">' + icon('arrow') + '</span></button>';
+}
+function activityText(e) {
+  if (e.status === 'Cancelled') return 'enrollment was cancelled (' + esc(e.program) + ').';
+  if (e.status === 'Dropped') return 'dropped ' + esc(e.program) + ' — last month ' + esc(MONTHS[e.lastMonth - 1]) + '.';
+  if (/Edited/.test(e.remarks) && e.updated !== e.date) return 'enrollment was updated (' + esc(e.program) + ').';
+  if (e.type === 'Re-enrollment') return 're-enrolled in ' + esc(e.program) + ' (' + esc(e.package) + ').';
+  if (e.type === 'Carry-over') return 'continues ' + esc(e.program) + ' from ' + e.startYear + '.';
+  return 'enrolled in ' + esc(e.program) + ' (' + esc(e.package) + ').';
+}
+function calendarHtml() {
+  var base = new Date(NOW.getFullYear(), NOW.getMonth() + S.calOffset, 1);
+  var y = base.getFullYear(), m = base.getMonth();
+  var first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), prevDays = new Date(y, m, 0).getDate();
+  var cells = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(function (d) { return '<div class="dow">' + d + '</div>'; });
+  for (var i = first - 1; i >= 0; i--) cells.push('<div class="d out">' + (prevDays - i) + '</div>');
+  for (var d = 1; d <= days; d++) {
+    var isToday = y === NOW.getFullYear() && m === NOW.getMonth() && d === NOW.getDate();
+    cells.push('<div class="d' + (isToday ? ' today' : '') + '">' + d + '</div>');
+  }
+  var rest = (7 - (cells.length - 7) % 7) % 7; for (var j = 1; j <= rest; j++) cells.push('<div class="d out">' + j + '</div>');
+  var a = abs(y, m + 1);
+  var starting = S.enr.filter(function (e) { return e.live && e.start === a; }).length;
+  var endingN = S.enr.filter(function (e) { return e.live && e.status === 'Active' && e.end === a; }).length;
+  return '<div class="cal-h"><button data-cal="-1" aria-label="Previous month">' + icon('left') + '</button><b>' + MONTHS[m] + ' ' + y + '</b><button data-cal="1" aria-label="Next month">' + icon('right') + '</button></div>' +
+    '<div class="cal">' + cells.join('') + '</div>' +
+    '<div class="cal-note"><span><span class="badge teal">' + starting + '</span> packages start</span><span><span class="badge">' + endingN + '</span> packages end</span></div>';
+}
+
+/* ---------------- ENROLL ---------------- */
+function renderEnroll(el) {
+  var ed = S.editId ? S.enr.filter(function (e) { return e.eid === S.editId; })[0] : null;
+  var pf = S.prefill || {};
+  var progs = S.data.settings.programs;
+  var v = ed ? { program: ed.program, name: ed.name, package: ed.package, startMonth: ed.startMonth, startYear: ed.startYear, discount: ed.disc || '', status: ed.status, lastMonth: ed.lastMonth || '', lastYear: ed.lastYear || '' }
+    : { program: pf.program || '', name: pf.name || '', package: '', startMonth: pf.startMonth || S.month, startYear: pf.startYear || S.year, discount: '', status: 'Active', lastMonth: '', lastYear: '' };
+  var yearOpts = function (sel) { var out = ''; for (var y = NOW.getFullYear() - 3; y <= NOW.getFullYear() + 2; y++) out += '<option ' + (y === Number(sel) ? 'selected' : '') + '>' + y + '</option>'; return out; };
+  el.innerHTML = '<div class="form-grid"><div class="card">' +
+    (ed ? '<div class="edit-banner"><span>Editing ' + esc(ed.eid) + ' • ' + esc(ed.name) + '</span><button class="btn sm ghost" id="cancelEdit">Stop editing</button></div>' : '') +
+    (pf.name && !ed ? '<div class="edit-banner"><span>Re-enrolling ' + esc(pf.name) + ' — choose the new program and package</span></div>' : '') +
+    '<div class="fields">' +
+      '<div class="field"><label for="fProgram">Program</label><select id="fProgram"><option value="">Choose a program…</option>' + progs.map(function (p) { return '<option ' + (p.program === v.program ? 'selected' : '') + '>' + esc(p.program) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="fPackage">Package</label><select id="fPackage"></select></div>' +
+      '<div class="field full"><label for="fName">Full name</label><input id="fName" value="' + esc(v.name) + '" placeholder="e.g. Juan Dela Cruz"><span class="hint" id="returning"></span></div>' +
+      '<div class="field"><label for="fStartMonth">Start month</label><select id="fStartMonth">' + selMonthOptions(Number(v.startMonth)) + '</select></div>' +
+      '<div class="field"><label for="fStartYear">Start year</label><select id="fStartYear">' + yearOpts(v.startYear) + '</select></div>' +
+      '<div class="field"><label for="fDiscount">Discount (₱)</label><input id="fDiscount" type="number" min="0" step="1" value="' + esc(v.discount) + '" placeholder="0"></div>' +
+      (ed ? '<div class="field"><label for="fStatus">Enrollment status</label><select id="fStatus"><option ' + (v.status === 'Active' ? 'selected' : '') + '>Active</option><option ' + (v.status === 'Dropped' ? 'selected' : '') + '>Dropped</option></select></div>' +
+        '<div class="field" id="lastWrap"><label for="fLastMonth">Last month attended</label><div style="display:flex;gap:8px"><select id="fLastMonth" style="flex:1"><option value="">—</option>' + selMonthOptions(Number(v.lastMonth)) + '</select><select id="fLastYear">' + yearOpts(v.lastYear || v.startYear) + '</select></div><span class="hint">Removed from the months after this one.</span></div>' : '<div class="field"></div>') +
+    '</div>' +
+    '<div class="btns"><button class="btn primary" id="saveBtn">' + (ed ? 'Save changes' : 'Submit enrollment') + '</button><button class="btn ghost" id="clearBtn">Clear</button>' +
+      (ed && ed.status !== 'Cancelled' ? '<button class="btn danger" id="cancelBtn" style="margin-left:auto">Cancel enrollment</button>' : '') + '</div>' +
+  '</div><div class="card"><div class="card-h"><h3>Summary</h3></div><div class="summary" id="summary"></div></div></div>';
+
+  var $ = function (id) { return document.getElementById(id); };
+  function fillPackages() {
+    var prog = $('fProgram').value;
+    var list = S.data.settings.packages.filter(function (p) { return p.program.toLowerCase() === prog.toLowerCase(); });
+    var cur = $('fPackage').value || v.package;
+    $('fPackage').innerHTML = '<option value="">' + (prog ? 'Choose a package…' : 'Choose a program first') + '</option>' + list.map(function (p) { return '<option ' + (p.package === cur ? 'selected' : '') + '>' + esc(p.package) + '</option>'; }).join('');
+  }
+  function update() {
+    var prog = $('fProgram').value, pkgName = $('fPackage').value, name = $('fName').value.trim().replace(/\s+/g, ' ');
+    var pk = S.data.settings.packages.filter(function (p) { return p.program.toLowerCase() === prog.toLowerCase() && p.package === pkgName; })[0];
+    var fee = pk ? pk.fee : null, months = pk ? pk.months : null;
+    if (ed && pk && prog === ed.program && pkgName === ed.package) { fee = ed.fee; months = ed.months; }
+    var disc = Number($('fDiscount').value || 0), net = fee !== null ? fee - disc : null;
+    var sm = Number($('fStartMonth').value), sy = Number($('fStartYear').value);
+    var st = abs(sy, sm), range = months ? absLabel(st) + (months > 1 ? ' – ' + absLabel(st + months - 1) : '') + ' (' + months + ' month' + (months > 1 ? 's' : '') + ')' : '—';
+    var nextYr = months && (sm + months - 1 > 12) ? '<span class="badge teal">continues into ' + (sy + 1) + '</span>' : '';
+    var same = S.enr.filter(function (e) { return e.key === name.toLowerCase() && e.eid !== (ed && ed.eid); })[0];
+    $('returning').innerHTML = name ? (same ? '<span class="badge teal">Returning student · ' + esc(same.sid) + '</span> will be saved as a re-enrollment' : '<span class="badge grey">New student</span>') : '';
+    var problems = [];
+    if (!prog) problems.push('Select a program'); if (!name) problems.push('Enter the full name'); if (!pkgName) problems.push('Select a package');
+    if (fee !== null && disc > fee) problems.push('Discount is greater than the fee'); if (disc < 0) problems.push('Discount cannot be negative');
+    if (ed && $('fStatus').value === 'Dropped' && !$('fLastMonth').value) problems.push('Select the last month attended');
+    if (ed) $('lastWrap').style.opacity = $('fStatus').value === 'Dropped' ? 1 : .45;
+    $('summary').innerHTML =
+      '<div class="sum-row"><span>Duration</span><b>' + range + ' ' + nextYr + '</b></div>' +
+      '<div class="sum-row"><span>Program fee</span><b>' + (fee !== null ? peso(fee) : '—') + '</b></div>' +
+      '<div class="sum-row"><span>Discount</span><b>' + peso(disc) + '</b></div>' +
+      '<div class="sum-row"><span>Per month</span><b>' + (net !== null && months ? peso(net / months, 2) : '—') + '</b></div>' +
+      '<div><span class="muted" style="font-size:12px">Net price</span><div class="sum-big">' + (net !== null ? peso(net) : '—') + '</div></div>' +
+      '<div class="check ' + (problems.length ? 'no' : 'ok') + '">' + (problems.length ? '⚠ ' + problems.join(' • ') : '✔ Ready to ' + (ed ? 'save' : 'submit')) + '</div>';
+    $('saveBtn').disabled = problems.length > 0;
+  }
+  $('fProgram').onchange = function () { $('fPackage').value = ''; v.package = ''; fillPackages(); update(); };
+  ['fPackage', 'fStartMonth', 'fStartYear', 'fStatus', 'fLastMonth', 'fLastYear'].forEach(function (id) { if ($(id)) $(id).onchange = update; });
+  ['fName', 'fDiscount'].forEach(function (id) { $(id).oninput = update; });
+  $('fName').onblur = function () { $('fName').value = properName($('fName').value); update(); };
+  $('clearBtn').onclick = function () { go('enroll'); };
+  if ($('cancelEdit')) $('cancelEdit').onclick = function () { go('enroll'); };
+  if ($('cancelBtn')) $('cancelBtn').onclick = function () { confirmCancel(ed); };
+  $('saveBtn').onclick = function () {
+    var f = { program: $('fProgram').value, name: $('fName').value, package: $('fPackage').value, startMonth: Number($('fStartMonth').value),
+      startYear: Number($('fStartYear').value), discount: $('fDiscount').value };
+    if (ed) { f.status = $('fStatus').value; f.lastMonth = $('fLastMonth').value ? Number($('fLastMonth').value) : ''; f.lastYear = Number($('fLastYear').value); }
+    save(f, false);
+  };
+  function save(f, force) {
+    $('saveBtn').disabled = true; $('saveBtn').textContent = 'Saving…';
+    (ed ? call('updateEnrollment', ed.eid, f, force) : call('submitEnrollment', f, force)).then(function (r) {
+      if (r.needsConfirm) {
+        ask('Possible duplicate', r.message, 'Save anyway', function () { save(f, true); }, function () { update(); $('saveBtn').textContent = ed ? 'Save changes' : 'Submit enrollment'; });
+        return;
+      }
+      if (!r.ok) { toast(r.message, true); $('saveBtn').disabled = false; $('saveBtn').textContent = ed ? 'Save changes' : 'Submit enrollment'; return; }
+      loadData(r.data); toast(r.message); go(ed ? 'students' : 'enroll');
+    }).catch(function (e) { toast('Could not save: ' + (e && e.message || e), true); $('saveBtn').disabled = false; });
+  }
+  fillPackages(); update();
+}
+function properName(s) { s = String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); var out = '', prev = ' '; for (var i = 0; i < s.length; i++) { var ch = s[i]; out += " -'.(".indexOf(prev) >= 0 ? ch.toUpperCase() : ch; prev = ch; } return out; }
+
+/* ---------------- STUDENTS ---------------- */
+function renderStudents(el) {
+  var a = curAbs(), list = students();
+  list.forEach(function (s) {
+    s.activeNow = s.list.some(function (e) { return attends(e, a); });
+    s.spent = s.list.filter(function (e) { return e.live; }).reduce(function (t, e) { return t + e.net; }, 0);
+    var live = s.list.filter(function (e) { return e.live; });
+    s.lastAbs = live.length ? Math.max.apply(null, live.map(function (e) { return e.lastAbs; })) : null;
+    s.programs = Array.from(new Set(live.map(function (e) { return e.program; })));
+  });
+  var q = S.query.toLowerCase();
+  var shown = list.filter(function (s) {
+    if (S.filter === 'active' && !s.activeNow) return false;
+    if (S.filter === 'inactive' && s.activeNow) return false;
+    return !q || s.name.toLowerCase().indexOf(q) >= 0 || String(s.sid).toLowerCase().indexOf(q) >= 0;
+  }).sort(function (x, y) { return x.name.localeCompare(y.name); });
+  el.innerHTML = '<div class="toolbar"><div class="chips">' +
+    [['all', 'All students'], ['active', 'Active in ' + MONTHS[S.month - 1]], ['inactive', 'Not active']].map(function (c) { return '<button class="chip ' + (S.filter === c[0] ? 'on' : '') + '" data-filter="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
+    '</div><span class="muted" style="margin-left:auto;font-size:12px">' + shown.length + ' of ' + list.length + ' students</span></div>' +
+    '<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Programs</th><th class="num">Enrollments</th><th class="num">Total spent</th><th>Last month</th><th>Status</th></tr></thead><tbody>' +
+    (shown.length ? shown.map(function (s) {
+      return '<tr class="click" data-sid="' + esc(s.sid) + '"><td><div style="display:flex;gap:10px;align-items:center"><div class="avatar">' + esc(initials(s.name)) + '</div><b style="font-weight:600">' + esc(s.name) + '</b></div></td><td>' + esc(s.sid) + '</td><td>' + esc(s.programs.join(', ') || '—') + '</td><td class="num">' + s.list.filter(function (e) { return e.live; }).length + '</td><td class="num">' + peso(s.spent) + '</td><td>' + (s.lastAbs !== null ? absLabel(s.lastAbs, true) : '—') + '</td><td>' + (s.activeNow ? '<span class="badge good">Active</span>' : '<span class="badge grey">Not active</span>') + '</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty-state">No students found.</td></tr>') +
+    '</tbody></table></div></div>';
+}
+function openProfile(sid) {
+  var s = students().filter(function (x) { return x.sid === sid; })[0]; if (!s) return;
+  var live = s.list.filter(function (e) { return e.live; });
+  var spent = live.reduce(function (t, e) { return t + e.net; }, 0);
+  var months = live.reduce(function (t, e) { return t + Math.max(0, e.lastAbs - e.start + 1); }, 0);
+  var box = document.getElementById('modalBox'); box.className = 'modal-box';
+  box.innerHTML = '<div class="modal-h"><div class="avatar lg">' + esc(initials(s.name)) + '</div><div><h2>' + esc(s.name) + '</h2><span class="muted">' + esc(s.sid) + '</span></div>' +
+    '<button class="icon-btn x" data-close aria-label="Close">' + icon('x') + '</button></div>' +
+    '<div class="mini-stats"><div><small>Total spent</small><b>' + peso(spent) + '</b></div><div><small>Enrollments</small><b>' + live.length + '</b></div><div><small>Months enrolled</small><b>' + months + '</b></div><div><small>First enrolled</small><b>' + (live.length ? absLabel(live[0].start, true) : '—') + '</b></div></div>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>Enrollment</th><th>Type</th><th>Program</th><th>Months</th><th class="num">Net</th><th>Status</th><th></th></tr></thead><tbody>' +
+    s.list.map(function (e) {
+      var st = e.status === 'Dropped' ? '<span class="badge warn">Dropped</span>' : e.status === 'Cancelled' ? '<span class="badge bad">Cancelled</span>' : '<span class="badge good">Active</span>';
+      return '<tr><td>' + esc(e.eid) + '</td><td>' + esc(e.type) + '</td><td>' + esc(e.program) + '<br><span class="muted" style="font-size:12px">' + esc(e.package) + '</span></td><td>' + absLabel(e.start, true) + (e.lastAbs > e.start ? ' – ' + absLabel(e.lastAbs, true) : '') + '</td><td class="num">' + peso(e.net) + '</td><td>' + st + '</td><td>' +
+        (e.live ? '<button class="btn sm ghost" data-edit="' + esc(e.eid) + '">Edit / Drop</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div class="btns"><button class="btn primary" data-reenroll="' + esc(s.sid) + '">Re-enroll</button><button class="btn ghost" data-close>Close</button></div>';
+  showModal();
+}
+function reenroll(sid) {
+  var s = students().filter(function (x) { return x.sid === sid; })[0]; if (!s) return;
+  var live = s.list.filter(function (e) { return e.live; });
+  var lastA = live.length ? Math.max.apply(null, live.map(function (e) { return e.lastAbs; })) : curAbs() - 1;
+  var nx = lastA + 1;
+  hideModal();
+  go('enroll', { prefill: { name: s.name, startMonth: nx % 12 + 1, startYear: Math.floor(nx / 12) } });
+}
+function confirmCancel(e) {
+  ask('Cancel enrollment?', 'Cancel ' + e.eid + ' for ' + e.name + ' (' + e.program + ')? Use this only for enrollments entered by mistake — for a student who stopped, use Edit / Drop.', 'Cancel enrollment', function () {
+    call('cancelEnrollment', e.eid).then(function (r) { if (!r.ok) { toast(r.message, true); return; } loadData(r.data); toast(r.message); go('students'); }).catch(function (x) { toast(String(x), true); });
+  });
+}
+
+/* ---------------- MONTHLY RECORDS ---------------- */
+function renderMonthly(el) {
+  var a = curAbs(), k = monthKpi(a);
+  var kp = [['Total students', num(k.students), 'all programs'], ['Equivalent sales', peso(k.equiv, 2), 'Σ price ÷ months'],
+    ['Royalty', peso(k.royalty, 2), pct(cfgNum('royalty')) + ' of sales'], ['Marketing', peso(k.marketing, 2), pct(cfgNum('marketing')) + ' of sales'],
+    ['Total dues', peso(k.dues, 2), 'royalty + marketing'], ['Retention', pct(k.retention), k.prevStudents ? k.retained + ' of ' + k.prevStudents + ' stayed' : 'no students last month'], ['Dropped', num(k.dropped), 'last month = this month']];
+  el.innerHTML = '<div class="toolbar"><select id="mMonth">' + selMonthOptions(S.month) + '</select><span class="muted">' + S.year + '</span>' +
+    '<button class="btn sm ghost" id="printBtn" style="margin-left:auto">' + icon('print') + 'Print</button></div>' +
+    '<div class="kpi-band">' + kp.map(function (x) { return '<div class="kpi"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + esc(x[2]) + '</span></div>'; }).join('') + '</div>' +
+    '<div class="sections">' + SECTIONS.map(function (sec) {
+      var rows = k.rows.filter(function (e) { return e.section === sec; }).sort(function (x, y) { return pkgMonthsOfLabel(pkgLabel(y)) - pkgMonthsOfLabel(pkgLabel(x)) || x.name.localeCompare(y.name); });
+      var disc = sec !== 'One-on-One Tutoring';
+      var tot = rows.reduce(function (s, e) { return s + e.net; }, 0), pm = rows.reduce(function (s, e) { return s + e.pm; }, 0);
+      return '<div class="sec ' + SEC_KEY[sec] + '"><div class="sec-h"><div><b>' + sec.toUpperCase() + '</b><div style="font-size:12px;opacity:.9">Students: ' + rows.length + '</div></div><div class="tot"><strong>' + peso(pm, 2) + '</strong>per month • ' + peso(tot) + ' value</div></div>' +
+        (rows.length ? '<div class="tbl-wrap"><table><thead><tr><th>No.</th><th>Full name</th><th>Package</th>' + (disc ? '<th class="num">Discount</th>' : '') + '<th class="num">Price</th><th class="num">/ month</th></tr></thead><tbody>' +
+        rows.map(function (e, i) { return '<tr class="click" data-sid="' + esc(e.sid) + '"><td>' + (i + 1) + '</td><td>' + esc(e.name) + '</td><td>' + esc(pkgLabel(e)) + '</td>' + (disc ? '<td class="num">' + (e.disc ? peso(e.disc) : '-') + '</td>' : '') + '<td class="num">' + peso(e.net) + '</td><td class="num"><b>' + peso(e.pm, 2) + '</b></td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<div class="empty">No students</div>') + '</div>';
+    }).join('') + '</div>';
+  document.getElementById('mMonth').onchange = function () { S.month = Number(this.value); render(); };
+  document.getElementById('printBtn').onclick = function () { window.print(); };
+}
+
+/* ---------------- BUSINESS HEALTH ---------------- */
+function renderHealth(el) {
+  var a = curAbs(), k = monthKpi(a), lt = lifetime();
+  var finished = a < abs(NOW.getFullYear(), NOW.getMonth() + 1);
+  var score = healthOf(k, finished), tH = cfgNum('tHealthy') || 0.8;
+  var trend = []; for (var m = 1; m <= 12; m++) { var kk = monthKpi(abs(S.year, m)); kk.score = healthOf(kk, abs(S.year, m) < abs(NOW.getFullYear(), NOW.getMonth() + 1)); trend.push(kk); }
+  var yearNew = trend.reduce(function (s, x) { return s + x.newCount; }, 0), yearSpend = trend.reduce(function (s, x) { return s + (x.spend || 0); }, 0);
+  var cacYear = yearSpend && yearNew ? yearSpend / yearNew : null;
+  var cards = [
+    ['Active students', num(k.students), (k.prevStudents !== undefined ? (k.students - active(a - 1).length >= 0 ? '▲ +' : '▼ ') + (k.students - active(a - 1).length) + ' vs last month ' : '') + statusTag(k.students, cfgNum('tStud'))],
+    ['Equivalent sales', peso(k.equiv), (k.growth !== null ? (k.growth >= 0 ? '▲ ' : '▼ ') + (k.growth * 100).toFixed(1) + '% ' : '') + statusTag(k.growth, cfgNum('tGrowth'))],
+    ['Avg revenue / student', peso(k.arps), 'per student per month'],
+    ['Retention rate', pct(k.retention), statusTag(k.retention, cfgNum('tRet'))],
+    ['Renewal rate', pct(k.renewalRate), k.ending ? k.renewed + ' of ' + k.ending + ' renewed ' + statusTag(k.renewalRate, cfgNum('tRenew')) : 'no packages ended'],
+    ['Drop rate', pct(k.dropRate), k.dropped + ' dropped ' + statusTag(k.dropRate, cfgNum('tDrop'), true)],
+    ['New + re-enrolled', num(k.newCount + k.reCount), k.newCount + ' new • ' + k.reCount + ' re-enrolled'],
+    ['Total dues', peso(k.dues), 'royalty + marketing'],
+    ['Lifetime value (LTV)', peso(lt.ltv), 'avg total spent per student', 1],
+    ['Avg order value', peso(k.aov), 'this month • lifetime ' + peso(lt.aov), 1],
+    ['Repeat student rate', pct(lt.repeat), 'students with 2+ enrollments', 1],
+    ['Cost per new student', peso(k.cac), k.cac ? 'LTV:CAC ' + (lt.ltv / k.cac).toFixed(1) + 'x' : 'enter marketing spend below', 1]];
+  var T = function (key, lower) { var v = cfgNum(key); return v === null ? '<span class="muted">not set</span>' : (lower ? '≤ ' : '≥ ') + (key === 'tSales' ? peso(v) : key === 'tStud' ? v : pct(v)); };
+  el.innerHTML = '<div class="toolbar"><select id="hMonth">' + selMonthOptions(S.month) + '</select><span class="muted">' + S.year + '</span></div>' +
+    '<div class="banner ' + (score === null ? 'none' : score >= tH ? 'good' : 'warn') + '"><span>BUSINESS HEALTH — ' + MONTHS[S.month - 1].toUpperCase() + ' ' + S.year + ': ' + (score === null ? 'no data yet' : score >= tH ? 'HEALTHY' : 'NEEDS ATTENTION') + '</span><span style="font-weight:500;font-size:14px">' + (score === null ? '' : Math.round(score * 100) + '% of KPIs on target (healthy at ' + Math.round(tH * 100) + '%)') + '</span></div>' +
+    '<div class="hcards">' + cards.map(function (c) { return '<div class="hcard' + (c[3] ? ' mk' : '') + '"><small>' + c[0] + '</small><b>' + c[1] + '</b><div class="st">' + c[2] + '</div></div>'; }).join('') + '</div>' +
+    '<div class="panels">' +
+      '<div class="card"><div class="card-h"><h3>Targets</h3><button class="link" data-go="settings">Edit</button></div>' +
+        [['Retention rate', T('tRet')], ['Renewal rate', T('tRenew')], ['Drop rate', T('tDrop', 1)], ['Sales growth', T('tGrowth')], ['Discount rate', T('tDisc', 1)], ['Monthly sales', T('tSales')], ['Active students', T('tStud')], ['HEALTHY at', T('tHealthy')]].map(function (r) { return '<div class="kv"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div>' +
+      '<div class="card"><div class="card-h"><h3>Customer Value (lifetime)</h3><span class="pill">since ' + (lt.since || '—') + '</span></div>' +
+        [['Lifetime value per student', peso(lt.ltv)], ['Avg order value', peso(lt.aov)], ['Enrollments per student', num(lt.perStudent, 2)], ['Repeat student rate', pct(lt.repeat)], ['Avg months enrolled', num(lt.months, 1)], ['Students (all years)', num(lt.students)], ['Total revenue', peso(lt.revenue)], ['Cost per new student (' + S.year + ')', peso(cacYear)], ['LTV : CAC', cacYear ? (lt.ltv / cacYear).toFixed(1) + 'x' : 'N/A']].map(function (r) { return '<div class="kv"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div>' +
+      '<div class="card"><div class="card-h"><h3>Year to date — ' + S.year + '</h3></div>' +
+        [['New enrollments', yearNew], ['Re-enrollments', trend.reduce(function (s, x) { return s + x.reCount; }, 0)], ['Dropped', trend.reduce(function (s, x) { return s + x.dropped; }, 0)], ['Equivalent sales', peso(trend.reduce(function (s, x) { return s + x.equiv; }, 0))], ['New sales booked', peso(trend.reduce(function (s, x) { return s + x.booked; }, 0))], ['Discounts given', peso(trend.reduce(function (s, x) { return s + x.discounts; }, 0))], ['Total dues', peso(trend.reduce(function (s, x) { return s + x.dues; }, 0))], ['Marketing spend', peso(yearSpend)]].map(function (r) { return '<div class="kv"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div>' +
+    '</div>' +
+    '<div class="card"><div class="card-h"><h3>12-month trend — ' + S.year + '</h3><span class="muted" style="font-size:12px">Type marketing spend to see cost per new student</span></div><div class="tbl-wrap"><table><thead><tr>' +
+      ['Month', 'Students', 'Growth', 'New', 'Re-enr.', 'Dropped', 'Drop %', 'Retention', 'Ending', 'Renewed', 'Renewal', 'Equiv. sales', 'Sales growth', 'Avg/student', 'Booked', 'AOV', 'Discount %', 'Avg pkg', 'Dues', 'Marketing spend', 'Cost/new', 'On target'].map(function (h, i) { return '<th class="' + (i ? 'num' : '') + '">' + h + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + trend.map(function (x, i) {
+        var prevS = i ? trend[i - 1].students : active(x.a - 1).length;
+        return '<tr><td><b>' + MONTHS[i].slice(0, 3) + '</b></td><td class="num">' + x.students + '</td><td class="num">' + (x.students - prevS >= 0 ? '+' : '') + (x.students - prevS) + '</td><td class="num">' + x.newCount + '</td><td class="num">' + x.reCount + '</td><td class="num">' + x.dropped + '</td><td class="num">' + pct(x.dropRate) + '</td><td class="num">' + pct(x.retention) + '</td><td class="num">' + x.ending + '</td><td class="num">' + x.renewed + '</td><td class="num">' + pct(x.renewalRate) + '</td><td class="num">' + peso(x.equiv) + '</td><td class="num">' + (x.growth === null ? 'N/A' : (x.growth >= 0 ? '+' : '') + (x.growth * 100).toFixed(1) + '%') + '</td><td class="num">' + peso(x.arps) + '</td><td class="num">' + peso(x.booked) + '</td><td class="num">' + peso(x.aov) + '</td><td class="num">' + pct(x.discRate) + '</td><td class="num">' + num(x.avgPkg, 1) + '</td><td class="num">' + peso(x.dues) + '</td>' +
+          '<td class="num"><input class="spend" type="number" min="0" data-spend="' + (i + 1) + '" value="' + (x.spend === undefined || x.spend === '' ? '' : x.spend) + '" aria-label="Marketing spend ' + MONTHS[i] + '"></td><td class="num">' + peso(x.cac) + '</td><td class="num">' + (x.score === null ? 'N/A' : '<span class="badge ' + (x.score >= tH ? 'good' : 'warn') + '">' + Math.round(x.score * 100) + '%</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>' +
+    '<div class="charts3"><div class="card"><div class="card-h"><h3>Students & sales</h3></div><div class="chart-box"><canvas id="h1"></canvas></div></div>' +
+      '<div class="card"><div class="card-h"><h3>New, re-enrolled, dropped</h3></div><div class="chart-box"><canvas id="h2"></canvas></div></div>' +
+      '<div class="card"><div class="card-h"><h3>Retention, renewal, drop</h3></div><div class="chart-box"><canvas id="h3"></canvas></div></div></div>';
+  document.getElementById('hMonth').onchange = function () { S.month = Number(this.value); render(); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-spend]'), function (inp) {
+    inp.onchange = function () {
+      var m = Number(inp.getAttribute('data-spend'));
+      call('saveMarketingSpend', S.year, m, inp.value).then(function (r) { if (!r.ok) { toast(r.message, true); return; } loadData(r.data); toast('Marketing spend saved for ' + MONTHS[m - 1] + '.'); render(); }).catch(function (e) { toast(String(e), true); });
+    };
+  });
+  var labels = MONTHS.map(function (m) { return m.slice(0, 3); });
+  chart('h1', { data: { labels: labels, datasets: [{ type: 'bar', label: 'Students', data: trend.map(function (x) { return x.students; }), backgroundColor: '#0B8E97', borderRadius: 6, yAxisID: 'y' },
+    { type: 'line', label: 'Equivalent sales', data: trend.map(function (x) { return Math.round(x.equiv); }), borderColor: '#F96419', tension: .4, yAxisID: 'y2' }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { precision: 0 } }, y2: { position: 'right', grid: { display: false }, ticks: { callback: function (v) { return v >= 1000 ? v / 1000 + 'K' : v; } } } } } });
+  chart('h2', { type: 'bar', data: { labels: labels, datasets: [{ label: 'New', data: trend.map(function (x) { return x.newCount; }), backgroundColor: '#F96419' }, { label: 'Re-enrolled', data: trend.map(function (x) { return x.reCount; }), backgroundColor: '#17C5CE' }, { label: 'Dropped', data: trend.map(function (x) { return x.dropped; }), backgroundColor: '#1F2A44' }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { precision: 0 } } } } });
+  var p100 = function (v) { return v === null ? null : Math.round(v * 1000) / 10; };
+  chart('h3', { type: 'line', data: { labels: labels, datasets: [{ label: 'Retention %', data: trend.map(function (x) { return p100(x.retention); }), borderColor: '#0B8E97', tension: .35 }, { label: 'Renewal %', data: trend.map(function (x) { return p100(x.renewalRate); }), borderColor: '#F96419', tension: .35 }, { label: 'Drop %', data: trend.map(function (x) { return p100(x.dropRate); }), borderColor: '#C0392B', tension: .35 }] },
+    options: { maintainAspectRatio: false, spanGaps: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { min: 0, ticks: { callback: function (v) { return v + '%'; } } } } } });
+}
+
+/* ---------------- SETTINGS ---------------- */
+function renderSettings(el) {
+  var c = S.data.settings.config;
+  var f = function (key, label, type, hint) {
+    var v = c[key]; if (type === 'pct' && v !== '' && v !== null && v !== undefined) v = Math.round(Number(v) * 1000) / 10;
+    return '<div class="field"><label for="c_' + key + '">' + label + '</label><input id="c_' + key + '" data-key="' + key + '" data-type="' + type + '" type="' + (type === 'text' ? 'text' : 'number') + '" step="any" value="' + esc(v === null || v === undefined ? '' : v) + '">' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+  };
+  el.innerHTML = '<div class="set-grid"><div class="card"><div class="card-h"><h3>Branch & targets</h3></div><div class="fields">' +
+    f('branch', 'Branch name', 'text') + f('admin', 'Admin name', 'text') +
+    f('royalty', 'Royalty rate (%)', 'pct') + f('marketing', 'Marketing contribution (%)', 'pct') +
+    f('tRet', 'Target: retention at least (%)', 'pct') + f('tRenew', 'Target: renewal at least (%)', 'pct') +
+    f('tDrop', 'Target: drop rate at most (%)', 'pct') + f('tGrowth', 'Target: sales growth at least (%)', 'pct') +
+    f('tDisc', 'Target: discount rate at most (%)', 'pct') + f('tHealthy', 'HEALTHY when KPIs on target reach (%)', 'pct') +
+    f('tSales', 'Target: monthly equivalent sales (₱)', 'num', 'Optional — leave blank to skip') + f('tStud', 'Target: active students', 'num', 'Optional — leave blank to skip') +
+    '</div><div class="btns"><button class="btn primary" id="saveCfg">Save settings</button></div></div>' +
+    '<div class="card"><div class="card-h"><h3>Programs & price list</h3>' + (S.data.sheetUrl ? '<a class="link" href="' + esc(S.data.sheetUrl) + '" target="_blank" rel="noopener">Edit in the Settings sheet</a>' : '') + '</div>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>Program</th><th>Section</th><th>Package</th><th class="num">Months</th><th class="num">Fee</th></tr></thead><tbody>' +
+    S.data.settings.packages.map(function (p) { var pr = S.data.settings.programs.filter(function (x) { return x.program === p.program; })[0]; return '<tr><td>' + esc(p.program) + '</td><td>' + esc(pr ? pr.section : '—') + '</td><td>' + esc(p.package) + '</td><td class="num">' + p.months + '</td><td class="num">' + peso(p.fee) + '</td></tr>'; }).join('') +
+    '</tbody></table></div>' +
+    '<div style="margin-top:16px;font-size:13px" class="muted"><b style="color:var(--ink)">Importing your Excel data:</b> in the spreadsheet, paste the Excel “Enrollment History” (and “Previous Years”) table with its header row at <b>Import!A3</b>, then use the menu <b>UpKidz → Import rows from the Import sheet</b>. Rows already imported are skipped.</div></div></div>';
+  document.getElementById('saveCfg').onclick = function () {
+    var out = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-key]'), function (i) {
+      var t = i.getAttribute('data-type'), v = i.value.trim();
+      out[i.getAttribute('data-key')] = t === 'text' ? v : v === '' ? '' : t === 'pct' ? Number(v) / 100 : Number(v);
+    });
+    call('saveConfig', out).then(function (r) { loadData(r.data); toast(r.message); render(); }).catch(function (e) { toast(String(e), true); });
+  };
+}
+
+/* ---------------- modal helpers ---------------- */
+function showModal() { var m = document.getElementById('modal'); m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); }
+function hideModal() { var m = document.getElementById('modal'); m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); }
+function ask(title, msg, okLabel, onOk, onNo) {
+  var box = document.getElementById('modalBox'); box.className = 'modal-box sm';
+  box.innerHTML = '<div class="modal-h"><h2>' + esc(title) + '</h2></div><p>' + esc(msg) + '</p><div class="btns"><button class="btn primary" id="askOk">' + esc(okLabel) + '</button><button class="btn ghost" id="askNo">Go back</button></div>';
+  showModal();
+  document.getElementById('askOk').onclick = function () { hideModal(); onOk(); };
+  document.getElementById('askNo').onclick = function () { hideModal(); if (onNo) onNo(); };
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-page],[data-go],[data-sid],[data-reenroll],[data-edit],[data-close],[data-filter],[data-cal],#refreshLink,#quickAdd,#menuBtn,#scrim');
+  if (!t) { if (!ev.target.closest('.search')) document.getElementById('searchResults').classList.remove('show'); if (ev.target.id === 'modal') hideModal(); return; }
+  if (t.hasAttribute('data-page')) { ev.preventDefault(); go(t.getAttribute('data-page')); }
+  else if (t.hasAttribute('data-go')) go(t.getAttribute('data-go'));
+  else if (t.hasAttribute('data-reenroll')) reenroll(t.getAttribute('data-reenroll'));
+  else if (t.hasAttribute('data-edit')) { hideModal(); go('enroll', { editId: t.getAttribute('data-edit') }); }
+  else if (t.hasAttribute('data-close')) hideModal();
+  else if (t.hasAttribute('data-filter')) { S.filter = t.getAttribute('data-filter'); render(); }
+  else if (t.hasAttribute('data-cal')) { S.calOffset += Number(t.getAttribute('data-cal')); render(); }
+  else if (t.hasAttribute('data-sid')) { document.getElementById('searchResults').classList.remove('show'); openProfile(t.getAttribute('data-sid')); }
+  else if (t.id === 'refreshLink') { ev.preventDefault(); boot(); }
+  else if (t.id === 'quickAdd') go('enroll');
+  else if (t.id === 'menuBtn') { document.getElementById('sidebar').classList.add('open'); document.getElementById('scrim').classList.add('show'); }
+  else if (t.id === 'scrim') { document.getElementById('sidebar').classList.remove('open'); document.getElementById('scrim').classList.remove('show'); }
+});
+document.getElementById('search').addEventListener('input', function () {
+  var q = this.value.trim().toLowerCase(), box = document.getElementById('searchResults');
+  if (S.page === 'students') { S.query = this.value.trim(); render(); return; }
+  if (!q || !S.data) { box.classList.remove('show'); return; }
+  var hits = students().filter(function (s) { return s.name.toLowerCase().indexOf(q) >= 0 || String(s.sid).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
+  box.innerHTML = hits.length ? hits.map(function (s) { return '<button data-sid="' + esc(s.sid) + '"><div class="avatar">' + esc(initials(s.name)) + '</div><div><b style="font-weight:600">' + esc(s.name) + '</b><div class="muted" style="font-size:12px">' + esc(s.sid) + ' • ' + s.list.length + ' enrollment(s)</div></div></button>'; }).join('') : '<div class="empty-state" style="padding:16px">No student found</div>';
+  box.classList.add('show');
+});
+document.getElementById('yearSel').addEventListener('change', function () { S.year = Number(this.value); render(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideModal(); });
+
+function boot() {
+  call('getBootstrap').then(function (d) { loadData(d); render(); }).catch(function (e) {
+    document.getElementById('content').innerHTML = '<div class="card empty-state">Could not load data: ' + esc(e && e.message || e) + '</div>';
+  });
+}
+boot();
+</script>
