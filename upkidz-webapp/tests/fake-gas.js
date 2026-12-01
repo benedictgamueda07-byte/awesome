@@ -64,5 +64,5 @@
     getScriptTimeZone: function () { return 'Asia/Manila'; } };
   root.Utilities = { formatDate: function (d) { return d.toISOString().slice(0, 10); } };
   root.HtmlService = { createTemplateFromFile: function () { return { evaluate: function () { var o = { setTitle: function () { return o; }, addMetaTag: function () { return o; }, setFaviconUrl: function () { return o; } }; return o; } }; },
-    createHtmlOutputFromFile: function () { return { getContent: function () { return ''; } }; } };
+    createHtmlOutputFromFile: function () { var o = { getContent: function () { return ''; }, setTitle: function () { return o; }, addMetaTag: function () { return o; } }; return o; } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

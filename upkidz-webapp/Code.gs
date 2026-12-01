@@ -1,6 +1,7 @@
 /**
  * UpKidz Enrollment System - Google Apps Script web app
  * ------------------------------------------------------
+ * Project files: Code.gs (this file) + Index.html (the whole web page).
  * Database: the Google Sheet this script is bound to.
  *   Enrollments  one row per enrollment (same columns as the Excel "Enrollment History")
  *   Settings     branch details, rates, targets, programs and price list
@@ -58,13 +59,9 @@ var DEFAULT_PACKAGES = [
 // =============================================================================
 function doGet() {
   ensureSetup_();
-  return HtmlService.createTemplateFromFile('Index').evaluate()
+  return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('UpKidz Enrollment System')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
-
-function include(name) {
-  return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 
 function onOpen() {

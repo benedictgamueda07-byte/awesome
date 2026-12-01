@@ -5,13 +5,12 @@ A browser version of the UpKidz Enrollment System. The UI is a dashboard in the 
 **Google Sheet**, so there are no macros to enable, it works on phones, and **one sheet holds every
 year** (no End of Year / Beginning of Year copy-paste).
 
+The whole project is **two files**:
+
 | File | Put it in Apps Script as |
 |---|---|
 | `Code.gs` | Script file **Code.gs** (server: database, saving, validation, import) |
-| `Index.html` | HTML file **Index** (page layout) |
-| `Styles.html` | HTML file **Styles** (design) |
-| `App.html` | HTML file **App** (all pages, KPIs and charts) |
-| `Logo.html` | HTML file **Logo** (the UpKidz logo, embedded) |
+| `Index.html` | HTML file **Index** (the whole web page: design, all pages, charts, and the embedded UpKidz logo) |
 | `appsscript.json` | Project manifest (optional, see step 4) |
 
 ## Pages
@@ -37,10 +36,10 @@ year** (no End of Year / Beginning of Year copy-paste).
 ## Setup (about 10 minutes)
 1. Create a new **Google Sheet** (e.g. "UpKidz Enrollment – Malasiqui").
 2. In the sheet: **Extensions → Apps Script**.
-3. Add the files:
-   - Replace the contents of `Code.gs` with this `Code.gs`.
-   - Click **＋ → HTML** and create **Index**, **Styles**, **App** and **Logo** (without ".html"). Paste
-     the matching file contents into each. `Logo.html` is one long line of text, so paste all of it.
+3. Add the two files:
+   - Replace the contents of **Code.gs** with this `Code.gs`.
+   - Click **＋ → HTML**, name it **Index** (Apps Script adds ".html"), and paste all of `Index.html`.
+     It is long because the logo is embedded in it, so make sure you paste everything.
 4. *(Optional)* **Project Settings → Show "appsscript.json"**, then paste `appsscript.json`. This sets the
    Manila time zone and makes the web app private to you by default.
 5. Save. Choose the function **setup** in the toolbar, click **Run**, and allow the permissions.
