@@ -67,29 +67,34 @@ comes over, and every unfinished package continues in the new year's monthly she
 
 ## 3b. Business Health (KPI sheet)
 Open it with the **BUSINESS HEALTH** button on the Dashboard (second tab). Everything is calculated
-automatically from the enrollment data; the only things you can type are the month and the targets.
+from the enrollment data. You only type the month, the targets, and (optionally) your monthly marketing
+spend.
 
-- **Month + health status:** pick a month (it starts at the current month). The banner shows
-  **HEALTHY / NEEDS ATTENTION / AT RISK** with a score.
-- **8 KPI cards:** Active Students (vs last month), Equivalent Sales (growth %), Avg Revenue per
-  Student, Retention Rate, Renewal Rate, Drop Rate, New + Re-enrolled, and Total Dues. Cards are marked
-  ● Good / ● Watch / ● Risk against the targets.
-- **Targets (white cells):** retention (good ≥ 85%, watch ≥ 70%), renewal (≥ 70% / ≥ 50%), drop rate
-  (≤ 5% / ≤ 10%), sales growth (≥ 0% / ≥ −5%), discount rate (≤ 10% / ≤ 15%), plus an optional monthly
-  sales target and active-students target. Change them to suit your branch.
-- **Health score:** each scored KPI earns Good = 2, Watch = 1, Risk = 0 points. Score = points ÷ maximum.
-  80%+ Healthy, 50–79% Needs attention, below 50% At risk. Renewal rate only counts for finished months.
-- **12-month trend table:** active students, net growth, new, re-enrollments, dropped, drop rate,
-  retention, packages ending, renewed, renewal rate, equivalent sales, sales growth, avg revenue per
-  student, new sales booked, discounts, discount rate, avg package length, total dues, program mix %,
-  health score, plus a year total/average row.
-- **Year to date, program mix, and 3 charts:** students vs sales; new / re-enrolled / dropped;
-  retention / renewal / drop rate.
+- **Status:** the banner shows **HEALTHY** or **NEEDS ATTENTION** for the chosen month (it starts at the
+  current month). Each KPI with a target shows ● Healthy (on target) or ● Needs attention. The month is
+  HEALTHY when the share of KPIs on target reaches the "HEALTHY when…" target (80% by default).
+- **12 KPI cards:**
+  - Active Students, Equivalent Sales (growth), Avg Revenue per Student, Retention, Renewal Rate, Drop
+    Rate, New + Re-enrolled, and Total Dues.
+  - Blue cards (customer value / marketing): **Lifetime Value**, **Avg Order Value**,
+    **Repeat Student Rate**, and **Cost per New Student** (with the LTV:CAC ratio).
+- **Targets (white cells):** retention ≥ 85%, renewal ≥ 70%, drop ≤ 5%, sales growth ≥ 0%,
+  discount ≤ 10%, optional sales and student targets, and the HEALTHY threshold.
+- **Panels:**
+  - Year to date.
+  - **Customer Value (lifetime):** LTV, avg order value, enrollments per student, repeat rate, avg months
+    enrolled, students and revenue across all years, cost per new student, and LTV:CAC.
+  - Program mix for the selected month.
+- **12-month trend:** all monthly KPIs, plus Avg Order Value, **Marketing Spend** (type it, optional),
+  Cost per New Student, and Re-enrollment share. Also 3 charts.
 
-**Renewal rate** = students whose package *ended* that month (not dropped) who enrolled again later in
-any program, matched by Student ID. Recent months fill in as students re-enroll. Re-enrollments made in
-next year's file are not counted in this year's file. Keep names spelled the same, or the same child
-gets two Student IDs and the renewal is missed.
+**Lifetime figures** use this year's Enrollment History **plus the Previous Years sheet**, so they cover
+everything since the data starts ("Data since" shows the first year). Carried-over packages are counted
+once, and cancelled enrollments are excluded. Load the branch's data from opening into Previous Years
+to get a true lifetime value.
+
+**Renewal rate** = students whose package ended that month (not dropped) who enrolled again later in any
+program, matched by Student ID. Keep names spelled the same, or the same child gets two IDs.
 
 ## 4. Formulas
 - **Per Month** (per student) = Net Price ÷ package months. Example: ₱18,000 for 6 Months = ₱3,000.

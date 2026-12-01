@@ -774,88 +774,98 @@ sm.add_chart(ch, "A29")
 sm.freeze_panes = "B5"
 
 # =============================================================================
-# BUSINESS HEALTH (all formulas - nothing to type except targets / month)
+# BUSINESS HEALTH (all formulas - you only type the month, targets and marketing spend)
 # =============================================================================
-# helper columns on Enrollment History (hidden): X end month (natural end this year),
-# Y renewed (1 = same student has a later enrollment), Z start index
+# hidden helper columns on Enrollment History:
+#  X end month (natural end this year)  Y renewed (1/0)  Z start index
+#  AA revenue counted  AB first time this student appears (all years)  AC months attended  AD order counted
+#  AE student's total orders (on first-appearance row)
 H = "'Enrollment History'!"
-for col, title in (("X", "End Month (auto)"), ("Y", "Renewed (auto)"), ("Z", "Start Index (auto)")):
-    header_cell(lg[f"{col}4"], title, color="808080", size=8)
+HELP_H = (("X", "End Month"), ("Y", "Renewed"), ("Z", "Start Index"), ("AA", "Revenue (LTV)"),
+          ("AB", "First Appearance"), ("AC", "Months Attended"), ("AD", "Order Counted"), ("AE", "Student Orders"))
+for col, title in HELP_H:
+    header_cell(lg[f"{col}4"], title + " (auto)", color="808080", size=8)
     lg.column_dimensions[col].hidden = True
+
+
+def _cnt(x):
+    return f'IF({x}="",0,LEN({x})-LEN(SUBSTITUTE({x},",",""))+1)'
+
+
 for r in range(LOG_FIRST, LOG_LAST + 1):
+    dup = f'AND(D{r}="Carry-over",COUNTIF(ArchEID,A{r})>0)'      # already counted in Previous Years
     lg[f"X{r}"] = (f'=IF(OR(A{r}="",R{r}<>"Active",M{r}<>"",L{r}=""),"",'
                    f'TRIM(RIGHT(SUBSTITUTE(L{r},",",REPT(" ",30)),30)))')
     lg[f"Z{r}"] = f'=IF(A{r}="","",N(K{r})*12+IFERROR(MATCH(J{r},MonthList,0),0))'
     lg[f"Y{r}"] = (f'=IF(X{r}="","",IF(COUNTIFS($B${LOG_FIRST}:$B${LOG_LAST},B{r},$Z${LOG_FIRST}:$Z${LOG_LAST},">"&Z{r},'
                    f'$R${LOG_FIRST}:$R${LOG_LAST},"<>Cancelled")>0,1,0))')
+    lg[f"AA{r}"] = f'=IF(OR(A{r}="",R{r}="Cancelled"),0,IF({dup},0,N(P{r})))'
+    lg[f"AB{r}"] = f'=IF(A{r}="",0,IF(AND(COUNTIF(ArchSID,B{r})=0,COUNTIF($B${LOG_FIRST}:B{r},B{r})=1),1,0))'
+    lg[f"AC{r}"] = f'=IF(OR(A{r}="",R{r}="Cancelled"),0,IF({dup},0,{_cnt(f"L{r}")}+{_cnt(f"M{r}")}))'
+    lg[f"AD{r}"] = f'=IF(OR(A{r}="",R{r}="Cancelled"),0,IF({dup},0,1))'
+    lg[f"AE{r}"] = (f'=IF(AB{r}=1,SUMIF($B${LOG_FIRST}:$B${LOG_LAST},B{r},$AD${LOG_FIRST}:$AD${LOG_LAST})'
+                    f'+SUMIF(ArchSID,B{r},ArchOrders),"")')
 
 bh = wb.create_sheet("Business Health")
 bh.sheet_properties.tabColor = TOD_DARK
 bh.sheet_view.showGridLines = False
-banner(bh, "A1:W1", "A2:W2", "BUSINESS HEALTH", "")
+LASTC = 27                                     # column AA
+banner(bh, f"A1:{L(LASTC)}1", f"A2:{L(LASTC)}2", "BUSINESS HEALTH", "")
 bh["A2"] = '="Key performance indicators  •  School Year "&cfgSchoolYear'
 bh.column_dimensions["A"].width = 14
-for c in range(2, 24):
+for c in range(2, LASTC + 1):
     bh.column_dimensions[L(c)].width = 12.5
-for c in (5, 9, 13):
-    pass
 HR = lambda c: f"{H}${c}${LOG_FIRST}:${c}${LOG_LAST}"
 NOTCANC = f'{HR("R")},"<>Cancelled"'
+OK, NA = "● Healthy", "● Needs attention"
 
-# ---- targets (editable) ---------------------------------------------------------
-T0 = 15
+# ---- layout rows ------------------------------------------------------------
+T0 = 19                          # panel header row = T0-1
+TR_H = 33                        # trend header
+TR1 = TR_H + 1
+YR = TR1 + 12
+
+# ---- targets (one target per KPI) ------------------------------------------
 bh.merge_cells(f"B{T0-1}:F{T0-1}")
 bh[f"B{T0-1}"] = "TARGETS (edit the white cells)"
 bh[f"B{T0-1}"].font = font(10, True, ACCENT)
 for cc in range(2, 7):
     bh.cell(T0 - 1, cc).fill = fill(NAVY)
-bh.merge_cells(f"B{T0}:C{T0}")
-for j, h in ((2, "KPI"), (4, "Good if"), (5, "Watch if"), (6, "Otherwise")):
-    c = bh.cell(T0, j, h)
+bh.merge_cells(f"B{T0}:D{T0}")
+bh.merge_cells(f"E{T0}:F{T0}")
+bh.cell(T0, 2, "KPI")
+bh.cell(T0, 5, "Target")
 for cc in range(2, 7):
     c = bh.cell(T0, cc)
     c.font, c.fill, c.border, c.alignment = font(9, True, NAVY), fill(TUT_LIGHT), BORDER, MID
-targets = [  # name, label, good, watch, fmt, direction
-    ("tgtRet", "Retention rate", 0.85, 0.70, PCT, "≥"),
-    ("tgtRenew", "Renewal rate", 0.70, 0.50, PCT, "≥"),
-    ("tgtDrop", "Drop rate", 0.05, 0.10, PCT, "≤"),
-    ("tgtGrowth", "Sales growth (vs last month)", 0.0, -0.05, PCT, "≥"),
-    ("tgtDisc", "Discount rate", 0.10, 0.15, PCT, "≤"),
-    ("tgtSales", "Monthly equivalent sales target (₱)", None, None, PESO0, "≥"),
-    ("tgtStud", "Active students target", None, None, "0", "≥"),
+targets = [  # name, label, value, number format
+    ("tgtRet", "Retention rate at least", 0.85, '"≥ "0%'),
+    ("tgtRenew", "Renewal rate at least", 0.70, '"≥ "0%'),
+    ("tgtDrop", "Drop rate at most", 0.05, '"≤ "0%'),
+    ("tgtGrowth", "Sales growth vs last month at least", 0.0, '"≥ "0%'),
+    ("tgtDisc", "Discount rate at most", 0.10, '"≤ "0%'),
+    ("tgtSales", "Monthly equivalent sales at least (optional)", None, '"≥ ₱"#,##0'),
+    ("tgtStud", "Active students at least (optional)", None, '"≥ "0'),
+    ("tgtHealthy", "HEALTHY when KPIs on target reach", 0.80, '"≥ "0%'),
 ]
-for i, (nm, lbl, g, w, fmt, d) in enumerate(targets):
+for i, (nm, lbl, v, fmt) in enumerate(targets):
     r = T0 + 1 + i
-    bh.merge_cells(start_row=r, start_column=2, end_row=r, end_column=3)
+    bh.merge_cells(start_row=r, start_column=2, end_row=r, end_column=4)
     c = bh.cell(r, 2, lbl)
-    c.font, c.border, c.alignment = font(9, True), BORDER, Alignment(wrap_text=True, vertical="center", indent=1)
-    bh.cell(r, 3).border = BORDER
-    bh.row_dimensions[r].height = 24
-    if nm in ("tgtSales", "tgtStud"):
-        c = bh.cell(r, 4, None)
-        c.number_format = fmt
-        c.font, c.border, c.alignment = font(10, True, INPUT_TXT), BORDER, MID
-        c.border = Border(left=Side(style="thick", color=ACCENT), right=thin, top=thin, bottom=thin)
-        c2 = bh.cell(r, 5, "≥ 90% of target")
-        c3 = bh.cell(r, 6, "Blank = not scored")
-        for x in (c2, c3):
-            x.font, x.border, x.alignment = font(8, False, GREY_TXT, True), BORDER, MID
-        name(nm, f"'Business Health'!$D${r}")
-    else:
-        for j, v in ((4, g), (5, w)):
-            c = bh.cell(r, j, v)
-            c.number_format = '"' + d + ' "0%'
-            c.font, c.border, c.alignment = font(10, True, INPUT_TXT), BORDER, MID
-            c.border = Border(left=Side(style="thick", color=ACCENT), right=thin, top=thin, bottom=thin)
-        c = bh.cell(r, 6, "Risk")
-        c.font, c.border, c.alignment = font(9, True, "C00000"), BORDER, MID
-        name(nm + "G", f"'Business Health'!$D${r}")
-        name(nm + "W", f"'Business Health'!$E${r}")
+    c.font, c.alignment = font(9, True), Alignment(wrap_text=True, vertical="center", indent=1)
+    bh.merge_cells(start_row=r, start_column=5, end_row=r, end_column=6)
+    c = bh.cell(r, 5, v)
+    c.number_format, c.font, c.alignment = fmt, font(10, True, INPUT_TXT), MID
+    for cc in range(2, 7):
+        bh.cell(r, cc).border = BORDER
+    bh.cell(r, 5).border = Border(left=Side(style="thick", color=ACCENT), right=thin, top=thin, bottom=thin)
+    bh.row_dimensions[r].height = 20
+    name(nm, f"'Business Health'!$E${r}")
+bh.merge_cells(start_row=T0 + 9, start_column=2, end_row=T0 + 9, end_column=6)
+bh.cell(T0 + 9, 2, "Leave an optional target blank to skip it.").font = font(8, False, GREY_TXT, True)
 
-# ---- 12-month trend table -----------------------------------------------------
-TR_H = 28                       # header row
-TR1 = TR_H + 1                  # January row
-cols = [  # header, formula(m, r, prev_r), fmt
+# ---- 12-month trend table ---------------------------------------------------
+cols = [  # header, formula(m, r, prev_r), fmt, input?
     ("Active\nStudents", lambda m, r, p: f"={m}!B5", "0"),
     ("Net\nGrowth", lambda m, r, p: '="N/A"' if p is None else f"=B{r}-B{p}", '+0;-0;0'),
     ("New\nEnrollments", lambda m, r, p: f'=COUNTIFS({HR("D")},"New",{HR("J")},"{m}",{HR("K")},cfgSchoolYear,{NOTCANC})', "0"),
@@ -878,29 +888,34 @@ cols = [  # header, formula(m, r, prev_r), fmt
     ("Toddlers\n% of Sales", lambda m, r, p: f'=IF(N(L{r})=0,"N/A",{m}!G8/L{r})', '0%'),
     ("Preschool\n% of Sales", lambda m, r, p: f'=IF(N(L{r})=0,"N/A",{m}!O8/L{r})', '0%'),
     ("One-on-One\n% of Sales", lambda m, r, p: f'=IF(N(L{r})=0,"N/A",{m}!V8/L{r})', '0%'),
-    ("Health\nScore", None, PCT),
+    ("KPIs on\nTarget", None, PCT),                                                                   # W
+    ("Avg Order\nValue", lambda m, r, p: f'=IF(D{r}+E{r}=0,"N/A",O{r}/(D{r}+E{r}))', PESO0),           # X
+    ("Marketing\nSpend (₱)", "INPUT", PESO0),                                                           # Y
+    ("Cost per\nNew Student", lambda m, r, p: f'=IF(OR(N(Y{r})=0,D{r}=0),"N/A",Y{r}/D{r})', PESO0),     # Z
+    ("Re-enroll\nShare", lambda m, r, p: f'=IF(D{r}+E{r}=0,"N/A",E{r}/(D{r}+E{r}))', PCT),             # AA
 ]
-bh.merge_cells(f"A{TR_H-1}:W{TR_H-1}")
-bh[f"A{TR_H-1}"] = "12-MONTH TREND"
+bh.merge_cells(f"A{TR_H-1}:{L(LASTC)}{TR_H-1}")
+bh[f"A{TR_H-1}"] = "12-MONTH TREND   (type your local marketing spend per month in the white Marketing Spend column — optional)"
 bh[f"A{TR_H-1}"].font = font(11, True, ACCENT)
 bh[f"A{TR_H-1}"].alignment = LEFT
-for cc in range(1, 24):
+for cc in range(1, LASTC + 1):
     bh.cell(TR_H - 1, cc).fill = fill(NAVY)
 header_cell(bh.cell(TR_H, 1), "Month", color="404040", size=9)
 for j, (h, f, fmt) in enumerate(cols):
-    header_cell(bh.cell(TR_H, 2 + j), h, color="404040", size=9)
+    header_cell(bh.cell(TR_H, 2 + j), h, color=("7F6000" if f == "INPUT" else "404040"), size=9)
 bh.row_dimensions[TR_H].height = 34
-# hidden scoring helpers Y..AF: points per KPI (2 good / 1 watch / 0 risk), month complete flag
-for c in range(25, 33):
+HELP0 = 34                                    # hidden scoring helpers from column AH
+for c in range(HELP0, HELP0 + 8):
     bh.column_dimensions[L(c)].hidden = True
+hc = [L(HELP0 + k) for k in range(8)]         # AH..AO
 
 
-def pts_hi(v, g, w):
-    return f'IF(ISNUMBER({v}),IF({v}>={g},2,IF({v}>={w},1,0)),"")'
+def hit_hi(v, t):
+    return f'IF(OR({t}="",NOT(ISNUMBER({v}))),"",IF({v}>={t},1,0))'
 
 
-def pts_lo(v, g, w):
-    return f'IF(ISNUMBER({v}),IF({v}<={g},2,IF({v}<={w},1,0)),"")'
+def hit_lo(v, t):
+    return f'IF(OR({t}="",NOT(ISNUMBER({v}))),"",IF({v}<={t},1,0))'
 
 
 for i, m in enumerate(MONTHS):
@@ -910,50 +925,59 @@ for i, m in enumerate(MONTHS):
     c.font, c.border, c.alignment = font(10, True), BORDER, LEFT
     for j, (h, f, fmt) in enumerate(cols):
         cc = 2 + j
-        if f is not None:
-            c = bh.cell(r, cc, f(m, r, p))
+        if f == "INPUT":
+            c = bh.cell(r, cc, None)
+            c.fill = fill(WHITE)
+            c.font = font(10, True, INPUT_TXT)
+        elif f is None:
+            c = bh.cell(r, cc, f'=IF(COUNT({hc[0]}{r}:{hc[6]}{r})=0,"N/A",SUM({hc[0]}{r}:{hc[6]}{r})/COUNT({hc[0]}{r}:{hc[6]}{r}))')
+            c.font = font(10, True)
+            c.fill = fill(TUT_LIGHT) if i % 2 else fill(WHITE)
         else:
-            c = bh.cell(r, cc, f'=IF(COUNT(Y{r}:AE{r})=0,"N/A",SUM(Y{r}:AE{r})/(2*COUNT(Y{r}:AE{r})))')
+            c = bh.cell(r, cc, f(m, r, p))
+            c.font = font(10, cc in (2, 12, 24))
+            c.fill = fill(TUT_LIGHT) if i % 2 else fill(WHITE)
         c.number_format, c.border, c.alignment = fmt, BORDER, MID
-        c.font = font(10, cc in (2, 12, 23))
-        c.fill = fill(TUT_LIGHT) if i % 2 else fill(WHITE)
-    # month complete (renewals only judged for finished months)
-    bh[f"AF{r}"] = f"=DATE(cfgSchoolYear,{i + 2 if i < 11 else 1},1)+IF({i}=11,366,0)<=TODAY()"
-    bh[f"Y{r}"] = "=" + pts_hi(f"H{r}", "tgtRetG", "tgtRetW")
-    bh[f"Z{r}"] = f'=IF(AF{r},' + pts_hi(f"K{r}", "tgtRenewG", "tgtRenewW") + ',"")'
-    bh[f"AA{r}"] = f'=IF(B{r}=0,"",' + pts_lo(f"G{r}", "tgtDropG", "tgtDropW") + ')'
-    bh[f"AB{r}"] = "=" + pts_hi(f"M{r}", "tgtGrowthG", "tgtGrowthW")
-    bh[f"AC{r}"] = "=" + pts_lo(f"Q{r}", "tgtDiscG", "tgtDiscW")
-    bh[f"AD{r}"] = f'=IF(OR(tgtSales="",B{r}=0),"",IF(L{r}>=tgtSales,2,IF(L{r}>=0.9*tgtSales,1,0)))'
-    bh[f"AE{r}"] = f'=IF(OR(tgtStud="",B{r}=0),"",IF(B{r}>=tgtStud,2,IF(B{r}>=0.9*tgtStud,1,0)))'
-YR = TR1 + 12
-c = bh.cell(YR, 1, "YEAR / AVG")
+    bh.cell(r, 25).border = Border(left=Side(style="thick", color=ACCENT), right=thin, top=thin, bottom=thin)
+    # month finished? (renewals are judged only for finished months)
+    bh[f"{hc[7]}{r}"] = f"=DATE(cfgSchoolYear,{i + 2 if i < 11 else 1},1)+IF({i}=11,366,0)<=TODAY()"
+    bh[f"{hc[0]}{r}"] = "=" + hit_hi(f"H{r}", "tgtRet")
+    bh[f"{hc[1]}{r}"] = f'=IF({hc[7]}{r},' + hit_hi(f"K{r}", "tgtRenew") + ',"")'
+    bh[f"{hc[2]}{r}"] = f'=IF(B{r}=0,"",' + hit_lo(f"G{r}", "tgtDrop") + ')'
+    bh[f"{hc[3]}{r}"] = "=" + hit_hi(f"M{r}", "tgtGrowth")
+    bh[f"{hc[4]}{r}"] = "=" + hit_lo(f"Q{r}", "tgtDisc")
+    bh[f"{hc[5]}{r}"] = f'=IF(B{r}=0,"",' + hit_hi(f"L{r}", "tgtSales") + ')'
+    bh[f"{hc[6]}{r}"] = f'=IF(B{r}=0,"",' + hit_hi(f"B{r}", "tgtStud") + ')'
+    bh.row_dimensions[r].height = 18
+bh.cell(YR, 1, "YEAR / AVG")
 ytd = {2: "AVERAGE", 3: "SUM", 4: "SUM", 5: "SUM", 6: "SUM", 7: "AVERAGE", 8: "AVERAGE", 9: "SUM", 10: "SUM",
        12: "SUM", 13: "AVERAGE", 14: "AVERAGE", 15: "SUM", 16: "SUM", 17: "AVERAGE", 18: "AVERAGE", 19: "SUM",
-       20: "AVERAGE", 21: "AVERAGE", 22: "AVERAGE", 23: "AVERAGE"}
-for cc in range(1, 24):
+       20: "AVERAGE", 21: "AVERAGE", 22: "AVERAGE", 23: "AVERAGE", 25: "SUM"}
+for cc in range(1, LASTC + 1):
     x = bh.cell(YR, cc)
     x.font, x.fill, x.border, x.alignment = font(10, True, ACCENT), fill(NAVY), BORDER, MID
     if cc in ytd:
         col = L(cc)
         x.value = f'=IFERROR({ytd[cc]}({col}{TR1}:{col}{TR1 + 11}),"N/A")'
         x.number_format = bh.cell(TR1, cc).number_format
+bh.cell(YR, 2).number_format = "0.0"
 bh.cell(YR, 11).value = f'=IF(I{YR}=0,"N/A",J{YR}/I{YR})'
 bh.cell(YR, 11).number_format = PCT
-bh.cell(YR, 2).number_format = "0.0"
-bh.cell(YR + 1, 1, "Year row: students, drop/retention/renewal/sales growth/avg revenue/package/mix/health are monthly "
-        "averages; counts and peso amounts are year totals. Renewal rate = students whose package ended that month and "
-        "who enrolled again (any program) — recent months fill in as students re-enroll.").font = font(8, False, GREY_TXT, True)
-for i in range(12):
-    bh.row_dimensions[TR1 + i].height = 18
-bh.conditional_formatting.add(f"W{TR1}:W{TR1 + 11}", FormulaRule(formula=[f'AND(ISNUMBER(W{TR1}),W{TR1}>=0.8)'],
+bh.cell(YR, 24).value = f'=IF(D{YR}+E{YR}=0,"N/A",O{YR}/(D{YR}+E{YR}))'
+bh.cell(YR, 24).number_format = PESO0
+bh.cell(YR, 26).value = f'=IF(OR(N(Y{YR})=0,D{YR}=0),"N/A",Y{YR}/D{YR})'
+bh.cell(YR, 26).number_format = PESO0
+bh.cell(YR, 27).value = f'=IF(D{YR}+E{YR}=0,"N/A",E{YR}/(D{YR}+E{YR}))'
+bh.cell(YR, 27).number_format = PCT
+bh.cell(YR + 1, 1, "Year row: rates, students and averages are monthly averages; counts and peso amounts are year totals. "
+        "Renewal rate = students whose package ended that month and who enrolled again (any program) — recent months "
+        "fill in as students re-enroll.").font = font(8, False, GREY_TXT, True)
+bh.conditional_formatting.add(f"W{TR1}:W{TR1 + 11}", FormulaRule(formula=[f'AND(ISNUMBER(W{TR1}),W{TR1}>=tgtHealthy)'],
                               fill=fill(TOD_LIGHT), font=Font(name=FONT, bold=True, color=TOD_DARK)))
-bh.conditional_formatting.add(f"W{TR1}:W{TR1 + 11}", FormulaRule(formula=[f'AND(ISNUMBER(W{TR1}),W{TR1}>=0.5,W{TR1}<0.8)'],
+bh.conditional_formatting.add(f"W{TR1}:W{TR1 + 11}", FormulaRule(formula=[f'AND(ISNUMBER(W{TR1}),W{TR1}<tgtHealthy)'],
                               fill=fill("FFF2CC"), font=Font(name=FONT, bold=True, color="7F6000")))
-bh.conditional_formatting.add(f"W{TR1}:W{TR1 + 11}", FormulaRule(formula=[f'AND(ISNUMBER(W{TR1}),W{TR1}<0.5)'],
-                              fill=fill("FCE4E4"), font=Font(name=FONT, bold=True, color="C00000")))
 
-# ---- month selector + health banner ----------------------------------------
+# ---- month selector + health banner -----------------------------------------
 bh["A4"] = "Month"
 bh["A4"].font, bh["A4"].fill, bh["A4"].border, bh["A4"].alignment = font(10, True, NAVY), fill(TUT_LIGHT), BORDER, LEFT
 bh.merge_cells("B4:C4")
@@ -972,50 +996,65 @@ def sel(col):
     return f"INDEX(${col}${TR1}:${col}${TR1 + 11},{ROWOF})"
 
 
-bh.merge_cells("H4:W4")
-bh["H4"] = (f'=IF(ISNUMBER({sel("W")}),"BUSINESS HEALTH — "&UPPER(bhMonth)&":  "&IF({sel("W")}>=0.8,"HEALTHY",'
-            f'IF({sel("W")}>=0.5,"NEEDS ATTENTION","AT RISK"))&"   (score "&TEXT({sel("W")},"0%")&")",'
+bh.merge_cells(f"H4:{L(LASTC)}4")
+bh["H4"] = (f'=IF(ISNUMBER({sel("W")}),"BUSINESS HEALTH — "&UPPER(bhMonth)&":  "&IF({sel("W")}>=tgtHealthy,"HEALTHY",'
+            f'"NEEDS ATTENTION")&"   ("&TEXT({sel("W")},"0%")&" of KPIs on target)",'
             f'"BUSINESS HEALTH — "&UPPER(bhMonth)&":  no data yet")')
 bh["H4"].font, bh["H4"].alignment = font(13, True, WHITE), MID
-for cc in range(8, 24):
+for cc in range(8, LASTC + 1):
     bh.cell(4, cc).fill = fill("595959")
 bh.row_dimensions[4].height = 30
-for status, bg, fg in (("HEALTHY", TOD_DARK, WHITE), ("NEEDS ATTENTION", "BF8F00", WHITE), ("AT RISK", "C00000", WHITE)):
-    bh.conditional_formatting.add("H4:W4", FormulaRule(formula=[f'ISNUMBER(SEARCH("{status}",$H$4))'],
-                                  fill=fill(bg), font=Font(name=FONT, bold=True, color=fg, size=13)))
-
-# ---- KPI cards ----------------------------------------------------------------
-def status_hi(v, g, w):
-    return f'IF(ISNUMBER({v}),IF({v}>={g},"● Good",IF({v}>={w},"● Watch","● Risk")),"")'
+for status, bg in (("HEALTHY", TOD_DARK), ("NEEDS ATTENTION", "BF8F00")):
+    bh.conditional_formatting.add(f"H4:{L(LASTC)}4", FormulaRule(formula=[f'ISNUMBER(SEARCH("{status}",$H$4))'],
+                                  fill=fill(bg), font=Font(name=FONT, bold=True, color=WHITE, size=13)))
 
 
-def status_lo(v, g, w):
-    return f'IF(ISNUMBER({v}),IF({v}<={g},"● Good",IF({v}<={w},"● Watch","● Risk")),"")'
+def st_hi(v, t):
+    return f'IF(OR({t}="",NOT(ISNUMBER({v}))),"",IF({v}>={t},"{OK}","{NA}"))'
 
 
+def st_lo(v, t):
+    return f'IF(OR({t}="",NOT(ISNUMBER({v}))),"",IF({v}<={t},"{OK}","{NA}"))'
+
+
+# ---- lifetime (customer value) figures, used by cards and the panel ---------
+LT = {
+    "rev": "(SUM(" + HR("AA") + ")+SUM(ArchRevenue))",
+    "stu": "(SUM(" + HR("AB") + ")+SUM(ArchFirst))",
+    "ord": "(SUM(" + HR("AD") + ")+SUM(ArchOrders))",
+    "mon": "(SUM(" + HR("AC") + ")+SUM(ArchMonths))",
+    "rep": f'(COUNTIF({HR("AE")},">=2")+COUNTIF(ArchStudentOrders,">=2"))',
+}
+LTV = f'IF({LT["stu"]}=0,"N/A",{LT["rev"]}/{LT["stu"]})'
+AOV_L = f'IF({LT["ord"]}=0,"N/A",{LT["rev"]}/{LT["ord"]})'
+REPEAT = f'IF({LT["stu"]}=0,"N/A",{LT["rep"]}/{LT["stu"]})'
+CAC_Y = f"Z{YR}"
+
+# ---- KPI cards (3 rows x 4) ---------------------------------------------------
 cards = [  # title, value formula, fmt, sub formula
     ("ACTIVE STUDENTS", sel("B"), "0",
-     f'=IF(ISNUMBER({sel("C")}),IF({sel("C")}>=0,"▲ +","▼ ")&{sel("C")}&" vs last month","")'
-     f'&IF(tgtStud="","","  •  target "&tgtStud)'),
+     f'=IF(ISNUMBER({sel("C")}),IF({sel("C")}>=0,"▲ +","▼ ")&{sel("C")}&" vs last month  ","")&' + st_hi(sel("B"), "tgtStud")),
     ("EQUIVALENT SALES", sel("L"), PESO0,
-     f'=IF(ISNUMBER({sel("M")}),IF({sel("M")}>=0,"▲ ","▼ ")&TEXT({sel("M")},"+0.0%;-0.0%")&" vs last month  "&'
-     + status_hi(sel("M"), "tgtGrowthG", "tgtGrowthW") + ',"")'),
+     f'=IF(ISNUMBER({sel("M")}),IF({sel("M")}>=0,"▲ ","▼ ")&TEXT({sel("M")},"+0.0%;-0.0%")&" vs last month  ","")&'
+     + st_hi(sel("M"), "tgtGrowth")),
     ("AVG REVENUE / STUDENT", sel("N"), PESO0, '="per student per month"'),
-    ("RETENTION RATE", sel("H"), PCT, "=" + status_hi(sel("H"), "tgtRetG", "tgtRetW")),
+    ("RETENTION RATE", sel("H"), PCT, "=" + st_hi(sel("H"), "tgtRet")),
     ("RENEWAL RATE", sel("K"), PCT,
-     f'=IF({sel("I")}=0,"no packages ended",{sel("J")}&" of "&{sel("I")}&" renewed  "&'
-     + status_hi(sel("K"), "tgtRenewG", "tgtRenewW") + ')'),
-    ("DROP RATE", sel("G"), PCT,
-     f'={sel("F")}&" dropped  "&' + status_lo(sel("G"), "tgtDropG", "tgtDropW")),
-    ("NEW + RE-ENROLLED", f'{sel("D")}+{sel("E")}', "0",
-     f'={sel("D")}&" new  •  "&{sel("E")}&" re-enrolled"'),
+     f'=IF({sel("I")}=0,"no packages ended",{sel("J")}&" of "&{sel("I")}&" renewed  "&' + st_hi(sel("K"), "tgtRenew") + ')'),
+    ("DROP RATE", sel("G"), PCT, f'={sel("F")}&" dropped  "&' + st_lo(sel("G"), "tgtDrop")),
+    ("NEW + RE-ENROLLED", f'{sel("D")}+{sel("E")}', "0", f'={sel("D")}&" new  •  "&{sel("E")}&" re-enrolled"'),
     ("TOTAL DUES", sel("S"), PESO0, '="Royalty + Marketing Contribution"'),
+    ("LIFETIME VALUE (LTV)", LTV, PESO0, '="avg total spent per student (all years)"'),
+    ("AVG ORDER VALUE", sel("X"), PESO0,
+     f'="per enrollment this month  •  lifetime "&IFERROR(TEXT({AOV_L},"₱#,##0"),"N/A")'),
+    ("REPEAT STUDENT RATE", REPEAT, PCT, '="students with 2+ enrollments"'),
+    ("COST PER NEW STUDENT", sel("Z"), PESO0,
+     f'=IF(ISNUMBER({sel("Z")}),"LTV:CAC = "&TEXT({LTV}/{sel("Z")},"0.0")&"x","enter Marketing Spend below")'),
 ]
-CARD_COLS = [(2, 6), (8, 12), (14, 18), (20, 23)]
+CARD_COLS = [(2, 7), (9, 14), (16, 21), (23, 27)]
 for idx, (title, vf, fmt, sub) in enumerate(cards):
-    r0 = 6 if idx < 4 else 10
+    r0 = (6, 10, 14)[idx // 4]
     c1, c2 = CARD_COLS[idx % 4]
-    # widen layout: cards span 3 cols each, with spacer col
     for rr in (r0, r0 + 1, r0 + 2):
         bh.merge_cells(start_row=rr, start_column=c1, end_row=rr, end_column=c2)
     t = bh.cell(r0, c1, title)
@@ -1024,8 +1063,9 @@ for idx, (title, vf, fmt, sub) in enumerate(cards):
     v.font, v.alignment, v.number_format = font(20, True, NAVY), MID, fmt
     s_ = bh.cell(r0 + 2, c1, sub)
     s_.font, s_.alignment = font(9, True, GREY_TXT), MID
+    head = NAVY if idx < 8 else PRE_DARK
     for cc in range(c1, c2 + 1):
-        bh.cell(r0, cc).fill = fill(NAVY)
+        bh.cell(r0, cc).fill = fill(head)
         bh.cell(r0 + 1, cc).fill = fill(WHITE)
         bh.cell(r0 + 2, cc).fill = fill(TUT_LIGHT)
         side_l = Side(style="medium", color=ACCENT) if cc == c1 else None
@@ -1034,97 +1074,89 @@ for idx, (title, vf, fmt, sub) in enumerate(cards):
         bh.cell(r0 + 1, cc).border = Border(left=side_l, right=side_r)
         bh.cell(r0 + 2, cc).border = Border(bottom=Side(style="medium", color=ACCENT), left=side_l, right=side_r)
     rng = f"{L(c1)}{r0 + 2}"
-    for word, bg, fg in (("Good", TOD_LIGHT, TOD_DARK), ("Watch", "FFF2CC", "7F6000"), ("Risk", "FCE4E4", "C00000")):
-        bh.conditional_formatting.add(rng, FormulaRule(formula=[f'ISNUMBER(SEARCH("● {word}",{rng}))'],
-                                      fill=fill(bg), font=Font(name=FONT, bold=True, color=fg)))
-for rr in (6, 10):
+    bh.conditional_formatting.add(rng, FormulaRule(formula=[f'ISNUMBER(SEARCH("{OK}",{rng}))'],
+                                  fill=fill(TOD_LIGHT), font=Font(name=FONT, bold=True, color=TOD_DARK)))
+    bh.conditional_formatting.add(rng, FormulaRule(formula=[f'ISNUMBER(SEARCH("{NA}",{rng}))'],
+                                  fill=fill("FFF2CC"), font=Font(name=FONT, bold=True, color="7F6000")))
+for rr in (6, 10, 14):
     bh.row_dimensions[rr].height = 18
     bh.row_dimensions[rr + 1].height = 34
     bh.row_dimensions[rr + 2].height = 18
 bh.row_dimensions[9].height = 8
+bh.row_dimensions[13].height = 8
+bh.merge_cells("B17:AA17")
+bh["B17"] = "Blue cards = customer value & marketing (lifetime figures use this year plus the Previous Years sheet)."
+bh["B17"].font = font(8, False, GREY_TXT, True)
 
-# ---- year-to-date + program mix (next to targets) ------------------------------
-bh.merge_cells(f"H{T0-1}:L{T0-1}")
-bh[f"H{T0-1}"] = "YEAR TO DATE"
-bh[f"H{T0-1}"].font = font(10, True, ACCENT)
-for cc in range(8, 13):
-    bh.cell(T0 - 1, cc).fill = fill(NAVY)
-ytd_rows = [
+
+def panel(c1, c2, title, rows, start=T0):
+    bh.merge_cells(start_row=start - 1, start_column=c1, end_row=start - 1, end_column=c2)
+    t = bh.cell(start - 1, c1, title)
+    t.font = font(10, True, ACCENT)
+    for cc in range(c1, c2 + 1):
+        bh.cell(start - 1, cc).fill = fill(NAVY)
+    split = c1 + (c2 - c1 + 1) * 3 // 5
+    for i, (lbl, f, fmt) in enumerate(rows):
+        r = start + i
+        bh.merge_cells(start_row=r, start_column=c1, end_row=r, end_column=split - 1)
+        c = bh.cell(r, c1, lbl)
+        c.font, c.alignment = font(9, True), Alignment(indent=1, vertical="center", wrap_text=True)
+        bh.merge_cells(start_row=r, start_column=split, end_row=r, end_column=c2)
+        c = bh.cell(r, split, f)
+        c.font, c.alignment, c.number_format = font(10, True, NAVY), RIGHT, fmt
+        for cc in range(c1, c2 + 1):
+            bh.cell(r, cc).border = BORDER
+            bh.cell(r, cc).fill = fill(TUT_LIGHT) if i % 2 else fill(WHITE)
+
+
+panel(8, 13, "YEAR TO DATE", [
     ("New enrollments", f"=D{YR}", "0"), ("Re-enrollments", f"=E{YR}", "0"), ("Dropped", f"=F{YR}", "0"),
     ("Equivalent sales", f"=L{YR}", PESO0), ("New sales booked", f"=O{YR}", PESO0),
     ("Discounts given", f"=P{YR}", PESO0), ("Total dues", f"=S{YR}", PESO0),
-    ("Avg retention rate", f"=H{YR}", PCT), ("Renewal rate (year)", f"=K{YR}", PCT)]
-for i, (lbl, f, fmt) in enumerate(ytd_rows):
-    r = T0 + i
-    bh.merge_cells(start_row=r, start_column=8, end_row=r, end_column=10)
-    c = bh.cell(r, 8, lbl)
-    c.font, c.alignment = font(9, True), Alignment(indent=1, vertical="center")
-    bh.merge_cells(start_row=r, start_column=11, end_row=r, end_column=12)
-    c = bh.cell(r, 11, f)
-    c.font, c.alignment, c.number_format = font(10, True, NAVY), RIGHT, fmt
-    for cc in range(8, 13):
-        bh.cell(r, cc).border = BORDER
-        bh.cell(r, cc).fill = fill(TUT_LIGHT) if i % 2 else fill(WHITE)
+    ("Avg retention rate", f"=H{YR}", PCT), ("Renewal rate (year)", f"=K{YR}", PCT)])
+panel(15, 20, "CUSTOMER VALUE (LIFETIME)", [
+    ("Lifetime value per student (LTV)", f'=IFERROR({LTV},"N/A")', PESO0),
+    ("Avg order value (per enrollment)", f'=IFERROR({AOV_L},"N/A")', PESO0),
+    ("Enrollments per student", f'=IFERROR(IF({LT["stu"]}=0,"N/A",{LT["ord"]}/{LT["stu"]}),"N/A")', "0.00"),
+    ("Repeat student rate", f'=IFERROR({REPEAT},"N/A")', PCT),
+    ("Avg months enrolled per student", f'=IFERROR(IF({LT["stu"]}=0,"N/A",{LT["mon"]}/{LT["stu"]}),"N/A")', "0.0"),
+    ("Students (all years)", f'=IFERROR({LT["stu"]},0)', "0"),
+    ("Total revenue (all years)", f'=IFERROR({LT["rev"]},0)', PESO0),
+    ("Cost per new student (year)", f"={CAC_Y}", PESO0),
+    ("LTV : CAC ratio", f'=IFERROR({LTV}/{CAC_Y},"N/A")', '0.0"x"')])
+panel(22, 27, '="PROGRAM MIX — "&UPPER(bhMonth)', [
+    ("Toddlers % of sales", f'=IFERROR({sel("T")},"N/A")', "0%"),
+    ("Preschool % of sales", f'=IFERROR({sel("U")},"N/A")', "0%"),
+    ("One-on-One % of sales", f'=IFERROR({sel("V")},"N/A")', "0%"),
+    ("Avg package (months)", f'=IFERROR({sel("R")},"N/A")', "0.0"),
+    ("Discount rate", f'=IFERROR({sel("Q")},"N/A")', PCT),
+    ("Re-enrollment share", f'=IFERROR({sel("AA")},"N/A")', PCT),
+    ("Data since", f'=IFERROR(MIN(IF(MIN({HR("K")})>0,MIN({HR("K")}),9999),IF(MIN(ArchStartYear)>0,MIN(ArchStartYear),9999)),"")', "0")])
 
-bh.merge_cells(f"N{T0-1}:Q{T0-1}")
-bh[f"N{T0-1}"] = '="PROGRAM MIX — "&UPPER(bhMonth)'
-bh[f"N{T0-1}"].font = font(10, True, ACCENT)
-for cc in range(14, 18):
-    bh.cell(T0 - 1, cc).fill = fill(NAVY)
-for i, (lbl, col, colr) in enumerate((("Toddlers", "T", TOD_DARK), ("Preschool", "U", PRE_DARK), ("One-on-One", "V", TUT_DARK))):
-    r = T0 + i
-    bh.merge_cells(start_row=r, start_column=14, end_row=r, end_column=15)
-    c = bh.cell(r, 14, lbl)
-    c.font, c.fill, c.alignment = font(10, True, WHITE), fill(colr), Alignment(indent=1, vertical="center")
-    bh.merge_cells(start_row=r, start_column=16, end_row=r, end_column=17)
-    c = bh.cell(r, 16, f'=IFERROR({sel(col)},"N/A")')
-    c.font, c.alignment, c.number_format = font(11, True, colr), MID, "0%"
-    for cc in range(14, 18):
-        bh.cell(r, cc).border = BORDER
-r = T0 + 3
-bh.merge_cells(start_row=r, start_column=14, end_row=r, end_column=15)
-bh.cell(r, 14, "Avg package (months)").font = font(9, True)
-bh.merge_cells(start_row=r, start_column=16, end_row=r, end_column=17)
-c = bh.cell(r, 16, f'=IFERROR({sel("R")},"N/A")')
-c.font, c.alignment, c.number_format = font(11, True, NAVY), MID, "0.0"
-r = T0 + 4
-bh.merge_cells(start_row=r, start_column=14, end_row=r, end_column=15)
-bh.cell(r, 14, "Discount rate").font = font(9, True)
-bh.merge_cells(start_row=r, start_column=16, end_row=r, end_column=17)
-c = bh.cell(r, 16, f'=IFERROR({sel("Q")},"N/A")')
-c.font, c.alignment, c.number_format = font(11, True, NAVY), MID, PCT
-for rr in (T0 + 3, T0 + 4):
-    for cc in range(14, 18):
-        bh.cell(rr, cc).border = BORDER
-
-bh.merge_cells(f"S{T0-1}:W{T0-1}")
-bh[f"S{T0-1}"] = "WHAT THE KPIs MEAN"
-bh[f"S{T0-1}"].font = font(10, True, ACCENT)
-for cc in range(19, 24):
-    bh.cell(T0 - 1, cc).fill = fill(NAVY)
-gloss = ["Retention: students also enrolled last month ÷ last month's students.",
-         "Renewal: students whose package ended that month and enrolled again.",
-         "Drop rate: students who stopped early ÷ active students.",
-         "Equivalent sales: Σ price ÷ package months (monthly value).",
-         "Avg revenue/student: equivalent sales ÷ active students.",
-         "New sales booked: net price of packages that START that month.",
-         "Health score: Good = 2, Watch = 1, Risk = 0 points per scored KPI.",
-         "80%+ Healthy  •  50–79% Needs attention  •  below 50% At risk."]
+# ---- glossary under the trend -------------------------------------------------
+GL = YR + 3
+gloss = ["LTV = total paid by all students (all years, cancelled excluded) ÷ number of students.",
+         "Avg order value = average net price of one enrollment (package).",
+         "Repeat student rate = students with 2 or more enrollments ÷ all students.",
+         "Cost per new student (CAC) = marketing spend ÷ new students. LTV:CAC of 3x or more is generally healthy.",
+         "Retention = students also enrolled last month ÷ last month's students.  Renewal = packages that ended and re-enrolled.",
+         "Health: a KPI is Healthy when it meets its target; the month is HEALTHY when the share of KPIs on target reaches the HEALTHY target."]
+bh.merge_cells(start_row=GL - 1, start_column=1, end_row=GL - 1, end_column=LASTC)
+bh.cell(GL - 1, 1, "WHAT THE KPIs MEAN").font = font(10, True, ACCENT)
+for cc in range(1, LASTC + 1):
+    bh.cell(GL - 1, cc).fill = fill(NAVY)
 for i, gtxt in enumerate(gloss):
-    r = T0 + i
-    bh.merge_cells(start_row=r, start_column=19, end_row=r, end_column=23)
-    c = bh.cell(r, 19, gtxt)
-    c.font, c.alignment = font(8, False, "262626"), Alignment(indent=1, vertical="center", wrap_text=True)
+    bh.merge_cells(start_row=GL + i, start_column=1, end_row=GL + i, end_column=LASTC)
+    bh.cell(GL + i, 1, gtxt).font = font(9, False, "262626")
 
-# ---- charts ---------------------------------------------------------------
-CH_ROW = YR + 3
+# ---- charts ---------------------------------------------------------------------
+CH_ROW = GL + len(gloss) + 1
 cats = Reference(bh, min_col=1, min_row=TR1, max_row=TR1 + 11)
 c1 = BarChart()
 c1.title = "Active Students & Equivalent Sales"
 c1.add_data(Reference(bh, min_col=2, min_row=TR_H, max_row=TR1 + 11), titles_from_data=True)
 c1.set_categories(cats)
 c1.series[0].graphicalProperties.solidFill = PRE_DARK
-c1.y_axis.title = None
 c1.y_axis.majorGridlines = None
 l1 = LineChart()
 l1.add_data(Reference(bh, min_col=12, min_row=TR_H, max_row=TR1 + 11), titles_from_data=True)
@@ -1137,7 +1169,7 @@ l1.y_axis.delete = False
 c1 += l1
 c2 = BarChart()
 c2.title = "New, Re-enrolled and Dropped"
-for col, colr in ((4, TOD_DARK), (5, PRE_DARK), (6, "C00000")):
+for col in (4, 5, 6):
     c2.add_data(Reference(bh, min_col=col, min_row=TR_H, max_row=TR1 + 11), titles_from_data=True)
 c2.set_categories(cats)
 for s_, colr in zip(c2.series, (TOD_DARK, PRE_DARK, "C00000")):
@@ -1151,8 +1183,8 @@ for s_, colr in zip(c3.series, (TOD_DARK, PRE_DARK, "C00000")):
     s_.graphicalProperties.line.solidFill = colr
     s_.graphicalProperties.line.width = 25400
 c3.y_axis.numFmt = "0%"
-for ch_, anchor in ((c1, f"A{CH_ROW}"), (c2, f"I{CH_ROW}"), (c3, f"Q{CH_ROW}")):
-    ch_.height, ch_.width = 7.5, 15.5
+for ch_, anchor in ((c1, f"A{CH_ROW}"), (c2, f"J{CH_ROW}"), (c3, f"S{CH_ROW}")):
+    ch_.height, ch_.width = 7.5, 17
     ch_.roundedCorners = False
     ch_.legend.position = "b"
     ch_.legend.overlay = False
@@ -1164,7 +1196,7 @@ bh.page_setup.orientation = "landscape"
 bh.page_setup.fitToWidth = 1
 bh.page_setup.fitToHeight = 0
 bh.sheet_properties.pageSetUpPr.fitToPage = True
-bh.print_area = f"A1:W{CH_ROW + 16}"
+bh.print_area = f"A1:{L(LASTC)}{CH_ROW + 16}"
 
 # =============================================================================
 # STUDENT PROFILE / SEARCH (written by VBA)
@@ -1295,6 +1327,27 @@ arch.freeze_panes = "C5"
 arch.auto_filter.ref = f"A4:{L(len(REC_COLS))}{ARCH_LAST}"
 name("ArchSID", f"'Previous Years'!$B${ARCH_FIRST}:$B${ARCH_LAST}")
 name("ArchName", f"'Previous Years'!$G${ARCH_FIRST}:$G${ARCH_LAST}")
+name("ArchEID", f"'Previous Years'!$A${ARCH_FIRST}:$A${ARCH_LAST}")
+name("ArchStartYear", f"'Previous Years'!$K${ARCH_FIRST}:$K${ARCH_LAST}")
+# hidden lifetime helpers on Previous Years (Z revenue, AA first appearance, AB months, AC order, AD student orders)
+for col, title in (("Z", "Revenue (LTV)"), ("AA", "First Appearance"), ("AB", "Months Attended"),
+                   ("AC", "Order Counted"), ("AD", "Student Orders")):
+    header_cell(arch[f"{col}4"], title + " (auto)", color="808080", size=8)
+    arch.column_dimensions[col].hidden = True
+for r in range(ARCH_FIRST, ARCH_LAST + 1):
+    adup = f'AND(D{r}="Carry-over",COUNTIF($A${ARCH_FIRST}:$A${ARCH_LAST},A{r})>1)'
+    cnt = lambda x: f'IF({x}="",0,LEN({x})-LEN(SUBSTITUTE({x},",",""))+1)'
+    arch[f"Z{r}"] = f'=IF(OR(A{r}="",R{r}="Cancelled"),0,IF({adup},0,N(P{r})))'
+    arch[f"AA{r}"] = f'=IF(A{r}="",0,IF(COUNTIF($B${ARCH_FIRST}:B{r},B{r})=1,1,0))'
+    arch[f"AB{r}"] = f'=IF(OR(A{r}="",R{r}="Cancelled"),0,IF({adup},0,{cnt(f"L{r}")}+{cnt(f"M{r}")}))'
+    arch[f"AC{r}"] = f'=IF(OR(A{r}="",R{r}="Cancelled"),0,IF({adup},0,1))'
+    arch[f"AD{r}"] = (f'=IF(AA{r}=1,SUMIF($B${ARCH_FIRST}:$B${ARCH_LAST},B{r},$AC${ARCH_FIRST}:$AC${ARCH_LAST})'
+                      f"+SUMIF('Enrollment History'!$B${LOG_FIRST}:$B${LOG_LAST},B{r},'Enrollment History'!$AD${LOG_FIRST}:$AD${LOG_LAST}),\"\")")
+name("ArchRevenue", f"'Previous Years'!$Z${ARCH_FIRST}:$Z${ARCH_LAST}")
+name("ArchFirst", f"'Previous Years'!$AA${ARCH_FIRST}:$AA${ARCH_LAST}")
+name("ArchMonths", f"'Previous Years'!$AB${ARCH_FIRST}:$AB${ARCH_LAST}")
+name("ArchOrders", f"'Previous Years'!$AC${ARCH_FIRST}:$AC${ARCH_LAST}")
+name("ArchStudentOrders", f"'Previous Years'!$AD${ARCH_FIRST}:$AD${ARCH_LAST}")
 
 order = ["Dashboard", "Business Health"] + MONTHS + ["Monthly Summary", "Enrollment History", "Student Search",
                                   "End of Year", "Beginning of Year", "Previous Years", "Settings"]

@@ -447,7 +447,7 @@ DASH_BUTTONS = [  # name, text, macro, color, size, c1, c2, (row1, row2) 0-based
     ("btnReenroll", "RE-ENROLL", "ReEnrollStudent", "375623", 10, 8, 9, (11, 11)),
     ("btnHealth", "BUSINESS HEALTH", "GoToBusinessHealth", "375623", 11, 6, 9, (30, 30)),
 ]
-BH_W = [14] + [12.5] * 22
+BH_W = [14] + [12.5] * 26
 BH_BUTTONS = [("btnBackBh", "BACK TO DASHBOARD", "GoToDashboard", "203764", 9, 3, 5, (3, 3))]
 SEARCH_BUTTONS = [("btnBack", "BACK TO DASHBOARD", "GoToDashboard", "203764", 9, 9, 11, (2, 2))]
 CARRY_W = [18, 11, 16, 13, 22, 18, 26, 11, 10, 11, 10, 34, 26, 12, 11, 12, 12, 10, 12, 10, 16, 40, 10, 10, 40]
