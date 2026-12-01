@@ -76,25 +76,60 @@ function onOpen() {
 // =============================================================================
 // SPREADSHEET ACCESS + SETUP
 // =============================================================================
+/**
+ * Finds the database spreadsheet, in this order:
+ *  1. SPREADSHEET_ID below (optional - paste an ID to force a specific sheet)
+ *  2. the spreadsheet this script is attached to (Extensions > Apps Script)
+ *  3. the spreadsheet remembered from an earlier run
+ *  4. otherwise creates "UpKidz Enrollment Database" in your Drive and remembers it
+ */
+var SPREADSHEET_ID = '';   // optional, e.g. '1AbC...xyz' (the long code in the sheet's URL)
+var ss_cache_ = null;
+
 function ss_() {
+  if (ss_cache_) return ss_cache_;
+  var props = PropertiesService.getScriptProperties();
+  if (SPREADSHEET_ID) return (ss_cache_ = SpreadsheetApp.openById(SPREADSHEET_ID));
   var s = null;
   try { s = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { s = null; }
-  if (!s) {
-    var id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
-    if (!id) throw new Error('Open the spreadsheet and run UpKidz > Set up / repair sheets first.');
-    s = SpreadsheetApp.openById(id);
+  if (s) {
+    try { props.setProperty('SPREADSHEET_ID', s.getId()); } catch (e) { }
+    return (ss_cache_ = s);
   }
-  return s;
+  var id = props.getProperty('SPREADSHEET_ID');
+  if (id) {
+    try { return (ss_cache_ = SpreadsheetApp.openById(id)); } catch (e) { /* deleted or no access - make a new one */ }
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    id = props.getProperty('SPREADSHEET_ID');            // another request may have just created it
+    if (id) { try { return (ss_cache_ = SpreadsheetApp.openById(id)); } catch (e) { } }
+    s = SpreadsheetApp.create('UpKidz Enrollment Database');
+    props.setProperty('SPREADSHEET_ID', s.getId());
+    return (ss_cache_ = s);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Run this from the editor to see which spreadsheet the app uses. */
+function showDatabaseUrl() {
+  var url = ss_().getUrl();
+  Logger.log('UpKidz database: ' + url);
+  return url;
 }
 
 function setup() {
   ensureSetup_();
+  var url = ss_().getUrl();
+  Logger.log('UpKidz sheets are ready in: ' + url);
   try { SpreadsheetApp.getUi().alert('UpKidz sheets are ready.\n\nNext: Deploy > New deployment > Web app.'); } catch (e) { }
+  return url;
 }
 
 function ensureSetup_() {
   var s = ss_();
-  try { PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID', s.getId()); } catch (e) { }
   var enr = s.getSheetByName(SH_ENR);
   if (!enr) {
     enr = s.insertSheet(SH_ENR);

@@ -56,6 +56,14 @@ The whole project is **two files**:
 Back in the spreadsheet, the **UpKidz** menu (after reloading the sheet) has *Set up / repair sheets*,
 *Import rows from the Import sheet*, and *Load sample data* (fictional names, only into an empty sheet).
 
+### Which spreadsheet does it use?
+1. The spreadsheet the script is attached to (if you opened Apps Script from **Extensions** in a Sheet).
+2. Otherwise the one it used before.
+3. Otherwise it **creates "UpKidz Enrollment Database"** in your Google Drive automatically.
+
+The sidebar link **Open Spreadsheet** always opens the one in use. To force a specific spreadsheet, paste
+its ID (the long code in its URL) into `var SPREADSHEET_ID = '';` near the top of Code.gs.
+
 ## Bringing in your Excel data
 1. In the Excel file, select the **Enrollment History** table *including its header row*, and copy it.
 2. In the Google Sheet, open **Import**, click **A3**, and paste.
