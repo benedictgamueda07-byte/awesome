@@ -14,24 +14,26 @@ The whole project is **two files**:
 | `appsscript.json` | Project manifest (optional, see step 4) |
 
 ## Pages
-- **Dashboard:** active students, new enrollments, equivalent sales, total dues; students per program
-  (donut); equivalent sales and dues for the last 8 months; enrollment flow (new / re-enrolled /
-  dropped); recent enrollments; program performance; top packages; calendar; **renewals due** with a
-  one-click Re-enroll; recent activity.
-- **Enroll:** program, package (filtered by program), name (capitalised automatically), start month and
-  year, discount. The live summary shows duration, fee, net price and per month, and flags packages that
-  continue into next year and **returning students** (saved as a re-enrollment under the same Student ID).
-  It warns about duplicates and blocks invalid entries.
-- **Students:** search and filters. Click a student to open their **profile**: total spent, enrollments,
-  months enrolled, full history, **Edit / Drop** (status Dropped + last month attended), and **Re-enroll**.
-- **Monthly Records:** the three program tables (Toddlers, Preschool, One-on-One) for any month, sorted by
-  package length then name, plus the KPI band (students, equivalent sales, royalty, marketing, total dues,
-  retention, dropped). Includes **Print**.
-- **Business Health:** **HEALTHY / NEEDS ATTENTION**, 12 KPI cards (including **Lifetime Value**,
-  **Average Order Value**, **Repeat Student Rate**, and **Cost per New Student / LTV:CAC**), targets,
-  customer value, year to date, a 12-month trend where you type monthly marketing spend, and 3 charts.
-- **Settings:** branch name, admin name, royalty and marketing rates, KPI targets. Programs and the price
-  list are edited in the Settings sheet.
+- **Dashboard:** active students, new enrollments, equivalent sales, total dues; students per program;
+  sales and dues for the last 8 months; enrollment flow; recent enrollments; program performance; top
+  packages; calendar; **renewals due** (one-click Re-enroll); recent activity.
+- **Add Student:** program, package, name (capitalised automatically), start month and year (suggested from
+  the last student added), and discount. The live summary shows duration, fee, net price and per month, and
+  flags returning students and packages that continue into next year.
+- **Students:** search and filters. A profile shows each student's history, with **Edit / Drop**, **Cancel**
+  and **Re-enroll**.
+- **Monthly Records:** the three program tables for any month (sorted by package length, then name), with
+  totals, royalty, marketing, total dues, retention and drops. Includes **Print**.
+- **Performance:** **HEALTHY / NEEDS ATTENTION** for the month, and KPIs grouped by category:
+  - **Students:** active students, new students, drop rate.
+  - **Retention:** retention rate, renewal rate, repeat student rate.
+  - **Revenue:** equivalent sales (growth), average revenue per student, **average package value**, and
+    lifetime value.
+
+  Then a 12-month trend grouped the same way, and 2 charts.
+- **Settings** *(only you, the account that deployed the app, can see or change these)*: branch name, admin
+  name, royalty and marketing rates, KPI targets, and the price list. To let another account manage
+  Settings, add its email to `SETTINGS_EDITORS` at the top of Code.gs.
 
 ## Setup (about 10 minutes)
 1. Create a new **Google Sheet** (e.g. "UpKidz Enrollment – Malasiqui").

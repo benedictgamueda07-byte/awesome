@@ -63,7 +63,10 @@
   root.LockService = { getScriptLock: function () { return { waitLock: function () { }, releaseLock: function () { } }; } };
   var props = {};
   root.PropertiesService = { getScriptProperties: function () { return { getProperty: function (k) { return props[k]; }, setProperty: function (k, v) { props[k] = v; } }; } };
-  root.Session = { getActiveUser: function () { return { getEmail: function () { return 'admin@example.com'; } }; },
+  root.__activeEmail = 'owner@example.com';   // visitor
+  root.__ownerEmail = 'owner@example.com';    // account that deployed the web app
+  root.Session = { getActiveUser: function () { return { getEmail: function () { return root.__activeEmail; } }; },
+    getEffectiveUser: function () { return { getEmail: function () { return root.__ownerEmail; } }; },
     getScriptTimeZone: function () { return 'Asia/Manila'; } };
   root.Logger = { log: function () { } };
   root.Utilities = { formatDate: function (d) { return d.toISOString().slice(0, 10); } };

@@ -5,7 +5,6 @@
  * Database: the Google Sheet this script is bound to.
  *   Enrollments  one row per enrollment (same columns as the Excel "Enrollment History")
  *   Settings     branch details, rates, targets, programs and price list
- *   Marketing    monthly local marketing spend (for cost per new student)
  *   Import       paste Excel "Enrollment History" / "Previous Years" rows here, then
  *                menu UpKidz > Import rows from the Import sheet
  *
@@ -14,7 +13,6 @@
 
 var SH_ENR = 'Enrollments';
 var SH_SET = 'Settings';
-var SH_MKT = 'Marketing';
 var SH_IMP = 'Import';
 
 var ENR_HEADERS = ['Enrollment ID', 'Student ID', 'Date Submitted', 'Type', 'Program', 'Section',
@@ -37,7 +35,6 @@ var CONFIG_KEYS = [
   ['Target: renewal rate at least', 'tRenew', 0.70],
   ['Target: drop rate at most', 'tDrop', 0.05],
   ['Target: sales growth at least', 'tGrowth', 0],
-  ['Target: discount rate at most', 'tDisc', 0.10],
   ['Target: monthly equivalent sales (optional)', 'tSales', ''],
   ['Target: active students (optional)', 'tStud', ''],
   ['HEALTHY when KPIs on target reach', 'tHealthy', 0.80]
@@ -53,6 +50,10 @@ var DEFAULT_PACKAGES = [
   ['One-on-One Tutoring 4x', '1 Month', 1, 3500], ['One-on-One Tutoring 4x', '2 Months', 2, 6500],
   ['One-on-One Tutoring 2x', '1 Month', 1, 2000], ['One-on-One Tutoring 2x', '3 Months', 3, 5000],
   ['One-on-One Tutoring 2x', '10 Months', 10, 15700]];
+
+// Only the Google account that deployed the web app (plus any emails listed here) can see and
+// change Settings. Example: var SETTINGS_EDITORS = ['someone@gmail.com'];
+var SETTINGS_EDITORS = [];
 
 // =============================================================================
 // WEB APP
@@ -148,11 +149,6 @@ function ensureSetup_() {
     set.getRange(3, 8, 1, 4).setValues([['Program', 'Package', 'Months', 'Program Fee']]).setFontWeight('bold');
     set.getRange(4, 8, DEFAULT_PACKAGES.length, 4).setValues(DEFAULT_PACKAGES);
   }
-  var mkt = s.getSheetByName(SH_MKT);
-  if (!mkt) {
-    mkt = s.insertSheet(SH_MKT);
-    mkt.getRange(1, 1, 1, 3).setValues([['Year', 'Month', 'Marketing Spend']]).setFontWeight('bold');
-  }
   var imp = s.getSheetByName(SH_IMP);
   if (!imp) {
     imp = s.insertSheet(SH_IMP);
@@ -191,15 +187,14 @@ function readEnrollments_() {
   return sh.getRange(2, 1, n, ENR_HEADERS.length).getValues().filter(function (r) { return String(r[0]).trim() !== ''; });
 }
 
-function readMarketing_() {
-  var sh = ss_().getSheetByName(SH_MKT);
-  var n = sh.getLastRow() - 1;
-  var out = {};
-  if (n <= 0) return out;
-  sh.getRange(2, 1, n, 3).getValues().forEach(function (r) {
-    if (r[0] && r[1]) out[Number(r[0]) + '-' + monthIndex_(r[1])] = Number(r[2]) || 0;
-  });
-  return out;
+/** True when the visitor is the account that deployed the web app (or listed in SETTINGS_EDITORS). */
+function canEditSettings_() {
+  var me = '', owner = '';
+  try { me = String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) { }
+  try { owner = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { }
+  if (!me) return false;
+  if (owner && me === owner) return true;
+  return SETTINGS_EDITORS.map(function (x) { return String(x).toLowerCase(); }).indexOf(me) >= 0;
 }
 
 /** Everything the page needs, in one call (dates as ISO strings). */
@@ -209,12 +204,11 @@ function getBootstrap() {
   var rows = readEnrollments_().map(function (r) {
     return r.map(function (v) { return (v instanceof Date) ? v.toISOString() : v; });
   });
-  var email = '';
-  try { email = Session.getActiveUser().getEmail(); } catch (e) { }
+  var owner = canEditSettings_();
   var url = '';
-  try { url = ss_().getUrl(); } catch (e) { }
-  return { settings: settings, headers: ENR_HEADERS, rows: rows, marketing: readMarketing_(),
-    user: email, sheetUrl: url, now: new Date().toISOString() };
+  if (owner) { try { url = ss_().getUrl(); } catch (e) { } }
+  return { settings: settings, headers: ENR_HEADERS, rows: rows, canEditSettings: owner,
+    sheetUrl: url, now: new Date().toISOString() };
 }
 
 // =============================================================================
@@ -297,27 +291,9 @@ function cancelEnrollment(id) {
   });
 }
 
-function saveMarketingSpend(year, month, amount) {
-  return withLock_(function () {
-    var sh = ss_().getSheetByName(SH_MKT);
-    var n = sh.getLastRow() - 1;
-    var vals = n > 0 ? sh.getRange(2, 1, n, 3).getValues() : [];
-    var m = monthIndex_(month);
-    var amt = amount === '' || amount === null ? '' : Number(amount);
-    if (amt !== '' && (isNaN(amt) || amt < 0)) return { ok: false, message: 'Marketing spend must be a number.' };
-    for (var i = 0; i < vals.length; i++) {
-      if (Number(vals[i][0]) === Number(year) && monthIndex_(vals[i][1]) === m) {
-        sh.getRange(i + 2, 3).setValue(amt);
-        return { ok: true, data: getBootstrap() };
-      }
-    }
-    sh.appendRow([Number(year), MONTHS[m - 1], amt]);
-    return { ok: true, data: getBootstrap() };
-  });
-}
-
 /** Saves the Settings "Value" column for the keys sent from the Settings page. */
 function saveConfig(cfg) {
+  if (!canEditSettings_()) return { ok: false, message: 'Only the owner of this web app can change Settings.' };
   return withLock_(function () {
     var set = ss_().getSheetByName(SH_SET);
     var last = Math.max(set.getLastRow(), 4);

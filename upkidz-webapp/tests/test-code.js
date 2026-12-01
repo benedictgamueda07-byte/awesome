@@ -44,8 +44,12 @@ r = run(`cancelEnrollment('UPK-2026-0004')`);
 ok(!r.ok, 'cancel twice blocked');
 r = run(`updateEnrollment('UPK-2026-0004', {program:'Preschool PlayTrack', name:'X Y', package:'3 Months', startMonth:'January', startYear:2026})`);
 ok(!r.ok && /cancelled/.test(r.message), 'edit cancelled blocked');
-r = run(`saveMarketingSpend(2026, 'February', 5000)`); ok(r.ok && r.data.marketing['2026-2'] === 5000, 'marketing save');
-r = run(`saveMarketingSpend(2026, 'February', 6000)`); ok(r.ok && r.data.marketing['2026-2'] === 6000, 'marketing update');
+ok(run('getBootstrap()').canEditSettings === true && /docs.google/.test(run('getBootstrap()').sheetUrl), 'owner sees settings');
+run("__activeEmail = 'staff@example.com'");
+ok(run('getBootstrap()').canEditSettings === false && run('getBootstrap()').sheetUrl === '', 'staff does not see settings');
+r = run(`saveConfig({branch:'Hacked'})`); ok(!r.ok && /owner/.test(r.message), 'staff cannot save settings', r.message);
+run("__activeEmail = ''"); ok(run('getBootstrap()').canEditSettings === false, 'anonymous visitor does not see settings');
+run("__activeEmail = 'owner@example.com'");
 r = run(`saveConfig({branch:'Malasiqui Branch', tHealthy:0.75})`); ok(r.ok && r.data.settings.config.branch === 'Malasiqui Branch' && r.data.settings.config.tHealthy === 0.75, 'config save');
 // import: Excel history layout with header at A3 (22 columns like the Excel file)
 const H = ['Enrollment ID','Student ID','Date Submitted','Type','Program','Section','Full Name','Package','Months','Start Month','Start Year','Months Covered (this year)','Next-Year Months','Program Fee','Discount','Net Price','Per Month','Status','Last Month Attended','Last Month Year','Last Updated','Remarks'];
