@@ -206,7 +206,7 @@
   .tgt { font-size: 11px; color: var(--muted); }
   .trend tr.grp th { text-align: center; color: #fff; background: var(--c); border-bottom: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
   .trend tr.grp th:not([class]) { background: #fff; }
-  .trend tr.sel td { background: #FFF6EF; }
+  .trend tr.sel td { background: #FFF6EF; } .trend tr.tot td { border-top: 2px solid var(--line, #e5e7eb); }
 
   /* settings */
   .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
@@ -435,8 +435,9 @@ function monthKpi(a) {
   var p = prevKpiEquiv(a - 1);
   k.growth = p ? k.equiv / p - 1 : null;
   k.arps = k.students ? k.equiv / k.students : null;
-  // Avg package value = equivalent sales ÷ (active students + new students)
-  k.aov = (k.students + k.newCount) ? k.equiv / (k.students + k.newCount) : null;
+  // Avg package value = equivalent sales ÷ (active students + new students + re-enrolled)
+  var aovBase = k.students + k.newCount + k.reCount;
+  k.aov = aovBase ? k.equiv / aovBase : null;
   k.mix = {}; SECTIONS.forEach(function (sec) { var v = rows.filter(function (e) { return e.section === sec; }).reduce(function (s, e) { return s + e.pm; }, 0); k.mix[sec] = { count: rows.filter(function (e) { return e.section === sec; }).length, equiv: v, share: k.equiv ? v / k.equiv : null }; });
   k.reShare = starts.length ? k.reCount / starts.length : null;
   return k;
@@ -849,7 +850,17 @@ function renderPerformance(el) {
   var a = curAbs(), k = monthKpi(a), lt = lifetime(), nowAbs = abs(NOW.getFullYear(), NOW.getMonth() + 1);
   var score = healthOf(k, a < nowAbs), tH = cfgNum('tHealthy') || 0.8;
   var diff = k.students - active(a - 1).length;
-  var trend = []; for (var m = 1; m <= 12; m++) { var kk = monthKpi(abs(S.year, m)); kk.score = healthOf(kk, abs(S.year, m) < nowAbs); trend.push(kk); }
+  // Trend range: a calendar year (default: the year chosen at the top) or the whole lifetime since the first enrollment
+  var live = S.enr.filter(function (e) { return e.live; });
+  var firstAbs = live.length ? Math.min.apply(null, live.map(function (e) { return e.start; })) : abs(S.year, 1);
+  var lastAbs = Math.max(nowAbs, live.length ? Math.min(Math.max.apply(null, live.map(function (e) { return e.start; })), nowAbs + 12) : nowAbs);
+  var firstY = Math.floor(firstAbs / 12), tYears = [];
+  for (var yy = Math.max(Math.floor(lastAbs / 12), S.year); yy >= Math.min(firstY, S.year); yy--) tYears.push(yy);
+  var tv = S.trendView === 'life' ? 'life' : (tYears.indexOf(S.trendView) >= 0 ? S.trendView : S.year);
+  var tFrom = tv === 'life' ? firstAbs : (live.length ? Math.max(abs(tv, 1), Math.min(firstAbs, abs(tv, 12))) : abs(tv, 1)), tTo = tv === 'life' ? lastAbs : abs(tv, 12);
+  var trend = []; for (var ta = tFrom; ta <= tTo; ta++) { var kk = monthKpi(ta); kk.score = healthOf(kk, ta < nowAbs); trend.push(kk); }
+  var tLabel = function (x) { return tv === 'life' ? absLabel(x.a, true).replace(/ (\d\d)(\d\d)$/, ' ’$2') : MONTHS[((x.a % 12) + 12) % 12].slice(0, 3); };
+  var tSum = trend.reduce(function (o, x) { o.n += x.newCount; o.d += x.dropped; o.r += x.reCount; o.s += x.equiv; return o; }, { n: 0, d: 0, r: 0, s: 0 });
   var tgt = function (key, lower, fmt) { var v = cfgNum(key); return v === null ? '' : '<span class="tgt">target ' + (lower ? '≤ ' : '≥ ') + fmt(v) + '</span>'; };
   var pc = function (v) { return Math.round(v * 100) + '%'; };
   var groups = [
@@ -864,7 +875,7 @@ function renderPerformance(el) {
     ['Revenue', 'tut', [
       ['Equivalent sales', peso(k.equiv), k.growth === null ? 'monthly value of all packages' : (k.growth >= 0 ? '▲ ' : '▼ ') + (k.growth * 100).toFixed(1) + '% vs last month', statusTag(k.growth, cfgNum('tGrowth')) + tgt('tGrowth', 0, pc) + (cfgNum('tSales') !== null ? ' ' + statusTag(k.equiv, cfgNum('tSales')) + tgt('tSales', 0, peso) : '')],
       ['Avg revenue per student', peso(k.arps), 'per student per month', ''],
-      ['Avg package value', peso(k.aov), 'equivalent sales ÷ (' + k.students + ' active + ' + k.newCount + ' new)', ''],
+      ['Avg package value', peso(k.aov), 'equivalent sales ÷ (' + k.students + ' active + ' + k.newCount + ' new + ' + k.reCount + ' re-enrolled)', ''],
       ['Lifetime value', peso(lt.ltv), 'avg total paid per student (all time)', '']]]];
   el.innerHTML = '<div class="toolbar"><select id="hMonth">' + selMonthOptions(S.month) + '</select><span class="muted">' + S.year + '</span></div>' +
     '<div class="banner ' + (score === null ? 'none' : score >= tH ? 'good' : 'warn') + '"><span>' + MONTHS[S.month - 1] + ' ' + S.year + ': ' +
@@ -875,16 +886,20 @@ function renderPerformance(el) {
         g[2].map(function (c) { return '<div class="hcard ' + g[1] + '"><small>' + c[0] + '</small><b>' + c[1] + '</b><div class="sub">' + esc(c[2]) + '</div>' + (c[3] ? '<div class="st">' + c[3] + '</div>' : '') + '</div>'; }).join('') +
       '</div></div>';
     }).join('') +
-    '<div class="card"><div class="card-h"><h3>12-month trend — ' + S.year + '</h3></div><div class="tbl-wrap"><table class="trend"><thead>' +
+    '<div class="card"><div class="card-h"><h3>' + (tv === 'life' ? 'Lifetime trend — since ' + absLabel(firstAbs) : '12-month trend — ' + tv) + '</h3>' +
+      '<select id="trendSel" style="width:auto;height:36px;border-radius:10px;border:1.5px solid var(--line);padding:0 10px;background:#fff;font:inherit;font-size:13px;font-weight:500">' + tYears.map(function (y) { return '<option value="' + y + '"' + (tv === y ? ' selected' : '') + '>' + y + (y === S.year ? ' (selected year)' : '') + '</option>'; }).join('') +
+      '<option value="life"' + (tv === 'life' ? ' selected' : '') + '>Lifetime (since opening)</option></select></div><div class="tbl-wrap"><table class="trend"><thead>' +
       '<tr class="grp"><th></th><th colspan="3" class="tod">Students</th><th colspan="3" class="pre">Retention</th><th colspan="3" class="tut">Revenue</th><th></th></tr><tr>' +
       ['Month', 'Active', 'New', 'Dropped', 'Re-enrolled', 'Retention', 'Renewal', 'Equiv. sales', 'Growth', 'Avg package', 'Status'].map(function (h, i) { return '<th class="' + (i ? 'num' : '') + '">' + h + '</th>'; }).join('') +
       '</tr></thead><tbody>' + trend.map(function (x, i) {
-        return '<tr' + (i + 1 === S.month ? ' class="sel"' : '') + '><td><b>' + MONTHS[i].slice(0, 3) + '</b></td><td class="num">' + x.students + '</td><td class="num">' + x.newCount + '</td><td class="num">' + x.dropped + '</td><td class="num">' + x.reCount + '</td><td class="num">' + pct(x.retention) + '</td><td class="num">' + pct(x.renewalRate) + '</td><td class="num">' + peso(x.equiv) + '</td><td class="num">' + (x.growth === null ? '—' : (x.growth >= 0 ? '+' : '') + (x.growth * 100).toFixed(1) + '%') + '</td><td class="num">' + (x.aov === null ? '—' : peso(x.aov)) + '</td><td class="num">' + (x.score === null ? '—' : '<span class="badge ' + (x.score >= tH ? 'good' : 'warn') + '">' + (x.score >= tH ? 'Healthy' : 'Needs attention') + '</span>') + '</td></tr>';
-      }).join('') + '</tbody></table></div></div>' +
+        return '<tr' + (x.a === a ? ' class="sel"' : '') + '><td><b>' + tLabel(x) + '</b></td><td class="num">' + x.students + '</td><td class="num">' + x.newCount + '</td><td class="num">' + x.dropped + '</td><td class="num">' + x.reCount + '</td><td class="num">' + pct(x.retention) + '</td><td class="num">' + pct(x.renewalRate) + '</td><td class="num">' + peso(x.equiv) + '</td><td class="num">' + (x.growth === null ? '—' : (x.growth >= 0 ? '+' : '') + (x.growth * 100).toFixed(1) + '%') + '</td><td class="num">' + (x.aov === null ? '—' : peso(x.aov)) + '</td><td class="num">' + (x.score === null ? '—' : '<span class="badge ' + (x.score >= tH ? 'good' : 'warn') + '">' + (x.score >= tH ? 'Healthy' : 'Needs attention') + '</span>') + '</td></tr>';
+      }).join('') + '<tr class="tot"><td><b>Total</b></td><td class="num"></td><td class="num"><b>' + tSum.n + '</b></td><td class="num"><b>' + tSum.d + '</b></td><td class="num"><b>' + tSum.r + '</b></td><td></td><td></td><td class="num"><b>' + peso(tSum.s) + '</b></td><td></td><td></td><td></td></tr>' +
+      '</tbody></table></div></div>' +
     '<div class="charts2"><div class="card"><div class="card-h"><h3>Students & equivalent sales</h3></div><div class="chart-box"><canvas id="h1"></canvas></div></div>' +
       '<div class="card"><div class="card-h"><h3>Retention & renewal rate</h3></div><div class="chart-box"><canvas id="h3"></canvas></div></div></div>';
   document.getElementById('hMonth').onchange = function () { S.month = Number(this.value); render(); };
-  var labels = MONTHS.map(function (m) { return m.slice(0, 3); });
+  document.getElementById('trendSel').onchange = function () { S.trendView = this.value === 'life' ? 'life' : Number(this.value); render(); };
+  var labels = trend.map(tLabel);
   chart('h1', { data: { labels: labels, datasets: [{ type: 'bar', label: 'Active students', data: trend.map(function (x) { return x.students; }), backgroundColor: '#0B8E97', borderRadius: 6, yAxisID: 'y' },
     { type: 'line', label: 'Equivalent sales', data: trend.map(function (x) { return Math.round(x.equiv); }), borderColor: '#F96419', backgroundColor: '#F96419', tension: .4, yAxisID: 'y2' }] },
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { precision: 0 } }, y2: { position: 'right', grid: { display: false }, ticks: { callback: function (v) { return v >= 1000 ? v / 1000 + 'K' : v; } } } } } });

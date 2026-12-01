@@ -37,7 +37,8 @@ The whole project is **two files**:
   - **Revenue:** equivalent sales (growth), average revenue per student, **average package value**, and
     lifetime value.
 
-  Then a 12-month trend grouped the same way, and 2 charts.
+  Then a trend grouped the same way, and 2 charts. The trend can show any year since opening, or
+  **Lifetime** (every month since the first enrollment, with totals).
 - **Settings** *(only you, the account that deployed the app, can see or change these)*: branch name
   (shown under the logo), admin
   name, royalty and marketing rates, KPI targets, the price list, and **Upload data**. To let another account manage
@@ -106,7 +107,7 @@ Same rules as the Excel system:
 - Retention = students also enrolled last month ÷ last month's students.
 - Renewal = packages that ended (not dropped) whose student enrolled again later.
 - LTV = total paid ÷ students.
-- Average package value = equivalent sales ÷ (active students + new students) for the month.
+- Average package value = equivalent sales ÷ (active students + new students + re-enrolled students) for the month.
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:
