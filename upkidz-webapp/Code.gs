@@ -5,6 +5,7 @@
  * Database: the Google Sheet this script is bound to.
  *   Enrollments  one row per enrollment (same columns as the Excel "Enrollment History")
  *   Settings     branch details, rates, targets, programs and price list
+ *   Dues         monthly total dues payment status (only the owner can mark Paid)
  *   Import       paste Excel "Enrollment History" / "Previous Years" rows here, then
  *                menu UpKidz > Import rows from the Import sheet
  *
@@ -14,6 +15,8 @@
 var SH_ENR = 'Enrollments';
 var SH_SET = 'Settings';
 var SH_IMP = 'Import';
+var SH_DUES = 'Dues';
+var DUES_HEADERS = ['Year', 'Month', 'Total Dues', 'Status', 'Paid Date', 'Reference / Note', 'Verified By', 'Verified At'];
 
 var ENR_HEADERS = ['Enrollment ID', 'Student ID', 'Date Submitted', 'Type', 'Program', 'Section',
   'Full Name', 'Package', 'Months', 'Start Month', 'Start Year', 'Program Fee', 'Discount',
@@ -149,6 +152,13 @@ function ensureSetup_() {
     set.getRange(3, 8, 1, 4).setValues([['Program', 'Package', 'Months', 'Program Fee']]).setFontWeight('bold');
     set.getRange(4, 8, DEFAULT_PACKAGES.length, 4).setValues(DEFAULT_PACKAGES);
   }
+  var dues = s.getSheetByName(SH_DUES);
+  if (!dues) {
+    dues = s.insertSheet(SH_DUES);
+    dues.getRange(1, 1, 1, DUES_HEADERS.length).setValues([DUES_HEADERS])
+      .setFontWeight('bold').setBackground('#1f2a44').setFontColor('#ffffff');
+    dues.setFrozenRows(1);
+  }
   var imp = s.getSheetByName(SH_IMP);
   if (!imp) {
     imp = s.insertSheet(SH_IMP);
@@ -180,6 +190,23 @@ function readSettings_() {
   return { config: config, programs: programs, packages: packages };
 }
 
+/** {"2026-3": {status, amount, paidDate, note, verifiedBy, verifiedAt}} */
+function readDues_() {
+  var sh = ss_().getSheetByName(SH_DUES);
+  var out = {};
+  if (!sh) return out;
+  var n = sh.getLastRow() - 1;
+  if (n <= 0) return out;
+  sh.getRange(2, 1, n, DUES_HEADERS.length).getValues().forEach(function (r) {
+    var y = Number(r[0]), m = monthIndex_(r[1]);
+    if (!y || !m) return;
+    var iso = function (v) { return v instanceof Date ? v.toISOString() : (v || ''); };
+    out[y + '-' + m] = { status: String(r[3] || 'Unpaid'), amount: Number(r[2]) || 0, paidDate: iso(r[4]),
+      note: String(r[5] || ''), verifiedBy: String(r[6] || ''), verifiedAt: iso(r[7]) };
+  });
+  return out;
+}
+
 function readEnrollments_() {
   var sh = ss_().getSheetByName(SH_ENR);
   var n = sh.getLastRow() - 1;
@@ -207,7 +234,7 @@ function getBootstrap() {
   var owner = canEditSettings_();
   var url = '';
   if (owner) { try { url = ss_().getUrl(); } catch (e) { } }
-  return { settings: settings, headers: ENR_HEADERS, rows: rows, canEditSettings: owner,
+  return { settings: settings, headers: ENR_HEADERS, rows: rows, canEditSettings: owner, dues: readDues_(),
     sheetUrl: url, now: new Date().toISOString() };
 }
 
@@ -288,6 +315,37 @@ function cancelEnrollment(id) {
     sh.getRange(idx + 2, C['Last Updated'] + 1).setValue(new Date());
     sh.getRange(idx + 2, C['Remarks'] + 1).setValue(String(rows[idx][C['Remarks']] || '') + ' Cancelled.');
     return { ok: true, message: id + ' cancelled.', data: getBootstrap() };
+  });
+}
+
+/**
+ * Owner only: marks a month's total dues as Paid (verified) or back to Unpaid.
+ * amount = the total dues shown at the time of verification; paidDate = 'yyyy-mm-dd'.
+ */
+function setDuesStatus(year, month, paid, amount, paidDate, note) {
+  if (!canEditSettings_()) return { ok: false, message: 'Only the owner can verify dues payments.' };
+  var y = Number(year), m = monthIndex_(month);
+  if (!y || !m) return { ok: false, message: 'Choose a valid month.' };
+  var amt = Number(amount);
+  if (paid && (isNaN(amt) || amt < 0)) return { ok: false, message: 'The dues amount is not valid.' };
+  var pd = '';
+  if (paid) {
+    pd = paidDate ? new Date(String(paidDate) + 'T00:00:00') : new Date();
+    if (isNaN(pd.getTime())) return { ok: false, message: 'The payment date is not valid.' };
+  }
+  return withLock_(function () {
+    var sh = ss_().getSheetByName(SH_DUES);
+    var n = sh.getLastRow() - 1;
+    var vals = n > 0 ? sh.getRange(2, 1, n, DUES_HEADERS.length).getValues() : [];
+    var who = '';
+    try { who = Session.getActiveUser().getEmail(); } catch (e) { }
+    var row = [y, MONTHS[m - 1], paid ? Math.round(amt * 100) / 100 : '', paid ? 'Paid' : 'Unpaid', pd,
+      clean_(note).slice(0, 300), who, new Date()];
+    var at = -1;
+    for (var i = 0; i < vals.length; i++) if (Number(vals[i][0]) === y && monthIndex_(vals[i][1]) === m) at = i;
+    if (at >= 0) sh.getRange(at + 2, 1, 1, row.length).setValues([row]);
+    else sh.appendRow(row);
+    return { ok: true, message: MONTHS[m - 1] + ' ' + y + ' dues marked ' + (paid ? 'PAID' : 'unpaid') + '.', data: getBootstrap() };
   });
 }
 

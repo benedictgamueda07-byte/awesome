@@ -50,6 +50,17 @@ ok(run('getBootstrap()').canEditSettings === false && run('getBootstrap()').shee
 r = run(`saveConfig({branch:'Hacked'})`); ok(!r.ok && /owner/.test(r.message), 'staff cannot save settings', r.message);
 run("__activeEmail = ''"); ok(run('getBootstrap()').canEditSettings === false, 'anonymous visitor does not see settings');
 run("__activeEmail = 'owner@example.com'");
+// dues payments: owner verifies, staff can only see
+r = run(`setDuesStatus(2026, 'October', true, 2592.4, '2026-11-05', 'OR #1234')`);
+ok(r.ok && r.data.dues['2026-10'].status === 'Paid' && r.data.dues['2026-10'].amount === 2592.4 && /2026-11-05/.test(r.data.dues['2026-10'].paidDate) && r.data.dues['2026-10'].note === 'OR #1234' && r.data.dues['2026-10'].verifiedBy === 'owner@example.com', 'owner marks dues paid', JSON.stringify(r.data && r.data.dues));
+r = run(`setDuesStatus(2026, 10, true, 2600, '2026-11-06', 'OR #1235')`);
+ok(r.ok && Object.keys(r.data.dues).length === 1 && r.data.dues['2026-10'].note === 'OR #1235', 'edit keeps one row');
+run("__activeEmail = 'staff@example.com'");
+ok(run('getBootstrap()').dues['2026-10'].status === 'Paid', 'staff sees paid status');
+r = run(`setDuesStatus(2026, 10, false)`); ok(!r.ok && /owner/.test(r.message), 'staff cannot change dues', r.message);
+run("__activeEmail = 'owner@example.com'");
+r = run(`setDuesStatus(2026, 10, false)`); ok(r.ok && r.data.dues['2026-10'].status === 'Unpaid', 'owner marks unpaid');
+r = run(`setDuesStatus(2026, 13, true, 10)`); ok(!r.ok, 'invalid month rejected');
 r = run(`saveConfig({branch:'Malasiqui Branch', tHealthy:0.75})`); ok(r.ok && r.data.settings.config.branch === 'Malasiqui Branch' && r.data.settings.config.tHealthy === 0.75, 'config save');
 // import: Excel history layout with header at A3 (22 columns like the Excel file)
 const H = ['Enrollment ID','Student ID','Date Submitted','Type','Program','Section','Full Name','Package','Months','Start Month','Start Year','Months Covered (this year)','Next-Year Months','Program Fee','Discount','Net Price','Per Month','Status','Last Month Attended','Last Month Year','Last Updated','Remarks'];

@@ -470,6 +470,13 @@ function statusTag(v, t, lower) {
   return ok ? '<span class="badge good">● Healthy</span>' : '<span class="badge warn">● Needs attention</span>';
 }
 function curAbs() { return abs(S.year, S.month); }
+function duesRec(a) { return (S.data.dues || {})[Math.floor(a / 12) + '-' + (a % 12 + 1)] || null; }
+function duesPaid(a) { var d = duesRec(a); return !!(d && d.status === 'Paid'); }
+function duesBadge(a, amount) {
+  if (duesPaid(a)) return '<span class="badge good">✓ Paid</span>';
+  return amount > 0 ? '<span class="badge warn">Unpaid</span>' : '<span class="badge grey">No dues</span>';
+}
+function fmtDate(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); }
 
 /* ---------------- chrome ---------------- */
 function renderChrome() {
@@ -526,7 +533,7 @@ function renderDashboard(el) {
       statCard(k.students, 'Active Students', mname + ' ' + S.year, 'monthly') +
       statCard(k.newCount + k.reCount, 'New Enrollments', k.newCount + ' new • ' + k.reCount + ' re-enrolled', 'students') +
       statCard(peso(k.equiv), 'Equivalent Sales', 'Σ price ÷ package months', 'performance') +
-      statCard(peso(k.dues), 'Total Dues', 'Royalty + Marketing', 'monthly', true) +
+      statCard(peso(k.dues), 'Total Dues', 'Royalty + Marketing • ' + (duesPaid(a) ? '✓ Paid' : k.dues > 0 ? 'Unpaid' : 'no dues'), 'monthly', true) +
     '</div>' +
     '<div class="row-2">' +
       '<div class="card"><div class="card-h"><h3>Students</h3><span class="pill">' + mname + '</span></div>' +
@@ -769,10 +776,10 @@ function renderMonthly(el) {
   var a = curAbs(), k = monthKpi(a);
   var kp = [['Total students', num(k.students), 'all programs'], ['Equivalent sales', peso(k.equiv, 2), 'Σ price ÷ months'],
     ['Royalty', peso(k.royalty, 2), pct(cfgNum('royalty')) + ' of sales'], ['Marketing', peso(k.marketing, 2), pct(cfgNum('marketing')) + ' of sales'],
-    ['Total dues', peso(k.dues, 2), 'royalty + marketing'], ['Retention', pct(k.retention), k.prevStudents ? k.retained + ' of ' + k.prevStudents + ' stayed' : 'no students last month'], ['Dropped', num(k.dropped), 'last month = this month']];
+    ['Total dues', peso(k.dues, 2), duesBadge(a, k.dues), true], ['Retention', pct(k.retention), k.prevStudents ? k.retained + ' of ' + k.prevStudents + ' stayed' : 'no students last month'], ['Dropped', num(k.dropped), 'last month = this month']];
   el.innerHTML = '<div class="toolbar"><select id="mMonth">' + selMonthOptions(S.month) + '</select><span class="muted">' + S.year + '</span>' +
     '<button class="btn sm ghost" id="printBtn" style="margin-left:auto">' + icon('print') + 'Print</button></div>' +
-    '<div class="kpi-band">' + kp.map(function (x) { return '<div class="kpi"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + esc(x[2]) + '</span></div>'; }).join('') + '</div>' +
+    '<div class="kpi-band">' + kp.map(function (x) { return '<div class="kpi"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + (x[3] ? x[2] : esc(x[2])) + '</span></div>'; }).join('') + '</div>' +
     '<div class="sections">' + SECTIONS.map(function (sec) {
       var rows = k.rows.filter(function (e) { return e.section === sec; }).sort(function (x, y) { return pkgMonthsOfLabel(pkgLabel(y)) - pkgMonthsOfLabel(pkgLabel(x)) || x.name.localeCompare(y.name); });
       var disc = sec !== 'One-on-One Tutoring';
@@ -781,9 +788,47 @@ function renderMonthly(el) {
         (rows.length ? '<div class="tbl-wrap"><table><thead><tr><th>No.</th><th>Full name</th><th>Package</th>' + (disc ? '<th class="num">Discount</th>' : '') + '<th class="num">Price</th><th class="num">/ month</th></tr></thead><tbody>' +
         rows.map(function (e, i) { return '<tr class="click" data-sid="' + esc(e.sid) + '"><td>' + (i + 1) + '</td><td>' + esc(e.name) + '</td><td>' + esc(pkgLabel(e)) + '</td>' + (disc ? '<td class="num">' + (e.disc ? peso(e.disc) : '-') + '</td>' : '') + '<td class="num">' + peso(e.net) + '</td><td class="num"><b>' + peso(e.pm, 2) + '</b></td></tr>'; }).join('') +
         '</tbody></table></div>' : '<div class="empty">No students</div>') + '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + duesTableHtml();
   document.getElementById('mMonth').onchange = function () { S.month = Number(this.value); render(); };
   document.getElementById('printBtn').onclick = function () { window.print(); };
+}
+
+/* ---------------- DUES & PAYMENTS ---------------- */
+function duesTableHtml() {
+  var owner = S.data.canEditSettings;
+  var rows = MONTHS.map(function (mn, i) {
+    var a = abs(S.year, i + 1), k = monthKpi(a), d = duesRec(a), paid = duesPaid(a);
+    var changed = paid && Math.abs((d.amount || 0) - Math.round(k.dues * 100) / 100) > 0.5;
+    return '<tr' + (i + 1 === S.month ? ' class="sel"' : '') + '><td><b>' + mn.slice(0, 3) + '</b></td><td class="num">' + peso(k.dues, 2) + '</td><td>' + duesBadge(a, k.dues) +
+      (changed ? ' <span class="badge warn" title="Verified amount ' + peso(d.amount, 2) + '">⚠ changed since verified (' + peso(d.amount, 2) + ')</span>' : '') + '</td>' +
+      '<td>' + (paid ? fmtDate(d.paidDate) : '') + '</td><td style="white-space:normal;max-width:240px">' + (paid ? esc(d.note) : '') + '</td>' +
+      '<td class="muted" style="font-size:12px">' + (paid ? esc(d.verifiedBy) + '<br>' + fmtDate(d.verifiedAt) : '') + '</td>' +
+      (owner ? '<td>' + (k.dues > 0 || paid ? '<button class="btn sm ' + (paid ? 'ghost' : 'teal') + '" data-dues="' + (i + 1) + '">' + (paid ? 'Edit' : 'Mark as paid') + '</button>' : '') + '</td>' : '') + '</tr>';
+  }).join('');
+  return '<div class="card" style="margin-top:18px"><div class="card-h"><h3>Dues & Payments — ' + S.year + '</h3><span class="muted" style="font-size:12px">' +
+    (owner ? 'Only you can verify payments' : 'Payments are verified by the owner') + '</span></div><div class="tbl-wrap"><table class="trend"><thead><tr>' +
+    '<th>Month</th><th class="num">Total dues</th><th>Status</th><th>Date paid</th><th>Reference / note</th><th>Verified by</th>' + (owner ? '<th></th>' : '') +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+}
+function openDuesModal(m) {
+  if (!S.data.canEditSettings) return;
+  var a = abs(S.year, m), k = monthKpi(a), d = duesRec(a), paid = duesPaid(a);
+  var today = new Date(); var iso = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+  var box = document.getElementById('modalBox'); box.className = 'modal-box sm';
+  box.innerHTML = '<div class="modal-h"><h2>' + MONTHS[m - 1] + ' ' + S.year + ' dues</h2><button class="icon-btn x" data-close aria-label="Close">' + icon('x') + '</button></div>' +
+    '<div class="summary" style="margin-bottom:14px"><div class="sum-row"><span>Royalty</span><b>' + peso(k.royalty, 2) + '</b></div><div class="sum-row"><span>Marketing contribution</span><b>' + peso(k.marketing, 2) + '</b></div>' +
+    '<div class="sum-row"><span>Total dues</span><b style="color:var(--orange-600);font-size:18px">' + peso(k.dues, 2) + '</b></div></div>' +
+    '<div class="fields" style="grid-template-columns:1fr"><div class="field"><label for="dDate">Date paid</label><input id="dDate" type="date" value="' + (paid && d.paidDate ? String(d.paidDate).slice(0, 10) : iso) + '"></div>' +
+    '<div class="field"><label for="dNote">Reference / note (optional)</label><input id="dNote" maxlength="300" placeholder="e.g. OR #1234, BDO transfer" value="' + esc(paid ? d.note : '') + '"></div></div>' +
+    '<div class="btns"><button class="btn primary" id="dPaid">✓ Verify as paid</button>' + (paid ? '<button class="btn danger" id="dUnpaid">Mark unpaid</button>' : '') + '<button class="btn ghost" data-close>Cancel</button></div>';
+  showModal();
+  var send = function (isPaid) {
+    call('setDuesStatus', S.year, m, isPaid, Math.round(k.dues * 100) / 100, document.getElementById('dDate').value, document.getElementById('dNote').value)
+      .then(function (r) { if (!r.ok) { toast(r.message, true); return; } hideModal(); loadData(r.data); toast(r.message); render(); })
+      .catch(function (e) { toast(String(e), true); });
+  };
+  document.getElementById('dPaid').onclick = function () { send(true); };
+  if (document.getElementById('dUnpaid')) document.getElementById('dUnpaid').onclick = function () { send(false); };
 }
 
 /* ---------------- PERFORMANCE ---------------- */
@@ -879,8 +924,9 @@ function ask(title, msg, okLabel, onOk, onNo) {
 
 /* ---------------- events ---------------- */
 document.addEventListener('click', function (ev) {
-  var t = ev.target.closest('[data-page],[data-go],[data-sid],[data-reenroll],[data-edit],[data-close],[data-filter],[data-cal],#quickAdd,#menuBtn,#scrim');
+  var t = ev.target.closest('[data-dues],[data-page],[data-go],[data-sid],[data-reenroll],[data-edit],[data-close],[data-filter],[data-cal],#quickAdd,#menuBtn,#scrim');
   if (!t) { if (!ev.target.closest('.search')) document.getElementById('searchResults').classList.remove('show'); if (ev.target.id === 'modal') hideModal(); return; }
+  if (t.hasAttribute('data-dues')) { openDuesModal(Number(t.getAttribute('data-dues'))); return; }
   if (t.hasAttribute('data-page')) { ev.preventDefault(); go(t.getAttribute('data-page')); }
   else if (t.hasAttribute('data-go')) go(t.getAttribute('data-go'));
   else if (t.hasAttribute('data-reenroll')) reenroll(t.getAttribute('data-reenroll'));
