@@ -18,7 +18,7 @@ The whole project is **two files**:
   sales and dues for the last 8 months; enrollment flow; recent enrollments; program performance; top
   packages; calendar; **renewals due** (one-click Re-enroll); recent activity.
 - **Add Student:** program, package, name (capitalised automatically), start month and year (suggested from
-  the last student added), and discount. The live summary shows duration, fee, net price and per month, and
+  the last student added; the year can be last year, this year or next year), and discount. The live summary shows duration, fee, net price and per month, and
   flags returning students and packages that continue into next year.
 - **Students:** search and filters. A profile shows each student's history, with **Edit / Drop**, **Cancel**
   and **Re-enroll**.
@@ -38,7 +38,8 @@ The whole project is **two files**:
     lifetime value.
 
   Then a 12-month trend grouped the same way, and 2 charts.
-- **Settings** *(only you, the account that deployed the app, can see or change these)*: branch name, admin
+- **Settings** *(only you, the account that deployed the app, can see or change these)*: branch name
+  (shown under the logo), admin
   name, royalty and marketing rates, KPI targets, and the price list. To let another account manage
   Settings, add its email to `SETTINGS_EDITORS` at the top of Code.gs.
 

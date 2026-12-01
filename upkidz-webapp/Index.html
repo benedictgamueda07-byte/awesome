@@ -28,6 +28,8 @@
   .sidebar { background: #fff; padding: 28px 18px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; }
   .brand { padding: 0 10px 14px; }
   .brand img { height: 38px; display: block; }
+  .branch-name { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--teal-700); letter-spacing: .02em; line-height: 1.3; }
+  .branch-name:empty { display: none; }
   .nav { display: flex; flex-direction: column; gap: 4px; }
   .nav-bottom { margin-top: auto; }
   .nav a { display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-radius: 12px; color: #4B5568; text-decoration: none; font-weight: 500; }
@@ -278,7 +280,7 @@
 <body>
   <div class="shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><img id="logo" alt="UpKidz"></div>
+      <div class="brand"><img id="logo" alt="UpKidz"><div class="branch-name" id="branchName"></div></div>
       <nav class="nav" id="nav"></nav>
       <div class="nav nav-bottom" id="navBottom"></div>
     </aside>
@@ -478,6 +480,7 @@ function fmtDate(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN
 /* ---------------- chrome ---------------- */
 function renderChrome() {
   document.getElementById('logo').src = LOGO_SRC;
+  document.getElementById('branchName').textContent = S.data ? String(cfg('branch') || '') : '';
   document.getElementById('nav').innerHTML = PAGES.map(function (p) {
     return '<a href="#" data-page="' + p[0] + '" class="' + (S.page === p[0] ? 'active' : '') + '">' + icon(p[0]) + p[1] + '</a>';
   }).join('');
@@ -626,7 +629,18 @@ function renderEnroll(el) {
   var progs = S.data.settings.programs;
   var v = ed ? { program: ed.program, name: ed.name, package: ed.package, startMonth: ed.startMonth, startYear: ed.startYear, discount: ed.disc || '', status: ed.status, lastMonth: ed.lastMonth || '', lastYear: ed.lastYear || '' }
     : { program: pf.program || '', name: pf.name || '', package: '', startMonth: pf.startMonth || lastStart().m, startYear: pf.startYear || lastStart().y, discount: '', status: 'Active', lastMonth: '', lastYear: '' };
-  var yearOpts = function (sel) { var out = ''; for (var y = NOW.getFullYear() - 3; y <= NOW.getFullYear() + 2; y++) out += '<option ' + (y === Number(sel) ? 'selected' : '') + '>' + y + '</option>'; return out; };
+  // Start year: last year, this year, next year (plus the record's own year when editing an older enrollment)
+  var yearOpts = function (sel) {
+    var ys = [NOW.getFullYear() - 1, NOW.getFullYear(), NOW.getFullYear() + 1];
+    if (sel && ys.indexOf(Number(sel)) < 0) { ys.push(Number(sel)); ys.sort(); }
+    return ys.map(function (y) { return '<option ' + (y === Number(sel) ? 'selected' : '') + '>' + y + '</option>'; }).join('');
+  };
+  // Last month attended year: the package's start year and the next one
+  var lastYearOpts = function (start, sel) {
+    var ys = [Number(start), Number(start) + 1];
+    if (sel && ys.indexOf(Number(sel)) < 0) ys.push(Number(sel));
+    return ys.map(function (y) { return '<option ' + (y === Number(sel || start) ? 'selected' : '') + '>' + y + '</option>'; }).join('');
+  };
   el.innerHTML = '<div class="form-grid"><div class="card">' +
     (ed ? '<div class="edit-banner"><span>Editing ' + esc(ed.eid) + ' • ' + esc(ed.name) + '</span><button class="btn sm ghost" id="cancelEdit">Stop editing</button></div>' : '') +
     (pf.name && !ed ? '<div class="edit-banner"><span>Re-enrolling ' + esc(pf.name) + ' — choose the new program and package</span></div>' : '') +
@@ -639,7 +653,7 @@ function renderEnroll(el) {
       (!ed && !pf.name && S.enr.length ? '<div class="field full" style="margin-top:-8px"><span class="hint">Start month and year are suggested from the last student added — change them if needed.</span></div>' : '') +
       '<div class="field"><label for="fDiscount">Discount (₱)</label><input id="fDiscount" type="number" min="0" step="1" value="' + esc(v.discount) + '" placeholder="0"></div>' +
       (ed ? '<div class="field"><label for="fStatus">Enrollment status</label><select id="fStatus"><option ' + (v.status === 'Active' ? 'selected' : '') + '>Active</option><option ' + (v.status === 'Dropped' ? 'selected' : '') + '>Dropped</option></select></div>' +
-        '<div class="field" id="lastWrap"><label for="fLastMonth">Last month attended</label><div style="display:flex;gap:8px"><select id="fLastMonth" style="flex:1"><option value="">—</option>' + selMonthOptions(Number(v.lastMonth)) + '</select><select id="fLastYear">' + yearOpts(v.lastYear || v.startYear) + '</select></div><span class="hint">Removed from the months after this one.</span></div>' : '<div class="field"></div>') +
+        '<div class="field" id="lastWrap"><label for="fLastMonth">Last month attended</label><div style="display:flex;gap:8px"><select id="fLastMonth" style="flex:1"><option value="">—</option>' + selMonthOptions(Number(v.lastMonth)) + '</select><select id="fLastYear">' + lastYearOpts(v.startYear, v.lastYear) + '</select></div><span class="hint">Removed from the months after this one.</span></div>' : '<div class="field"></div>') +
     '</div>' +
     '<div class="btns"><button class="btn primary" id="saveBtn">' + (ed ? 'Save changes' : 'Submit enrollment') + '</button><button class="btn ghost" id="clearBtn">Clear</button>' +
       (ed && ed.status !== 'Cancelled' ? '<button class="btn danger" id="cancelBtn" style="margin-left:auto">Cancel enrollment</button>' : '') + '</div>' +
@@ -679,6 +693,7 @@ function renderEnroll(el) {
   }
   $('fProgram').onchange = function () { $('fPackage').value = ''; v.package = ''; fillPackages(); update(); };
   ['fPackage', 'fStartMonth', 'fStartYear', 'fStatus', 'fLastMonth', 'fLastYear'].forEach(function (id) { if ($(id)) $(id).onchange = update; });
+  if ($('fLastYear')) $('fStartYear').onchange = function () { $('fLastYear').innerHTML = lastYearOpts($('fStartYear').value, $('fLastYear').value); update(); };
   ['fName', 'fDiscount'].forEach(function (id) { $(id).oninput = update; });
   $('fName').onblur = function () { $('fName').value = properName($('fName').value); update(); };
   $('clearBtn').onclick = function () { go('enroll'); };
