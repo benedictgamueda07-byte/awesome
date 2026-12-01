@@ -106,7 +106,7 @@ Same rules as the Excel system:
 - Retention = students also enrolled last month ÷ last month's students.
 - Renewal = packages that ended (not dropped) whose student enrolled again later.
 - LTV = total paid ÷ students.
-- Average package value = average net price per enrollment.
+- Average package value = equivalent sales ÷ (active students + new students) for the month.
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:

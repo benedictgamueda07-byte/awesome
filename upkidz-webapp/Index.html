@@ -428,7 +428,6 @@ function monthKpi(a) {
   var fees = starts.reduce(function (s, e) { return s + e.fee; }, 0);
   k.discRate = fees ? k.discounts / fees : null;
   k.avgPkg = starts.length ? starts.reduce(function (s, e) { return s + e.months; }, 0) / starts.length : null;
-  k.aov = starts.length ? k.booked / starts.length : null;
   var ending = S.enr.filter(function (e) { return e.live && e.status === 'Active' && e.end === a; });
   k.ending = ending.length;
   k.renewed = ending.filter(function (e) { return S.enr.some(function (o) { return o.live && o.sid === e.sid && o.start > e.start; }); }).length;
@@ -436,6 +435,8 @@ function monthKpi(a) {
   var p = prevKpiEquiv(a - 1);
   k.growth = p ? k.equiv / p - 1 : null;
   k.arps = k.students ? k.equiv / k.students : null;
+  // Avg package value = equivalent sales ÷ (active students + new students)
+  k.aov = (k.students + k.newCount) ? k.equiv / (k.students + k.newCount) : null;
   k.mix = {}; SECTIONS.forEach(function (sec) { var v = rows.filter(function (e) { return e.section === sec; }).reduce(function (s, e) { return s + e.pm; }, 0); k.mix[sec] = { count: rows.filter(function (e) { return e.section === sec; }).length, equiv: v, share: k.equiv ? v / k.equiv : null }; });
   k.reShare = starts.length ? k.reCount / starts.length : null;
   return k;
@@ -863,7 +864,7 @@ function renderPerformance(el) {
     ['Revenue', 'tut', [
       ['Equivalent sales', peso(k.equiv), k.growth === null ? 'monthly value of all packages' : (k.growth >= 0 ? '▲ ' : '▼ ') + (k.growth * 100).toFixed(1) + '% vs last month', statusTag(k.growth, cfgNum('tGrowth')) + tgt('tGrowth', 0, pc) + (cfgNum('tSales') !== null ? ' ' + statusTag(k.equiv, cfgNum('tSales')) + tgt('tSales', 0, peso) : '')],
       ['Avg revenue per student', peso(k.arps), 'per student per month', ''],
-      ['Avg package value', peso(k.aov), 'packages started this month • all time ' + peso(lt.aov), ''],
+      ['Avg package value', peso(k.aov), 'equivalent sales ÷ (' + k.students + ' active + ' + k.newCount + ' new)', ''],
       ['Lifetime value', peso(lt.ltv), 'avg total paid per student (all time)', '']]]];
   el.innerHTML = '<div class="toolbar"><select id="hMonth">' + selMonthOptions(S.month) + '</select><span class="muted">' + S.year + '</span></div>' +
     '<div class="banner ' + (score === null ? 'none' : score >= tH ? 'good' : 'warn') + '"><span>' + MONTHS[S.month - 1] + ' ' + S.year + ': ' +
