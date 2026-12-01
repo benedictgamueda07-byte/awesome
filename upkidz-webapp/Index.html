@@ -516,6 +516,9 @@ function chart(id, conf) {
   Chart.defaults.font.family = 'Poppins'; Chart.defaults.color = '#7C879B';
   S.charts.push(new Chart(c, conf));
 }
+// One month picker shared by Dashboard, Students, Monthly Records and Performance (all use S.month)
+function monthPicker() { return '<select class="month-sel" aria-label="Month">' + selMonthOptions(S.month) + '</select><span class="muted">' + S.year + '</span>'; }
+document.addEventListener('change', function (ev) { if (ev.target.classList && ev.target.classList.contains('month-sel')) { S.month = Number(ev.target.value); render(); } });
 function selMonthOptions(sel) { return MONTHS.map(function (m, i) { return '<option value="' + (i + 1) + '" ' + (i + 1 === sel ? 'selected' : '') + '>' + m + '</option>'; }).join(''); }
 
 /* ---------------- DASHBOARD ---------------- */
@@ -530,7 +533,7 @@ function renderDashboard(el) {
   var top = Object.keys(pk).map(function (x) { return pk[x]; }).sort(function (x, y) { return y.n - x.n; }).slice(0, 5);
   var activity = S.enr.slice().sort(function (x, y) { return String(y.updated).localeCompare(String(x.updated)); }).slice(0, 5);
 
-  el.innerHTML = '<div class="dash"><div class="dash-main">' +
+  el.innerHTML = '<div class="toolbar">' + monthPicker() + '</div><div class="dash"><div class="dash-main">' +
     '<div class="stats">' +
       statCard(k.students, 'Active Students', mname + ' ' + S.year, 'monthly') +
       statCard(k.newCount + k.reCount, 'New Enrollments', k.newCount + ' new • ' + k.reCount + ' re-enrolled', 'students') +
@@ -744,7 +747,7 @@ function renderStudents(el) {
     if (S.filter === 'inactive' && s.activeNow) return false;
     return !q || s.name.toLowerCase().indexOf(q) >= 0 || String(s.sid).toLowerCase().indexOf(q) >= 0;
   }).sort(function (x, y) { return x.name.localeCompare(y.name); });
-  el.innerHTML = '<div class="toolbar"><div class="chips">' +
+  el.innerHTML = '<div class="toolbar">' + monthPicker() + '<div class="chips">' +
     [['all', 'All students'], ['active', 'Active in ' + MONTHS[S.month - 1]], ['inactive', 'Not active']].map(function (c) { return '<button class="chip ' + (S.filter === c[0] ? 'on' : '') + '" data-filter="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
     '</div><span class="muted" style="margin-left:auto;font-size:12px">' + shown.length + ' of ' + list.length + ' students</span></div>' +
     '<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Programs</th><th class="num">Enrollments</th><th class="num">Total spent</th><th>Last month</th><th>Status</th></tr></thead><tbody>' +
@@ -791,7 +794,7 @@ function renderMonthly(el) {
   var kp = [['Total students', num(k.students), 'all programs'], ['Equivalent sales', peso(k.equiv, 2), 'Σ price ÷ months'],
     ['Royalty', peso(k.royalty, 2), pct(cfgNum('royalty')) + ' of sales'], ['Marketing', peso(k.marketing, 2), pct(cfgNum('marketing')) + ' of sales'],
     ['Total dues', peso(k.dues, 2), duesBadge(a, k.dues), true], ['Retention', pct(k.retention), k.prevStudents ? k.retained + ' of ' + k.prevStudents + ' stayed' : 'no students last month'], ['Dropped', num(k.dropped), 'last month = this month']];
-  el.innerHTML = '<div class="toolbar"><select id="mMonth">' + selMonthOptions(S.month) + '</select><span class="muted">' + S.year + '</span>' +
+  el.innerHTML = '<div class="toolbar">' + monthPicker() +
     '<button class="btn sm ghost" id="printBtn" style="margin-left:auto">' + icon('print') + 'Print</button></div>' +
     '<div class="kpi-band">' + kp.map(function (x) { return '<div class="kpi"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + (x[3] ? x[2] : esc(x[2])) + '</span></div>'; }).join('') + '</div>' +
     '<div class="sections">' + SECTIONS.map(function (sec) {
@@ -803,7 +806,6 @@ function renderMonthly(el) {
         rows.map(function (e, i) { return '<tr class="click" data-sid="' + esc(e.sid) + '"><td>' + (i + 1) + '</td><td>' + esc(e.name) + '</td><td>' + esc(pkgLabel(e)) + '</td>' + (disc ? '<td class="num">' + (e.disc ? peso(e.disc) : '-') + '</td>' : '') + '<td class="num">' + peso(e.net) + '</td><td class="num"><b>' + peso(e.pm, 2) + '</b></td></tr>'; }).join('') +
         '</tbody></table></div>' : '<div class="empty">No students</div>') + '</div>';
     }).join('') + '</div>' + duesTableHtml();
-  document.getElementById('mMonth').onchange = function () { S.month = Number(this.value); render(); };
   document.getElementById('printBtn').onclick = function () { window.print(); };
 }
 
@@ -881,7 +883,7 @@ function renderPerformance(el) {
       ['Avg revenue per student', peso(k.arps), 'per student per month', ''],
       ['Avg package value', peso(k.aov), 'equivalent sales ÷ (' + k.students + ' active + ' + k.newCount + ' new + ' + k.reCount + ' re-enrolled)', ''],
       ['Lifetime value', peso(lt.ltv), 'avg total paid per student (all time)', '']]]];
-  el.innerHTML = '<div class="toolbar"><select id="hMonth">' + selMonthOptions(S.month) + '</select><span class="muted">' + S.year + '</span></div>' +
+  el.innerHTML = '<div class="toolbar">' + monthPicker() + '</div>' +
     '<div class="banner ' + (score === null ? 'none' : score >= tH ? 'good' : 'warn') + '"><span>' + MONTHS[S.month - 1] + ' ' + S.year + ': ' +
       (score === null ? 'no data yet' : score >= tH ? 'HEALTHY' : 'NEEDS ATTENTION') + '</span><span style="font-weight:500;font-size:14px">' +
       (score === null ? 'Add students to see this month’s performance' : Math.round(score * 100) + '% of KPIs on target') + '</span></div>' +
@@ -908,7 +910,6 @@ function renderPerformance(el) {
       '</tbody></table></div></div>' +
     '<div class="charts2"><div class="card"><div class="card-h"><h3>Students & equivalent sales</h3></div><div class="chart-box"><canvas id="h1"></canvas></div></div>' +
       '<div class="card"><div class="card-h"><h3>Retention & renewal rate</h3></div><div class="chart-box"><canvas id="h3"></canvas></div></div></div>';
-  document.getElementById('hMonth').onchange = function () { S.month = Number(this.value); render(); };
   document.getElementById('trendSel').onchange = function () { S.trendView = this.value === 'life' ? 'life' : Number(this.value); render(); };
   var labels = trend.map(tLabel);
   chart('h1', { data: { labels: labels, datasets: [{ type: 'bar', label: 'Active students', data: trend.map(function (x) { return x.students; }), backgroundColor: '#0B8E97', borderRadius: 6, yAxisID: 'y' },

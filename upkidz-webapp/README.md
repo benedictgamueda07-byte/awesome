@@ -14,6 +14,8 @@ The whole project is **two files**:
 | `appsscript.json` | Project manifest (optional, see step 4) |
 
 ## Pages
+- **Month picker:** Dashboard, Students, Monthly Records and Performance share one month. Change it on any
+  of those pages and the others follow (the year is the selector at the top right).
 - **Dashboard:** active students, new enrollments, equivalent sales, total dues; students per program;
   sales and dues for the last 8 months; enrollment flow; recent enrollments; program performance; top
   packages; calendar; **renewals due** (one-click Re-enroll); recent activity.
