@@ -206,7 +206,7 @@
   .tgt { font-size: 11px; color: var(--muted); }
   .trend tr.grp th { text-align: center; color: #fff; background: var(--c); border-bottom: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
   .trend tr.grp th:not([class]) { background: #fff; }
-  .trend tr.sel td { background: #FFF6EF; } .trend tr.tot td { border-top: 2px solid var(--line, #e5e7eb); }
+  .trend tr.sel td { background: #FFF6EF; } .trend tr.avg td { background: #F7FAFC; } .trend tr.tot td { border-top: 2px solid var(--line, #e5e7eb); }
 
   /* settings */
   .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
@@ -860,6 +860,10 @@ function renderPerformance(el) {
   var tFrom = tv === 'life' ? firstAbs : (live.length ? Math.max(abs(tv, 1), Math.min(firstAbs, abs(tv, 12))) : abs(tv, 1)), tTo = tv === 'life' ? lastAbs : abs(tv, 12);
   var trend = []; for (var ta = tFrom; ta <= tTo; ta++) { var kk = monthKpi(ta); kk.score = healthOf(kk, ta < nowAbs); trend.push(kk); }
   var tLabel = function (x) { return tv === 'life' ? absLabel(x.a, true).replace(/ (\d\d)(\d\d)$/, ' ’$2') : MONTHS[((x.a % 12) + 12) % 12].slice(0, 3); };
+  // Averages: months up to now that have students; rates average only the months that have a value
+  var avM = trend.filter(function (x) { return x.a <= nowAbs && x.students > 0; });
+  var avg = function (f) { var v = avM.map(f).filter(function (x) { return x !== null && x !== undefined && !isNaN(x); }); return v.length ? v.reduce(function (s, x) { return s + x; }, 0) / v.length : null; };
+  var aHealthy = avM.filter(function (x) { return x.score !== null && x.score >= tH; }).length, aScored = avM.filter(function (x) { return x.score !== null; }).length;
   var tSum = trend.reduce(function (o, x) { o.n += x.newCount; o.d += x.dropped; o.r += x.reCount; o.s += x.equiv; return o; }, { n: 0, d: 0, r: 0, s: 0 });
   var tgt = function (key, lower, fmt) { var v = cfgNum(key); return v === null ? '' : '<span class="tgt">target ' + (lower ? '≤ ' : '≥ ') + fmt(v) + '</span>'; };
   var pc = function (v) { return Math.round(v * 100) + '%'; };
@@ -894,6 +898,13 @@ function renderPerformance(el) {
       '</tr></thead><tbody>' + trend.map(function (x, i) {
         return '<tr' + (x.a === a ? ' class="sel"' : '') + '><td><b>' + tLabel(x) + '</b></td><td class="num">' + x.students + '</td><td class="num">' + x.newCount + '</td><td class="num">' + x.dropped + '</td><td class="num">' + x.reCount + '</td><td class="num">' + pct(x.retention) + '</td><td class="num">' + pct(x.renewalRate) + '</td><td class="num">' + peso(x.equiv) + '</td><td class="num">' + (x.growth === null ? '—' : (x.growth >= 0 ? '+' : '') + (x.growth * 100).toFixed(1) + '%') + '</td><td class="num">' + (x.aov === null ? '—' : peso(x.aov)) + '</td><td class="num">' + (x.score === null ? '—' : '<span class="badge ' + (x.score >= tH ? 'good' : 'warn') + '">' + (x.score >= tH ? 'Healthy' : 'Needs attention') + '</span>') + '</td></tr>';
       }).join('') + '<tr class="tot"><td><b>Total</b></td><td class="num"></td><td class="num"><b>' + tSum.n + '</b></td><td class="num"><b>' + tSum.d + '</b></td><td class="num"><b>' + tSum.r + '</b></td><td></td><td></td><td class="num"><b>' + peso(tSum.s) + '</b></td><td></td><td></td><td></td></tr>' +
+      (avM.length ? '<tr class="avg"><td><b>Average</b><div class="muted" style="font-size:11px;font-weight:400">' + avM.length + ' month' + (avM.length > 1 ? 's' : '') + '</div></td>' +
+        [avg(function (x) { return x.students; }), avg(function (x) { return x.newCount; }), avg(function (x) { return x.dropped; }), avg(function (x) { return x.reCount; })].map(function (v) { return '<td class="num"><b>' + (v === null ? '—' : v.toFixed(1)) + '</b></td>'; }).join('') +
+        '<td class="num"><b>' + pct(avg(function (x) { return x.retention; })) + '</b></td><td class="num"><b>' + pct(avg(function (x) { return x.renewalRate; })) + '</b></td>' +
+        '<td class="num"><b>' + peso(avg(function (x) { return x.equiv; })) + '</b></td>' +
+        '<td class="num"><b>' + (function (g) { return g === null ? '—' : (g >= 0 ? '+' : '') + (g * 100).toFixed(1) + '%'; })(avg(function (x) { return x.growth; })) + '</b></td>' +
+        '<td class="num"><b>' + (function (v) { return v === null ? '—' : peso(v); })(avg(function (x) { return x.aov; })) + '</b></td>' +
+        '<td class="num">' + (aScored ? '<span class="badge ' + (aHealthy / aScored >= 0.5 ? 'good' : 'warn') + '">' + aHealthy + ' of ' + aScored + ' healthy</span>' : '—') + '</td></tr>' : '') +
       '</tbody></table></div></div>' +
     '<div class="charts2"><div class="card"><div class="card-h"><h3>Students & equivalent sales</h3></div><div class="chart-box"><canvas id="h1"></canvas></div></div>' +
       '<div class="card"><div class="card-h"><h3>Retention & renewal rate</h3></div><div class="chart-box"><canvas id="h3"></canvas></div></div></div>';

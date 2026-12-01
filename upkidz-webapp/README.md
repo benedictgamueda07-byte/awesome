@@ -38,7 +38,7 @@ The whole project is **two files**:
     lifetime value.
 
   Then a trend grouped the same way, and 2 charts. The trend can show any year since opening, or
-  **Lifetime** (every month since the first enrollment, with totals).
+  **Lifetime** (every month since the first enrollment, with totals and averages).
 - **Settings** *(only you, the account that deployed the app, can see or change these)*: branch name
   (shown under the logo), admin
   name, royalty and marketing rates, KPI targets, the price list, and **Upload data**. To let another account manage
