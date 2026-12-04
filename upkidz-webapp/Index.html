@@ -1158,7 +1158,8 @@ function boot() {
   call('getBootstrap').then(function (d) {
     if (d && d.denied) {
       document.getElementById('content').innerHTML = '<div class="card empty-state" style="max-width:560px;margin:40px auto;text-align:center"><div style="font-size:36px">🔒</div>' +
-        '<h3 style="margin:8px 0">No access</h3><p class="muted" style="margin:0">' + esc(d.message) + '</p></div>';
+        '<h3 style="margin:8px 0">' + (d.authUrl ? 'Permission needed' : 'No access') + '</h3><p class="muted" style="margin:0">' + esc(d.message) + '</p>' +
+        (d.authUrl ? '<div class="btns" style="justify-content:center"><a class="btn primary" href="' + esc(d.authUrl) + '" target="_blank" rel="noopener">Grant access</a><button class="btn ghost" onclick="boot()">I granted it — reload</button></div>' : '') + '</div>';
       return;
     }
     loadData(d); render();

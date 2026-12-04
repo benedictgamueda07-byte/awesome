@@ -125,7 +125,21 @@ function cannotOpen_(e) {
   var who = ''; try { who = Session.getActiveUser().getEmail(); } catch (x) { }
   return 'The account ' + (who || 'you are using') + ' cannot open the UpKidz database spreadsheet. Ask the owner to share it with this email ' +
     '(Settings → People & roles → tick "Share the database spreadsheet" → Save changes, or Share the spreadsheet as Editor). ' +
-    'Google said: ' + (e && e.message ? e.message : e);
+    'Google said: ' + (e && e.message ? e.message : e) +
+    (/permission to call/i.test(String(e && e.message)) ? ' → This means a permission was unticked when you allowed the app. Go to myaccount.google.com/connections, remove the UpKidz app, reopen the link, and tick every box (or "Select all").' : '');
+}
+
+/** If this account hasn't granted every permission the app needs, a message + link to grant them. */
+function missingAuth_() {
+  try {
+    var info = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL);
+    if (info.getAuthorizationStatus() === ScriptApp.AuthorizationStatus.REQUIRED) {
+      return { denied: true, email: myEmail_(), authUrl: info.getAuthorizationUrl(),
+        message: 'Google has not given this app all the permissions it needs for your account (for example, access to Google Sheets was unticked). ' +
+          'Click "Grant access" and tick every box (or "Select all"), then reload this page.' };
+    }
+  } catch (e) { }
+  return null;
 }
 
 /** Run this from the editor to see which spreadsheet the app uses. */
@@ -336,6 +350,7 @@ function saveMembers(members, share) {
 
 /** Everything the page needs, in one call (dates as ISO strings). */
 function getBootstrap() {
+  var auth = missingAuth_(); if (auth) return auth;
   try { ensureSetup_(); } catch (e) { return { denied: true, message: e.message, email: myEmail_() }; }
   if (!canUseApp_()) return { denied: true, message: deniedMessage_(), email: myEmail_() };
   var settings = readSettings_();
