@@ -86,6 +86,10 @@ that sheet editors can't see or change the code. Removing an admin also removes 
 5. Save. Choose the function **setup** in the toolbar, click **Run**, and allow the permissions.
    This creates the sheets **Enrollments, Settings, Dues, Import**.
    - Check **Settings**: branch name, rates, targets, programs (with Section) and the price list.
+   - **Update price** (Settings → Programs & price list, owner / co-owner): enter the new fee and the month it takes effect.
+     Enrollments that start in that month or later get the new fee; enrollments already saved keep theirs. Every price is kept
+     in the Settings sheet (column L "Effective From", blank = original price), and the price history can be viewed or a
+     scheduled price removed from the same window.
 6. **Deploy → New deployment → ⚙ Web app.**
    - *Execute as:* **Me**.
    - *Who has access:* **Only myself**, or **Anyone within [your Google Workspace]** if staff should use
@@ -141,7 +145,7 @@ Same rules as the Excel system:
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:
-- `node tests/test-code.js` runs 70 checks: enrollment, re-enrollment, duplicates, validation, drops, price
+- `node tests/test-code.js` runs 77 checks: enrollment, re-enrollment, duplicates, validation, drops, price
   kept on edit, cancel, owner-only settings / dues / upload / people & roles, and import de-duplication.
 - `node tests/build-preview.js sample <path-to-chart.umd.js>` builds `preview.html`, a fully working copy of
   the web app (with fictional sample data) that you can open in a browser.

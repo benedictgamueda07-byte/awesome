@@ -159,6 +159,31 @@ r = run(`markDuesPaid(2026, [{month:1, amount:111}], '2026-12-02', '')`);
 ok(r.ok && r.data.dues['2026-1'].amount === 111 && Object.keys(r.data.dues).filter(k => k === '2026-1').length === 1, 'marking again updates the same row');
 r = run(`markDuesPaid(2026, [], '', '')`); ok(!r.ok, 'nothing to mark');
 run(`setDuesStatus(2026, 1, false)`); run(`setDuesStatus(2026, 2, false)`);
+// price list: new price with an effective month; enrollments get the price for their start month
+run("__activeEmail = 'owner@example.com'");
+{
+  const pk = run('getBootstrap()').settings.packages[0], P = JSON.stringify(pk.program), K = JSON.stringify(pk.package), oldFee = pk.fee;
+  r = run(`savePrice({program:${P}, package:${K}, fee:${oldFee + 1000}, effYear:2031, effMonth:3})`);
+  let b = r.data;
+  ok(r.ok && b.settings.packages[0].fee === oldFee && b.settings.prices.filter(x => x.package === pk.package && x.program === pk.program).length === 2, 'future price saved, current price unchanged', r.message);
+  r = run(`submitEnrollment({program:${P}, name:'Price Before', package:${K}, startMonth:'February', startYear:2031})`);
+  ok(r.ok && r.saved.net === oldFee, 'start before the effective month: old price', JSON.stringify(r.saved));
+  r = run(`submitEnrollment({program:${P}, name:'Price After', package:${K}, startMonth:'March', startYear:2031})`);
+  ok(r.ok && r.saved.net === oldFee + 1000, 'start in the effective month: new price', JSON.stringify(r.saved));
+  r = run(`savePrice({program:${P}, package:${K}, fee:${oldFee + 1500}, effYear:2031, effMonth:3})`);
+  ok(r.ok && r.data.settings.prices.filter(x => x.package === pk.package && x.program === pk.program).length === 2, 'same effective month replaces the price');
+  run("__activeEmail = 'staff@example.com'");
+  r = run(`savePrice({program:${P}, package:${K}, fee:1, effYear:2031, effMonth:4})`);
+  ok(!r.ok, 'admin cannot change prices');
+  run("__activeEmail = 'owner@example.com'");
+  r = run(`savePrice({program:${P}, package:${K}, eff:'2031-03', remove:true})`);
+  ok(r.ok && r.data.settings.prices.filter(x => x.package === pk.package && x.program === pk.program).length === 1, 'scheduled price removed');
+  const only = r.data.settings.prices.filter(x => x.package === pk.package && x.program === pk.program)[0];
+  r = run(`savePrice({program:${P}, package:${K}, eff:${JSON.stringify(only.eff)}, remove:true})`);
+  ok(!r.ok, 'last price of a package cannot be removed');
+  // keep data as it was: cancel the two test enrollments
+  run('getBootstrap()').rows.filter(x => /^Price (Before|After)$/.test(x[6])).forEach(x => run(`cancelEnrollment(${JSON.stringify(x[0])})`));
+}
 // lock busy -> friendly message, nothing written; data is refreshed after the lock is released
 run("__activeEmail = 'owner@example.com'; __lockBusy = true");
 r = run(`markDuesPaid(2026, [{month:3, amount:50}], '2026-12-01', '')`);
