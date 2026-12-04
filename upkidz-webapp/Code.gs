@@ -519,6 +519,37 @@ function setDuesStatus(year, month, paid, amount, paidDate, note) {
   });
 }
 
+/**
+ * Owner only: marks several months as Paid in one go ("Mark all as paid").
+ * items = [{month: 1-12, amount: total dues}], paidDate = 'yyyy-mm-dd', note = optional reference.
+ */
+function markDuesPaid(year, items, paidDate, note) {
+  if (!canEditSettings_()) return { ok: false, message: 'Only the owner can verify dues payments.' };
+  var y = Number(year);
+  if (!y) return { ok: false, message: 'Choose a valid year.' };
+  var list = (items || []).map(function (it) { return { m: monthIndex_(it && it.month), amt: Number(it && it.amount) }; })
+    .filter(function (it) { return it.m && !isNaN(it.amt) && it.amt >= 0; });
+  if (!list.length) return { ok: false, message: 'There are no unpaid months to mark.' };
+  var pd = paidDate ? new Date(String(paidDate) + 'T00:00:00') : new Date();
+  if (isNaN(pd.getTime())) return { ok: false, message: 'The payment date is not valid.' };
+  return withLock_(function () {
+    var sh = ss_().getSheetByName(SH_DUES);
+    var n = sh.getLastRow() - 1;
+    var vals = n > 0 ? sh.getRange(2, 1, n, DUES_HEADERS.length).getValues() : [];
+    var who = myEmail_(), now = new Date();
+    list.forEach(function (it) {
+      var row = [y, MONTHS[it.m - 1], Math.round(it.amt * 100) / 100, 'Paid', pd, clean_(note).slice(0, 300), who, now];
+      var at = -1;
+      for (var i = 0; i < vals.length; i++) if (Number(vals[i][0]) === y && monthIndex_(vals[i][1]) === it.m) at = i;
+      if (at >= 0) { sh.getRange(at + 2, 1, 1, row.length).setValues([row]); vals[at] = row; }
+      else { sh.appendRow(row); vals.push(row); }
+    });
+    var total = list.reduce(function (t, it) { return t + it.amt; }, 0);
+    return { ok: true, message: list.length + ' month' + (list.length > 1 ? 's' : '') + ' of ' + y + ' marked PAID (total ₱' +
+      total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ').', data: getBootstrap() };
+  });
+}
+
 /** Saves the Settings "Value" column for the keys sent from the Settings page. */
 function saveConfig(cfg) {
   if (!canEditSettings_()) return { ok: false, message: 'Only the owner of this web app can change Settings.' };

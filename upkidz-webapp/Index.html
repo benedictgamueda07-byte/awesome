@@ -228,6 +228,7 @@
   .toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 10px; z-index: 60; }
   .toast { background: var(--navy); color: #fff; padding: 12px 16px; border-radius: 12px; max-width: 380px; box-shadow: var(--shadow); font-size: 13px; white-space: pre-line; }
   .toast.err { background: var(--bad); }
+  .dues-list .sum-row { padding: 6px 0; font-size: 13px; }
   .saved-pop { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; gap: 12px; align-items: center;
     background: #fff; border-radius: 14px; padding: 12px 18px 12px 12px; box-shadow: 0 12px 32px rgba(31,42,68,.18); animation: popin .35s ease-out; max-width: calc(100vw - 32px); }
   .saved-pop b { display: block; font-size: 14px; color: var(--ink, #1F2A44); }
@@ -386,7 +387,7 @@ function toast(msg, err) { var t = document.createElement('div'); t.className = 
 // Every server action shows a loading bar + "Saving…" box and blocks clicks until it finishes.
 var BUSY_TEXT = { getBootstrap: 'Loading…', submitEnrollment: 'Saving student…', updateEnrollment: 'Saving changes…',
   cancelEnrollment: 'Cancelling enrollment…', deleteStudent: 'Deleting student…', saveConfig: 'Saving settings…',
-  saveMembers: 'Saving people & roles…', setDuesStatus: 'Saving payment status…', importUpload: 'Importing data…' };
+  saveMembers: 'Saving people & roles…', setDuesStatus: 'Saving payment status…', markDuesPaid: 'Marking months as paid…', importUpload: 'Importing data…' };
 var busyN = 0, busyTimer = null;
 function busy(on, text) {
   var el = document.getElementById('busy');
@@ -880,10 +881,42 @@ function duesTableHtml() {
       '<td class="muted" style="font-size:12px">' + (paid ? esc(d.verifiedBy) + '<br>' + fmtDate(d.verifiedAt) : '') + '</td>' +
       (owner ? '<td>' + (k.dues > 0 || paid ? '<button class="btn sm ' + (paid ? 'ghost' : 'teal') + '" data-dues="' + (i + 1) + '">' + (paid ? 'Edit' : 'Mark as paid') + '</button>' : '') + '</td>' : '') + '</tr>';
   }).join('');
-  return '<div class="card" style="margin-top:18px"><div class="card-h"><h3>Dues & Payments — ' + S.year + '</h3><span class="muted" style="font-size:12px">' +
-    (owner ? 'Only you can verify payments' : 'Payments are verified by the owner') + '</span></div><div class="tbl-wrap"><table class="trend"><thead><tr>' +
+  var nUnpaid = owner ? unpaidDues().length : 0;
+  return '<div class="card" style="margin-top:18px"><div class="card-h"><h3>Dues & Payments — ' + S.year + '</h3><div style="display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:12px">' +
+    (owner ? 'Only you can verify payments' : 'Payments are verified by the owner') + '</span>' +
+    (owner && nUnpaid ? '<button class="btn sm teal" id="duesAll">✓ Mark all as paid (' + nUnpaid + ')</button>' : '') + '</div></div><div class="tbl-wrap"><table class="trend"><thead><tr>' +
     '<th>Month</th><th class="num">Total dues</th><th>Status</th><th>Date paid</th><th>Reference / note</th><th>Verified by</th>' + (owner ? '<th></th>' : '') +
     '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+}
+// Unpaid months of the selected year that have dues, up to the current month (future months are not due yet)
+function unpaidDues() {
+  var nowAbs = abs(NOW.getFullYear(), NOW.getMonth() + 1), out = [];
+  for (var m = 1; m <= 12; m++) {
+    var a = abs(S.year, m); if (a > nowAbs) break;
+    var k = monthKpi(a);
+    if (k.dues > 0 && !duesPaid(a)) out.push({ month: m, amount: Math.round(k.dues * 100) / 100 });
+  }
+  return out;
+}
+function openDuesAllModal() {
+  if (!S.data.canEditSettings) return;
+  var list = unpaidDues(); if (!list.length) { toast('No unpaid months to mark.'); return; }
+  var total = list.reduce(function (t, x) { return t + x.amount; }, 0);
+  var today = new Date(); var iso = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+  var box = document.getElementById('modalBox'); box.className = 'modal-box sm';
+  box.innerHTML = '<div class="modal-h"><h2>Mark all as paid — ' + S.year + '</h2><button class="icon-btn x" data-close aria-label="Close">' + icon('x') + '</button></div>' +
+    '<p class="muted" style="margin:0 0 10px;font-size:13px">These unpaid months (up to this month) will be marked <b>Paid</b> with the same date and reference. Future months are not included.</p>' +
+    '<div class="summary dues-list" style="margin-bottom:14px;max-height:260px;overflow:auto">' + list.map(function (x) { return '<div class="sum-row"><span>' + MONTHS[x.month - 1] + '</span><b>' + peso(x.amount, 2) + '</b></div>'; }).join('') +
+      '<div class="sum-row"><span><b>Total</b></span><b style="color:var(--orange-600);font-size:18px">' + peso(total, 2) + '</b></div></div>' +
+    '<div class="fields" style="grid-template-columns:1fr"><div class="field"><label for="daDate">Date paid</label><input id="daDate" type="date" value="' + iso + '"></div>' +
+    '<div class="field"><label for="daNote">Reference / note (optional)</label><input id="daNote" maxlength="300" placeholder="e.g. OR #1234, BDO transfer"></div></div>' +
+    '<div class="btns"><button class="btn primary" id="daGo">✓ Mark ' + list.length + ' month' + (list.length > 1 ? 's' : '') + ' as paid</button><button class="btn ghost" data-close>Cancel</button></div>';
+  showModal();
+  document.getElementById('daGo').onclick = function () {
+    call('markDuesPaid', S.year, list, document.getElementById('daDate').value, document.getElementById('daNote').value)
+      .then(function (r) { if (!r.ok) { toast(r.message, true); return; } hideModal(); loadData(r.data); toast(r.message); render(); })
+      .catch(function (e) { toast(String(e && e.message || e), true); });
+  };
 }
 function openDuesModal(m) {
   if (!S.data.canEditSettings) return;
@@ -1209,8 +1242,9 @@ function ask(title, msg, okLabel, onOk, onNo) {
 
 /* ---------------- events ---------------- */
 document.addEventListener('click', function (ev) {
-  var t = ev.target.closest('[data-dues],[data-page],[data-go],[data-sid],[data-reenroll],[data-edit],[data-close],[data-filter],[data-cal],#quickAdd,#menuBtn,#scrim');
+  var t = ev.target.closest('#duesAll,[data-dues],[data-page],[data-go],[data-sid],[data-reenroll],[data-edit],[data-close],[data-filter],[data-cal],#quickAdd,#menuBtn,#scrim');
   if (!t) { if (!ev.target.closest('.search')) document.getElementById('searchResults').classList.remove('show'); if (ev.target.id === 'modal') hideModal(); return; }
+  if (t.id === 'duesAll') { openDuesAllModal(); return; }
   if (t.hasAttribute('data-dues')) { openDuesModal(Number(t.getAttribute('data-dues'))); return; }
   if (t.hasAttribute('data-page')) { ev.preventDefault(); go(t.getAttribute('data-page')); }
   else if (t.hasAttribute('data-go')) go(t.getAttribute('data-go'));

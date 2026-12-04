@@ -149,5 +149,15 @@ ok(r.ok && r.data.rows.length === before - 2 && !r.data.rows.some(x => x[1] === 
 ok(run(`ss_().getSheetByName('Deleted').getLastRow()`) === 3, 'deleted rows copied to the Deleted sheet');
 r = run(`deleteStudent('${delSid}')`); ok(!r.ok && /not found/.test(r.message), 'deleting again: not found');
 run(`saveMembers([])`);
+// mark all as paid
+run("__activeEmail = 'staff@example.com'");
+r = run(`markDuesPaid(2026, [{month:1, amount:100}], '2026-12-01', 'x')`); ok(!r.ok && /owner/.test(r.message), 'staff cannot mark all paid');
+run("__activeEmail = 'owner@example.com'");
+r = run(`markDuesPaid(2026, [{month:1, amount:100.5}, {month:'February', amount:200}], '2026-12-01', 'GCash batch')`);
+ok(r.ok && r.data.dues['2026-1'].status === 'Paid' && r.data.dues['2026-2'].amount === 200 && r.data.dues['2026-2'].note === 'GCash batch' && /2 months/.test(r.message), 'owner marks several months paid', r.message);
+r = run(`markDuesPaid(2026, [{month:1, amount:111}], '2026-12-02', '')`);
+ok(r.ok && r.data.dues['2026-1'].amount === 111 && Object.keys(r.data.dues).filter(k => k === '2026-1').length === 1, 'marking again updates the same row');
+r = run(`markDuesPaid(2026, [], '', '')`); ok(!r.ok, 'nothing to mark');
+run(`setDuesStatus(2026, 1, false)`); run(`setDuesStatus(2026, 2, false)`);
 r = run('loadSampleData()'); ok(!r.ok, 'sample data refuses non-empty sheet');
 console.log(`passed ${pass}, failed ${fail}`);

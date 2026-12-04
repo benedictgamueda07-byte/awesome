@@ -33,6 +33,8 @@ The whole project is **two files**:
   - **Only the owner can verify a payment:** click *Mark as paid*, enter the date and reference, then
     *Verify as paid*. You can edit it or remove the Paid status later.
   - The branch admin sees the status (also on the Dashboard Total Dues card) but cannot change it.
+  - **Mark all as paid** (owner): marks every unpaid month of the year up to this month in one step, with one date and
+    reference. Future months are not included.
   - If the dues change after verification, the table flags "changed since verified".
   - Payments are stored in the **Dues** sheet.
 - **Performance:** **HEALTHY / NEEDS ATTENTION** for the month, and KPIs grouped by category:
@@ -139,7 +141,7 @@ Same rules as the Excel system:
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:
-- `node tests/test-code.js` runs 64 checks: enrollment, re-enrollment, duplicates, validation, drops, price
+- `node tests/test-code.js` runs 68 checks: enrollment, re-enrollment, duplicates, validation, drops, price
   kept on edit, cancel, owner-only settings / dues / upload / people & roles, and import de-duplication.
 - `node tests/build-preview.js sample <path-to-chart.umd.js>` builds `preview.html`, a fully working copy of
   the web app (with fictional sample data) that you can open in a browser.
