@@ -104,8 +104,10 @@ function ss_() {
   if (id) {
     // Never replace the database just because this account cannot open it (e.g. an admin it isn't shared with).
     try { return (ss_cache_ = SpreadsheetApp.openById(id)); } catch (e) {
-      throw new Error('This account cannot open the UpKidz database spreadsheet. Ask the owner to add you in Settings → Admins ' +
-        'with "Share the database spreadsheet" ticked. (Owner: if the spreadsheet was deleted, remove SPREADSHEET_ID in Project Settings → Script properties.)');
+      var who = ''; try { who = Session.getActiveUser().getEmail(); } catch (x) { }
+      throw new Error('The account ' + (who || 'you are using') + ' cannot open the UpKidz database spreadsheet. Ask the owner to share it with this email ' +
+        '(Settings → People & roles → tick "Share the database spreadsheet" → Save changes, or Share the spreadsheet as Editor). ' +
+        '(Owner: if the spreadsheet was deleted, remove SPREADSHEET_ID in Project Settings → Script properties.)');
     }
   }
   var lock = LockService.getScriptLock();
