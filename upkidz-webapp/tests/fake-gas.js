@@ -52,6 +52,8 @@
   Spreadsheet.prototype.insertSheet = function (n) { this.sheets[n] = new Sheet(n); return this.sheets[n]; };
   Spreadsheet.prototype.getId = function () { return 'fake-id'; };
   Spreadsheet.prototype.getUrl = function () { return 'https://docs.google.com/spreadsheets/d/fake-id'; };
+  Spreadsheet.prototype.getOwner = function () { return root.__sheetOwner === null ? null : { getEmail: function () { return root.__sheetOwner || root.__ownerEmail; } }; };
+  Spreadsheet.prototype.getEditors = function () { return (root.__editors || []).map(function (e) { return { getEmail: function () { return e; } }; }); };
   Spreadsheet.prototype.addEditor = function (e) { (root.__editors = root.__editors || []).push(e); return this; };
   Spreadsheet.prototype.removeEditor = function (e) { root.__editors = (root.__editors || []).filter(function (x) { return x !== e; }); return this; };
   var SS = new Spreadsheet();

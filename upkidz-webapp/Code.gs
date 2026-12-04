@@ -228,14 +228,19 @@ function readEnrollments_() {
 function myEmail_() { try { return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) { return ''; } }
 
 /**
- * The owner: saved by setup(), else the owner of the database spreadsheet, else the account the
- * web app runs as. (Works with "Execute as: Me" and with "Execute as: User accessing the web app".)
+ * The owner: saved by setup(), else the owner of the database spreadsheet (then remembered).
+ * Never "whoever is running the script": with "Execute as: User accessing the web app" that would
+ * make every visitor the owner. If neither is known (e.g. a spreadsheet in a shared drive), run setup().
  */
 function ownerEmail_() {
-  var p = PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL');
+  var props = PropertiesService.getScriptProperties();
+  var p = props.getProperty('OWNER_EMAIL');
   if (p) return String(p).toLowerCase();
-  try { var o = ss_().getOwner(); if (o && o.getEmail()) return String(o.getEmail()).toLowerCase(); } catch (e) { }
-  try { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { return ''; }
+  try {
+    var o = ss_().getOwner(), em = o && o.getEmail();
+    if (em) { em = String(em).toLowerCase(); props.setProperty('OWNER_EMAIL', em); return em; }
+  } catch (e) { }
+  return '';
 }
 
 /**
@@ -303,9 +308,13 @@ function saveMembers(members, share) {
     var notes = [];
     var shared = (props.getProperty('ADMIN_SHARED') || '').split('\n').filter(String);
     if (share) {
+      // Check who really has edit access (someone may have been removed by hand in Drive), add the missing ones.
+      var editors = [];
+      try { editors = ss_().getEditors().map(function (u) { return String(u.getEmail() || '').toLowerCase(); }); } catch (e) { }
       now.forEach(function (x) {
-        if (shared.indexOf(x) >= 0) return;
-        try { ss_().addEditor(x); shared.push(x); } catch (e) { notes.push('Could not share the spreadsheet with ' + x + ': ' + e.message); }
+        if (editors.indexOf(x) >= 0) { if (shared.indexOf(x) < 0) shared.push(x); return; }
+        try { ss_().addEditor(x); if (shared.indexOf(x) < 0) shared.push(x); }
+        catch (e) { shared = shared.filter(function (y) { return y !== x; }); notes.push('Could not share the spreadsheet with ' + x + ': ' + e.message + ' — share it by hand (Share → Editor).'); }
       });
     }
     // Remove spreadsheet access the app gave to people who were removed from the list.
@@ -316,7 +325,7 @@ function saveMembers(members, share) {
     props.setProperty('ADMIN_SHARED', shared.join('\n'));
     var nCo = list.filter(function (m) { return m.role === 'coowner'; }).length;
     return { ok: true, message: (list.length ? 'Saved: ' + nCo + ' co-owner' + (nCo === 1 ? '' : 's') + ', ' + (list.length - nCo) + ' admin' + (list.length - nCo === 1 ? '' : 's') + '.'
-      : 'List cleared: anyone who can open the link can use the app.') + (notes.length ? '\n' + notes.join('\n') : ''), data: getBootstrap() };
+      : 'List cleared: anyone who can open the link can use the app.') + (notes.length ? '\n' + notes.join('\n') : ''), warn: notes.length > 0, data: getBootstrap() };
   });
 }
 

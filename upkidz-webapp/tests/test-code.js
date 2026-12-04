@@ -119,5 +119,17 @@ run("__activeEmail = 'owner@example.com'");
 r = run(`saveMembers([])`); ok(r.ok && r.data.admins.members.length === 0, 'list cleared');
 run("__activeEmail = 'stranger@example.com'"); ok(!run('getBootstrap()').denied, 'no list: anyone with the link');
 run("__activeEmail = 'owner@example.com'");
+// sharing is re-checked against real editors (someone removed by hand gets re-shared)
+run("__activeEmail = 'owner@example.com'");
+run(`saveMembers([{email:'a1@example.com', role:'admin'}], true)`);
+run("__editors = []");
+r = run(`saveMembers([{email:'a1@example.com', role:'admin'}], true)`);
+ok(r.ok && JSON.stringify(run('__editors')) === '["a1@example.com"]', 're-shares when access was removed by hand');
+run(`saveMembers([])`); run("__editors = []");
+// owner is never "whoever runs the script" (Execute as: User accessing + spreadsheet owner unknown)
+run("PropertiesService.getScriptProperties().deleteProperty('OWNER_EMAIL'); __sheetOwner = null; __ownerEmail = 'visitor@example.com'; __activeEmail = 'visitor@example.com'");
+ok(run('getBootstrap()').canEditSettings === false, 'visitor is not treated as owner when the owner is unknown');
+run("__sheetOwner = undefined; __ownerEmail = 'owner@example.com'; __activeEmail = 'owner@example.com'");
+ok(run('getBootstrap()').canEditSettings === true && run("PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL')") === 'owner@example.com', 'owner found from the spreadsheet and remembered');
 r = run('loadSampleData()'); ok(!r.ok, 'sample data refuses non-empty sheet');
 console.log(`passed ${pass}, failed ${fail}`);

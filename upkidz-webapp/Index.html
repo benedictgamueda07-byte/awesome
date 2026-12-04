@@ -1003,7 +1003,7 @@ function wireMembers() {
     }).filter(function (m) { return m.email; });
     sa.disabled = true;
     call('saveMembers', list, document.getElementById('adminShare').checked)
-      .then(function (r) { sa.disabled = false; if (!r.ok) { toast(r.message, true); return; } loadData(r.data); toast(r.message); if (!S.data.canEditSettings) go('dashboard'); else render(); })
+      .then(function (r) { sa.disabled = false; if (!r.ok) { toast(r.message, true); return; } loadData(r.data); toast(r.message, !!r.warn); if (!S.data.canEditSettings) go('dashboard'); else render(); })
       .catch(function (e) { sa.disabled = false; toast(String(e && e.message || e), true); });
   };
 }
