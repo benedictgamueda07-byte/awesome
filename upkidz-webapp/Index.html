@@ -427,6 +427,14 @@ function loadData(d) {
     e.lastAbs = (e.status === 'Dropped' && e.lastMonth && e.lastYear) ? abs(e.lastYear, e.lastMonth) : e.end;
     e.live = e.status !== 'Cancelled';
     e.key = e.name.trim().toLowerCase();
+    // Old rate, not a discount: an earlier (lower) price of this package in the price list is shown as the fee,
+    // and only what was taken off that price counts as a discount.
+    e.feeRaw = e.fee; e.discRaw = e.disc; e.oldRate = false;
+    if (e.disc > 0 && e.net > 0) {
+      var old = priceRows(e.program, e.package).filter(function (x) { return x.fee < e.fee && x.fee >= e.net - 0.5; })
+        .sort(function (x, y) { return x.fee - y.fee; })[0];
+      if (old) { e.oldRate = true; e.fee = old.fee; e.disc = Math.max(0, Math.round((old.fee - e.net) * 100) / 100); }
+    }
     return e;
   });
 }
@@ -718,7 +726,7 @@ function renderEnroll(el) {
     if (ed) $('lastWrap').style.opacity = $('fStatus').value === 'Dropped' ? 1 : .45;
     $('summary').innerHTML =
       '<div class="sum-row"><span>Duration</span><b>' + range + ' ' + nextYr + '</b></div>' +
-      '<div class="sum-row"><span>Program fee' + (pk && pk.eff && !(ed && prog === ed.program && pkgName === ed.package) ? ' <span class="muted" style="font-size:11px">(price from ' + esc(effLabel(pk.eff, true)) + ')</span>' : '') + '</span><b>' + (fee !== null ? peso(fee) : '—') + '</b></div>' +
+      '<div class="sum-row"><span>Program fee' + (pk && pk.eff && !(ed && prog === ed.program && pkgName === ed.package) ? ' <span class="muted" style="font-size:11px">(price from ' + esc(effLabel(pk.eff, true)) + ')</span>' : '') + (ed && ed.oldRate && prog === ed.program && pkgName === ed.package ? ' <span class="muted" style="font-size:11px">(old rate)</span>' : '') + '</span><b>' + (fee !== null ? peso(fee) : '—') + '</b></div>' +
       '<div class="sum-row"><span>Discount</span><b>' + peso(disc) + '</b></div>' +
       '<div class="sum-row"><span>Per month</span><b>' + (net !== null && months ? peso(net / months, 2) : '—') + '</b></div>' +
       '<div><span class="muted" style="font-size:12px">Net price</span><div class="sum-big">' + (net !== null ? peso(net) : '—') + '</div></div>' +
@@ -736,6 +744,8 @@ function renderEnroll(el) {
   $('saveBtn').onclick = function () {
     var f = { program: $('fProgram').value, name: $('fName').value, package: $('fPackage').value, startMonth: Number($('fStartMonth').value),
       startYear: Number($('fStartYear').value), discount: $('fDiscount').value };
+    // old rate: the sheet keeps the recorded fee, so send the recorded difference to keep the amount paid
+    if (ed && ed.oldRate && f.program === ed.program && f.package === ed.package) f.discount = (ed.feeRaw - ed.fee) + Number(f.discount || 0);
     if (ed) { f.status = $('fStatus').value; f.lastMonth = $('fLastMonth').value ? Number($('fLastMonth').value) : ''; f.lastYear = Number($('fLastYear').value); }
     save(f, false);
   };
