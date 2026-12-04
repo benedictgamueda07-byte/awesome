@@ -90,10 +90,10 @@ that sheet editors can't see or change the code. Removing an admin also removes 
      currently in the system". The current records are copied to the "Deleted" sheet and replaced by the file, so nothing is doubled.
      If the file imports nothing, the existing records are kept. Payment statuses are not touched.
    - **Update price** (Settings → Programs & price list, owner / co-owner): enter the new fee and the month it takes effect.
-   - **Old rate is not a discount**: when a student paid an earlier price that is in the package's price history (e.g. ₱12,000 before the ₱24,000 price), the app shows that earlier price as the fee and no discount. Only money taken off that price shows as a discount. Sales and dues use the amount paid either way.
      Enrollments that start in that month or later get the new fee; enrollments already saved keep theirs. Every price is kept
      in the Settings sheet (column L "Effective From", blank = original price), and the price history can be viewed or a
      scheduled price removed from the same window.
+   - **Old rate is not a discount**: when a student paid an earlier price that is in the package's price history (e.g. ₱12,000 before the ₱24,000 price), the app shows that earlier price as the fee and no discount. Only money taken off that price shows as a discount. Sales and dues use the amount paid either way.
 6. **Deploy → New deployment → ⚙ Web app.**
    - *Execute as:* **Me**.
    - *Who has access:* **Only myself**, or **Anyone within [your Google Workspace]** if staff should use
