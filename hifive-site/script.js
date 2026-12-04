@@ -4,7 +4,7 @@
 // Paste your Google Form link here. While it's empty, the Apply
 // buttons open an email to you instead.
 const APPLY_URL = "";
-const CONTACT_EMAIL = "hifive.english@outlook.com";
+const CONTACT_EMAIL = "esl.hifive@gmail.com";
 // ============================================================
 
 const applyHref = APPLY_URL ||

@@ -16,7 +16,7 @@ Open `script.js` and paste your form link:
 ```js
 const APPLY_URL = "https://forms.gle/your-form-id";
 ```
-Until you do, every **Apply Now** button opens an email to hifive.english@outlook.com.
+Until you do, every **Apply Now** button opens an email to esl.hifive@gmail.com.
 
 ## 2. Check the text
 Search `index.html` for `EDIT:` and confirm:
