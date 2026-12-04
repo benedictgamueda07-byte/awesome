@@ -505,13 +505,7 @@ function deleteStudent(sid) {
     vals.forEach(function (r, i) { if (clean_(r[C['Student ID']]).toUpperCase() === sid.toUpperCase()) hit.push(i); });
     if (!hit.length) return { ok: false, message: 'Student ' + sid + ' was not found.' };
     var name = vals[hit[0]][C['Full Name']];
-    var bin = s.getSheetByName(SH_DEL);
-    if (!bin) {
-      bin = s.insertSheet(SH_DEL);
-      bin.getRange(1, 1, 1, ENR_HEADERS.length + 2).setValues([ENR_HEADERS.concat(['Deleted By', 'Deleted At'])])
-        .setFontWeight('bold').setBackground('#7f1d1d').setFontColor('#ffffff');
-      bin.setFrozenRows(1);
-    }
+    var bin = binSheet_(s);
     var who = myEmail_(), now = new Date();
     var copy = hit.map(function (i) { return vals[i].concat([who, now]); });
     bin.getRange(bin.getLastRow() + 1, 1, copy.length, copy[0].length).setValues(copy);
@@ -830,6 +824,18 @@ function importRows_() {
  *            packages: [[Program, Package, Months, Fee]...], updateCatalog: true/false}
  * Dates arrive as ISO strings.
  */
+/** The "Deleted" sheet: copies of removed enrollment rows (+ Deleted By, Deleted At). */
+function binSheet_(s) {
+  var bin = s.getSheetByName(SH_DEL);
+  if (!bin) {
+    bin = s.insertSheet(SH_DEL);
+    bin.getRange(1, 1, 1, ENR_HEADERS.length + 2).setValues([ENR_HEADERS.concat(['Deleted By', 'Deleted At'])])
+      .setFontWeight('bold').setBackground('#7f1d1d').setFontColor('#ffffff');
+    bin.setFrozenRows(1);
+  }
+  return bin;
+}
+
 function importUpload(payload) {
   if (!canEditSettings_()) return { ok: false, message: 'Only the owner can upload data.' };
   ensureSetup_();
@@ -839,7 +845,30 @@ function importUpload(payload) {
       if (payload && payload.updateCatalog && payload.programs && payload.programs.length) {
         parts.push(writeCatalog_(payload.programs, payload.packages || []));
       }
-      var res = (payload && payload.table && payload.table.length > 1) ? importTable_(payload.table) : { ok: true, message: 'No enrollment rows in the file.' };
+      var hasRows = payload && payload.table && payload.table.length > 1;
+      var backup = null, sh = ss_().getSheetByName(SH_ENR);
+      if (hasRows && payload.replaceAll && sh.getLastRow() > 1) {
+        // Replace: copy every current enrollment to the "Deleted" sheet, then empty the Enrollments sheet.
+        backup = sh.getRange(2, 1, sh.getLastRow() - 1, ENR_HEADERS.length).getValues();
+        var who = myEmail_() + ' (replaced by upload)', now = new Date();
+        binSheet_(ss_()).getRange(binSheet_(ss_()).getLastRow() + 1, 1, backup.length, ENR_HEADERS.length + 2)
+          .setValues(backup.map(function (r) { return r.concat([who, now]); }));
+        sh.getRange(2, 1, backup.length, ENR_HEADERS.length).clearContent();
+      }
+      var res;
+      try {
+        res = hasRows ? importTable_(payload.table) : { ok: true, message: 'No enrollment rows in the file.' };
+        if (backup && !res.imported) throw new Error(res.message || 'Nothing was imported.');
+      } catch (e) {
+        if (backup) {   // put the old data back
+          var n = sh.getLastRow() - 1;
+          if (n > 0) sh.getRange(2, 1, n, ENR_HEADERS.length).clearContent();
+          sh.getRange(2, 1, backup.length, ENR_HEADERS.length).setValues(backup);
+          throw new Error('The upload did not go through, so your existing ' + backup.length + ' enrollments were kept. ' + e.message);
+        }
+        throw e;
+      }
+      if (backup) parts.push('Replaced ' + backup.length + ' earlier enrollment(s); a copy is in the "Deleted" sheet.');
       parts.push(res.message);
       return { ok: true, message: parts.join('\n'), imported: res.imported || 0, skipped: res.skipped || 0, data: REFRESH_ };
     } catch (e) {

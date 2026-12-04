@@ -1254,16 +1254,24 @@ function readUpload(file) {
       '<div class="sum-row"><span>Already in the system — skipped</span><b>' + (body.length - fresh.length) + '</b></div>' +
       (fresh.length ? '<div class="sum-row"><span>Examples</span><b style="font-weight:500">' + fresh.slice(0, 4).map(function (r) { return esc(r[ni]) + ' (' + esc(r[pi]) + ')'; }).join(', ') + (fresh.length > 4 ? ', …' : '') + '</b></div>' : '') +
       (programs ? '<label style="display:flex;gap:10px;align-items:center;margin-top:6px;font-size:13px"><input type="checkbox" id="upCatalog" checked> Also replace the programs and price list with the file’s (' + progRows.length + ' programs, ' + pkgRows.length + ' packages)</label>' : '') +
+      (S.enr.length && table && table.length > 1 ? '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:6px;font-size:13px"><input type="checkbox" id="upReplace" style="margin-top:3px"> <span><b>Replace all ' + S.enr.length + ' enrollments currently in the system</b> with this file. Use this when uploading a corrected file for the same branch, so nothing is doubled. A copy of the current records is kept in the “Deleted” sheet.</span></label>' : '') +
       '</div><div class="btns"><button class="btn primary" id="upGo"' + (fresh.length || programs ? '' : ' disabled') + '>' + (fresh.length ? 'Import ' + fresh.length + ' enrollment' + (fresh.length > 1 ? 's' : '') : 'Update programs only') + '</button><button class="btn ghost" id="upCancel">Cancel</button></div>';
     document.getElementById('upCancel').onclick = function () { box.innerHTML = ''; document.getElementById('upName').textContent = ''; };
+    var rp = document.getElementById('upReplace'), goLabel = document.getElementById('upGo').textContent;
+    if (rp) rp.onchange = function () { var g = document.getElementById('upGo'); g.disabled = false; g.textContent = rp.checked ? 'Replace with ' + (table.length - 1) + ' enrollments' : goLabel; g.className = 'btn ' + (rp.checked ? 'danger' : 'primary'); };
     document.getElementById('upGo').onclick = function () {
-      var btn = this; btn.disabled = true; btn.textContent = 'Importing…';
-      var cat = document.getElementById('upCatalog');
-      call('importUpload', { table: table || [], programs: progRows, packages: pkgRows, updateCatalog: !!(cat && cat.checked) })
-        .then(function (r) {
-          if (!r.ok) { toast(r.message, true); btn.disabled = false; btn.textContent = 'Try again'; return; }
-          loadData(r.data); toast(r.message); render();
-        }).catch(function (e) { toast(String(e && e.message || e), true); btn.disabled = false; });
+      var btn = this, cat = document.getElementById('upCatalog'), replace = !!(rp && rp.checked);
+      var run = function () {
+        btn.disabled = true; btn.textContent = 'Importing…';
+        call('importUpload', { table: table || [], programs: progRows, packages: pkgRows, updateCatalog: !!(cat && cat.checked), replaceAll: replace })
+          .then(function (r) {
+            if (!r.ok) { toast(r.message, true); btn.disabled = false; btn.textContent = 'Try again'; return; }
+            loadData(r.data); toast(r.message); render();
+          }).catch(function (e) { toast(String(e && e.message || e), true); btn.disabled = false; });
+      };
+      if (!replace) { run(); return; }
+      ask('Replace all enrollments?', 'All ' + S.enr.length + ' enrollments now in the system will be removed and replaced by the ' + (table.length - 1) +
+        ' in this file. A copy of the current records is kept in the "Deleted" sheet of the spreadsheet. Payment statuses (Dues) are not changed.', 'Replace all', run);
     };
   }).catch(function (e) { box.innerHTML = '<div class="check no" style="margin-top:12px">⚠ ' + esc(e.message || e) + '</div>'; });
 }

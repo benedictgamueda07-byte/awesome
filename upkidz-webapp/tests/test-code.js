@@ -193,4 +193,18 @@ r = run(`markDuesPaid(2026, [{month:3, amount:50}], '2026-12-01', '')`);
 ok(r.ok && r.data && r.data.rows && r.data.dues['2026-3'].status === 'Paid', 'after the lock frees: saved and fresh data returned');
 run(`setDuesStatus(2026, 3, false)`);
 r = run('loadSampleData()'); ok(!r.ok, 'sample data refuses non-empty sheet');
+// upload with "replace all": old enrollments go to the Deleted sheet, the file's rows replace them
+run("__activeEmail = 'owner@example.com'");
+{
+  const before = run('getBootstrap()').rows.length;
+  const bad = `[['Enrollment ID','Full Name','Program','Package','Start Month','Start Year'],['','Nobody','Toddler PlayTrack','6 Months','March',2026]]`;
+  r = run(`importUpload({table:${bad}, replaceAll:true})`);
+  ok(!r.ok && run('getBootstrap()').rows.length === before, 'replace with a bad file keeps the existing data', r.message);
+  const good = `[['Enrollment ID','Full Name','Program','Package','Start Month','Start Year'],['UPK-2030-0001','Fresh One','Toddler PlayTrack','6 Months','March',2030],['UPK-2030-0002','Fresh Two','Toddler PlayTrack','6 Months','April',2030]]`;
+  const binBefore = run("ss_().getSheetByName('Deleted') ? ss_().getSheetByName('Deleted').getLastRow() : 0");
+  r = run(`importUpload({table:${good}, replaceAll:true})`);
+  const binAfter = run("ss_().getSheetByName('Deleted').getLastRow()");
+  ok(r.ok && r.data.rows.length === 2 && r.data.rows.every(x => /^Fresh/.test(x[6])) && binAfter - Math.max(binBefore, 1) === before,
+     'replace all: only the file rows remain, old ones backed up', r.message);
+}
 console.log(`passed ${pass}, failed ${fail}`);

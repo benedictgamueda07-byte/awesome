@@ -25,6 +25,7 @@
     return this;
   };
   Range.prototype.setValue = function (v) { return this.setValues([[v]]); };
+  Range.prototype.clearContent = function () { var b = []; for (var i = 0; i < this.nr; i++) { b.push([]); for (var j = 0; j < this.nc; j++) b[i].push(''); } return this.setValues(b); };
   ['setFontWeight', 'setBackground', 'setFontColor', 'setNumberFormat'].forEach(function (k) {
     Range.prototype[k] = function () { return this; };
   });
