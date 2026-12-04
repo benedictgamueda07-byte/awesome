@@ -228,6 +228,14 @@
   .toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 10px; z-index: 60; }
   .toast { background: var(--navy); color: #fff; padding: 12px 16px; border-radius: 12px; max-width: 380px; box-shadow: var(--shadow); font-size: 13px; white-space: pre-line; }
   .toast.err { background: var(--bad); }
+  .saved-pop { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; gap: 12px; align-items: center;
+    background: #fff; border-radius: 14px; padding: 12px 18px 12px 12px; box-shadow: 0 12px 32px rgba(31,42,68,.18); animation: popin .35s ease-out; max-width: calc(100vw - 32px); }
+  .saved-pop b { display: block; font-size: 14px; color: var(--ink, #1F2A44); }
+  .saved-pop span:not(.saved-check) { display: block; font-size: 12px; color: #6B7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70vw; }
+  .saved-pop.out { opacity: 0; transform: translate(-50%, -10px); transition: .35s; }
+  .saved-check { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #E6F7EE; color: #12A150; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+  @keyframes popin { from { opacity: 0; transform: translate(-50%, -14px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } } }
   .loading { display: grid; place-items: center; gap: 12px; padding: 80px; color: var(--muted); }
   .spinner { width: 34px; height: 34px; border: 3px solid #D6E2EE; border-top-color: var(--orange); border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -708,7 +716,9 @@ function renderEnroll(el) {
         return;
       }
       if (!r.ok) { toast(r.message, true); $('saveBtn').disabled = false; $('saveBtn').textContent = ed ? 'Save changes' : 'Submit enrollment'; return; }
-      loadData(r.data); toast(r.message); go(ed ? 'students' : 'enroll');
+      loadData(r.data);
+      if (ed || !r.saved) { toast(r.message); go(ed ? 'students' : 'enroll'); return; }
+      go('enroll'); savedNotice(r.saved);
     }).catch(function (e) { toast('Could not save: ' + (e && e.message || e), true); $('saveBtn').disabled = false; });
   }
   fillPackages(); update();
@@ -1118,6 +1128,34 @@ function readUpload(file) {
 /* ---------------- modal helpers ---------------- */
 function showModal() { var m = document.getElementById('modal'); m.classList.add('show'); m.setAttribute('aria-hidden', 'false'); }
 function hideModal() { var m = document.getElementById('modal'); m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); }
+// "Student saved": small popup + confetti after Add Student
+function savedNotice(v) {
+  var old = document.getElementById('savedPop'); if (old) old.remove();
+  var d = document.createElement('div'); d.id = 'savedPop'; d.className = 'saved-pop'; d.setAttribute('role', 'status');
+  d.innerHTML = '<span class="saved-check">✓</span><div><b>Student saved</b><span>' + esc(v.name) + ' • ' + esc(v.program) + ' ' + esc(v.package) + '</span></div>';
+  document.body.appendChild(d);
+  setTimeout(function () { d.classList.add('out'); }, 2600);
+  setTimeout(function () { d.remove(); }, 3000);
+  confetti();
+}
+function confetti() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var c = document.createElement('canvas'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
+  c.className = 'confetti'; document.body.appendChild(c);
+  var cols = ['#F96419', '#17C5CE', '#FFC107', '#12A150', '#1F2A44', '#FF7AB6'], ps = [];
+  for (var i = 0; i < 140; i++) ps.push({ x: W / 2, y: H * 0.35, vx: (Math.random() - 0.5) * 16, vy: Math.random() * -14 - 4,
+    s: Math.random() * 6 + 4, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[i % cols.length] });
+  var t0 = performance.now();
+  (function frame(t) {
+    var age = t - t0; x.clearRect(0, 0, W, H);
+    ps.forEach(function (p) {
+      p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - age / 2200);
+      x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore();
+    });
+    if (age < 2200) requestAnimationFrame(frame); else c.remove();
+  })(t0);
+}
 function ask(title, msg, okLabel, onOk, onNo) {
   var box = document.getElementById('modalBox'); box.className = 'modal-box sm';
   box.innerHTML = '<div class="modal-h"><h2>' + esc(title) + '</h2></div><p>' + esc(msg) + '</p><div class="btns"><button class="btn primary" id="askOk">' + esc(okLabel) + '</button><button class="btn ghost" id="askNo">Go back</button></div>';

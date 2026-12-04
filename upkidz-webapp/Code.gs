@@ -397,7 +397,10 @@ function submitEnrollment(f, force) {
       type === 'New' ? 'Submitted.' : 'Re-enrolled.'];
     ss_().getSheetByName(SH_ENR).appendRow(row);
     return { ok: true, message: (type === 'New' ? 'Enrollment' : 'Re-enrollment') + ' saved: ' + v.name +
-      ' (' + eid + ', ' + sid + ') - ' + monthRangeText_(v.startMonth, v.startYear, v.months), data: getBootstrap() };
+      ' (' + eid + ', ' + sid + ') - ' + monthRangeText_(v.startMonth, v.startYear, v.months),
+      saved: { eid: eid, sid: sid, name: v.name, type: type, program: v.program, package: v.package,
+        months: monthRangeText_(v.startMonth, v.startYear, v.months), net: v.net },
+      data: getBootstrap() };
   });
 }
 
