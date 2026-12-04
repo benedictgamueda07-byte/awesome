@@ -159,5 +159,13 @@ r = run(`markDuesPaid(2026, [{month:1, amount:111}], '2026-12-02', '')`);
 ok(r.ok && r.data.dues['2026-1'].amount === 111 && Object.keys(r.data.dues).filter(k => k === '2026-1').length === 1, 'marking again updates the same row');
 r = run(`markDuesPaid(2026, [], '', '')`); ok(!r.ok, 'nothing to mark');
 run(`setDuesStatus(2026, 1, false)`); run(`setDuesStatus(2026, 2, false)`);
+// lock busy -> friendly message, nothing written; data is refreshed after the lock is released
+run("__activeEmail = 'owner@example.com'; __lockBusy = true");
+r = run(`markDuesPaid(2026, [{month:3, amount:50}], '2026-12-01', '')`);
+ok(!r.ok && r.busy && /busy/.test(r.message) && !run('getBootstrap()').dues['2026-3'], 'lock busy: friendly message, nothing saved', r.message);
+run("__lockBusy = false");
+r = run(`markDuesPaid(2026, [{month:3, amount:50}], '2026-12-01', '')`);
+ok(r.ok && r.data && r.data.rows && r.data.dues['2026-3'].status === 'Paid', 'after the lock frees: saved and fresh data returned');
+run(`setDuesStatus(2026, 3, false)`);
 r = run('loadSampleData()'); ok(!r.ok, 'sample data refuses non-empty sheet');
 console.log(`passed ${pass}, failed ${fail}`);

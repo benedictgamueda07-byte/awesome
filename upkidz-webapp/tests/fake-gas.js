@@ -61,11 +61,11 @@
   root.__fakeSpreadsheet = SS;
   root.__standalone = false;          // true = script not attached to a sheet
   root.__created = 0;
-  root.SpreadsheetApp = { getActiveSpreadsheet: function () { return root.__standalone ? null : SS; }, openById: function () { return SS; },
+  root.SpreadsheetApp = { flush: function () { }, getActiveSpreadsheet: function () { return root.__standalone ? null : SS; }, openById: function () { return SS; },
     create: function () { root.__created++; return SS; },
     getUi: function () { return { alert: function (m) { root.__lastAlert = m; },
       createMenu: function () { var o = { addItem: function () { return o; }, addSeparator: function () { return o; }, addToUi: function () { } }; return o; } }; } };
-  root.LockService = { getScriptLock: function () { return { waitLock: function () { }, releaseLock: function () { } }; } };
+  root.LockService = { getScriptLock: function () { return { waitLock: function () { if (root.__lockBusy) throw new Error('Lock timeout'); }, tryLock: function () { return !root.__lockBusy; }, releaseLock: function () { } }; } };
   var props = {};
   root.PropertiesService = { getScriptProperties: function () { return { getProperty: function (k) { return props[k]; }, setProperty: function (k, v) { props[k] = v; }, deleteProperty: function (k) { delete props[k]; } }; } };
   root.__activeEmail = 'owner@example.com';   // visitor

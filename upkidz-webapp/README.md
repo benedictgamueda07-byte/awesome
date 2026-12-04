@@ -141,7 +141,7 @@ Same rules as the Excel system:
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:
-- `node tests/test-code.js` runs 68 checks: enrollment, re-enrollment, duplicates, validation, drops, price
+- `node tests/test-code.js` runs 70 checks: enrollment, re-enrollment, duplicates, validation, drops, price
   kept on edit, cancel, owner-only settings / dues / upload / people & roles, and import de-duplication.
 - `node tests/build-preview.js sample <path-to-chart.umd.js>` builds `preview.html`, a fully working copy of
   the web app (with fictional sample data) that you can open in a browser.

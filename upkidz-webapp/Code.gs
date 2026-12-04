@@ -109,8 +109,8 @@ function ss_() {
     // Never replace the database just because this account cannot open it (e.g. an admin it isn't shared with).
     try { return (ss_cache_ = SpreadsheetApp.openById(id)); } catch (e) { throw new Error(cannotOpen_(e)); }
   }
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  var lock = lockHeld_ ? null : LockService.getScriptLock();
+  if (lock && !lock.tryLock(30000)) throw new Error('The app is busy. Please wait a few seconds and reload.');
   try {
     id = props.getProperty('SPREADSHEET_ID');            // another request may have just created it
     if (id) { try { return (ss_cache_ = SpreadsheetApp.openById(id)); } catch (e) { } }
@@ -118,7 +118,7 @@ function ss_() {
     props.setProperty('SPREADSHEET_ID', s.getId());
     return (ss_cache_ = s);
   } finally {
-    lock.releaseLock();
+    if (lock) lock.releaseLock();
   }
 }
 
@@ -345,7 +345,7 @@ function saveMembers(members, share) {
     props.setProperty('ADMIN_SHARED', shared.join('\n'));
     var nCo = list.filter(function (m) { return m.role === 'coowner'; }).length;
     return { ok: true, message: (list.length ? 'Saved: ' + nCo + ' co-owner' + (nCo === 1 ? '' : 's') + ', ' + (list.length - nCo) + ' admin' + (list.length - nCo === 1 ? '' : 's') + '.'
-      : 'List cleared: anyone who can open the link can use the app.') + (notes.length ? '\n' + notes.join('\n') : ''), warn: notes.length > 0, data: getBootstrap() };
+      : 'List cleared: anyone who can open the link can use the app.') + (notes.length ? '\n' + notes.join('\n') : ''), warn: notes.length > 0, data: REFRESH_ };
   });
 }
 
@@ -401,7 +401,7 @@ function submitEnrollment(f, force) {
       ' (' + eid + ', ' + sid + ') - ' + monthRangeText_(v.startMonth, v.startYear, v.months),
       saved: { eid: eid, sid: sid, name: v.name, type: type, program: v.program, package: v.package,
         months: monthRangeText_(v.startMonth, v.startYear, v.months), net: v.net },
-      data: getBootstrap() };
+      data: REFRESH_ };
   });
 }
 
@@ -437,7 +437,7 @@ function updateEnrollment(id, f, force) {
     if (r[C['Date Submitted']] instanceof Date === false && r[C['Date Submitted']]) r[C['Date Submitted']] = new Date(r[C['Date Submitted']]);
     sh.getRange(idx + 2, 1, 1, ENR_HEADERS.length).setValues([r]);
     return { ok: true, message: 'Saved ' + id + (v.status === 'Dropped' ? ' - dropped, last month ' +
-      MONTHS[v.lastMonth - 1] + ' ' + v.lastYear : '') + '.', data: getBootstrap() };
+      MONTHS[v.lastMonth - 1] + ' ' + v.lastYear : '') + '.', data: REFRESH_ };
   });
 }
 
@@ -452,7 +452,7 @@ function cancelEnrollment(id) {
     sh.getRange(idx + 2, C['Status'] + 1).setValue('Cancelled');
     sh.getRange(idx + 2, C['Last Updated'] + 1).setValue(new Date());
     sh.getRange(idx + 2, C['Remarks'] + 1).setValue(String(rows[idx][C['Remarks']] || '') + ' Cancelled.');
-    return { ok: true, message: id + ' cancelled.', data: getBootstrap() };
+    return { ok: true, message: id + ' cancelled.', data: REFRESH_ };
   });
 }
 
@@ -481,10 +481,11 @@ function deleteStudent(sid) {
       bin.setFrozenRows(1);
     }
     var who = myEmail_(), now = new Date();
-    hit.forEach(function (i) { bin.appendRow(vals[i].concat([who, now])); });
+    var copy = hit.map(function (i) { return vals[i].concat([who, now]); });
+    bin.getRange(bin.getLastRow() + 1, 1, copy.length, copy[0].length).setValues(copy);
     for (var k = hit.length - 1; k >= 0; k--) sh.deleteRow(hit[k] + 2);   // bottom-up keeps row numbers valid
     return { ok: true, message: 'Deleted ' + name + ' (' + sid + ') and ' + hit.length + ' enrollment' + (hit.length > 1 ? 's' : '') +
-      '. A copy is kept in the "Deleted" sheet.', data: getBootstrap() };
+      '. A copy is kept in the "Deleted" sheet.', data: REFRESH_ };
   });
 }
 
@@ -515,7 +516,7 @@ function setDuesStatus(year, month, paid, amount, paidDate, note) {
     for (var i = 0; i < vals.length; i++) if (Number(vals[i][0]) === y && monthIndex_(vals[i][1]) === m) at = i;
     if (at >= 0) sh.getRange(at + 2, 1, 1, row.length).setValues([row]);
     else sh.appendRow(row);
-    return { ok: true, message: MONTHS[m - 1] + ' ' + y + (paid ? ' dues marked PAID.' : ': paid status removed.'), data: getBootstrap() };
+    return { ok: true, message: MONTHS[m - 1] + ' ' + y + (paid ? ' dues marked PAID.' : ': paid status removed.'), data: REFRESH_ };
   });
 }
 
@@ -541,12 +542,12 @@ function markDuesPaid(year, items, paidDate, note) {
       var row = [y, MONTHS[it.m - 1], Math.round(it.amt * 100) / 100, 'Paid', pd, clean_(note).slice(0, 300), who, now];
       var at = -1;
       for (var i = 0; i < vals.length; i++) if (Number(vals[i][0]) === y && monthIndex_(vals[i][1]) === it.m) at = i;
-      if (at >= 0) { sh.getRange(at + 2, 1, 1, row.length).setValues([row]); vals[at] = row; }
-      else { sh.appendRow(row); vals.push(row); }
+      if (at >= 0) vals[at] = row; else vals.push(row);
     });
+    if (vals.length) sh.getRange(2, 1, vals.length, DUES_HEADERS.length).setValues(vals);   // one write
     var total = list.reduce(function (t, it) { return t + it.amt; }, 0);
     return { ok: true, message: list.length + ' month' + (list.length > 1 ? 's' : '') + ' of ' + y + ' marked PAID (total ₱' +
-      total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ').', data: getBootstrap() };
+      total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ').', data: REFRESH_ };
   });
 }
 
@@ -566,7 +567,7 @@ function saveConfig(cfg) {
         }
       }
     });
-    return { ok: true, message: 'Settings saved.', data: getBootstrap() };
+    return { ok: true, message: 'Settings saved.', data: REFRESH_ };
   });
 }
 
@@ -674,10 +675,25 @@ function findRow_(rows, id) {
   return -1;
 }
 
+// Writes run one at a time (script lock). The lock is held only while writing: the fresh page data
+// (getBootstrap) is read after it is released, so other people never wait long.
+var REFRESH_ = { refresh: true };   // placeholder in a result: "send fresh page data"
+var lockHeld_ = false;
 function withLock_(fn) {
+  if (lockHeld_) return finishResult_(fn());                       // already inside a locked write
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  if (!lock.tryLock(30000)) {
+    return { ok: false, busy: true, message: 'The app is busy saving another change. Please wait a few seconds and try again.' };
+  }
+  var res;
+  lockHeld_ = true;
+  try { res = fn(); try { SpreadsheetApp.flush(); } catch (e) { } }
+  finally { lockHeld_ = false; lock.releaseLock(); }
+  return finishResult_(res);
+}
+function finishResult_(res) {
+  if (res && res.data === REFRESH_) res.data = getBootstrap();
+  return res;
 }
 
 function monthIndex_(m) {
@@ -744,7 +760,7 @@ function importUpload(payload) {
       }
       var res = (payload && payload.table && payload.table.length > 1) ? importTable_(payload.table) : { ok: true, message: 'No enrollment rows in the file.' };
       parts.push(res.message);
-      return { ok: true, message: parts.join('\n'), imported: res.imported || 0, skipped: res.skipped || 0, data: getBootstrap() };
+      return { ok: true, message: parts.join('\n'), imported: res.imported || 0, skipped: res.skipped || 0, data: REFRESH_ };
     } catch (e) {
       return { ok: false, message: e.message };
     }
