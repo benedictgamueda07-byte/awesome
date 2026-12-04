@@ -44,15 +44,21 @@ The whole project is **two files**:
   **Lifetime** (every month since the first enrollment, with totals and averages).
 - **Settings** *(only you, the account that deployed the app, can see or change these)*: branch name
   (shown under the logo), admin
-  name, royalty and marketing rates, KPI targets, the price list, **Admins** (emails), and **Upload data**. To let another account manage
+  name, royalty and marketing rates, KPI targets, the price list, **People & roles** (co-owners and admins by email), and **Upload data**. To let another account manage
   Settings, add its email to `SETTINGS_EDITORS` at the top of Code.gs.
 
-## Admins (Settings → Admins, only the owner sees it)
-- **Owner** = you (the account that ran *setup* / owns the database spreadsheet). Always has access.
-- **Admins** = the emails you list. They can use every page except Settings. Once at least one admin is listed,
-  **only you and the listed emails** can open the app; anyone else sees a "No access" screen. With an empty list,
-  anyone who can open the link can use it (the old behaviour).
-- The list is saved in the script's properties, not in the spreadsheet, and only the owner receives it.
+## People & roles (Settings → People & roles)
+Only the owner and co-owners see this section. Add, remove or change people any time, then **Save changes**.
+
+| Role | Can do |
+|---|---|
+| **Owner** (you: the account that ran *setup* / owns the database spreadsheet) | Everything. Always has access and can't be removed |
+| **Co-owner** | Same as the owner: Settings, verify dues, upload data, manage people (a co-owner can't remove their own co-owner role) |
+| **Admin** | Add students, edit, drop, re-enroll, every page except Settings |
+
+- Once at least one person is listed, **only the owner and the listed people** can open the app; anyone else sees a
+  "No access" screen. With an empty list, anyone who can open the link can use it.
+- The list is saved in the script's properties, not in the spreadsheet, and only the owner and co-owners receive it.
 
 **Important: Google only tells the app who is visiting in some setups.**
 | Admins use… | Deploy the web app as | Tick "Share the database spreadsheet"? |
@@ -132,7 +138,7 @@ Same rules as the Excel system:
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:
-- `node tests/test-code.js` runs 50 checks: enrollment, re-enrollment, duplicates, validation, drops, price
-  kept on edit, cancel, owner-only settings / dues / upload / admins, and import de-duplication.
+- `node tests/test-code.js` runs 56 checks: enrollment, re-enrollment, duplicates, validation, drops, price
+  kept on edit, cancel, owner-only settings / dues / upload / people & roles, and import de-duplication.
 - `node tests/build-preview.js sample <path-to-chart.umd.js>` builds `preview.html`, a fully working copy of
   the web app (with fictional sample data) that you can open in a browser.

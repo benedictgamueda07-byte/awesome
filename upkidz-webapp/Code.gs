@@ -221,7 +221,7 @@ function readEnrollments_() {
 }
 
 // =============================================================================
-// ACCESS: owner + admins
+// ACCESS: owner, co-owners, admins
 // =============================================================================
 function myEmail_() { try { return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) { return ''; } }
 
@@ -236,22 +236,31 @@ function ownerEmail_() {
   try { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { return ''; }
 }
 
-/** Admin emails, managed by the owner in Settings. Kept in Script Properties, not in the sheet. */
-function adminList_() {
-  var raw = PropertiesService.getScriptProperties().getProperty('ADMIN_EMAILS') || '';
-  return raw.split(/[\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(String);
+/**
+ * People who may use the app besides the owner: [{email, role}] with role 'coowner' or 'admin'.
+ * Co-owners have the same rights as the owner (Settings, dues, uploads, managing people).
+ * Kept in Script Properties, not in the spreadsheet.
+ */
+function members_() {
+  var props = PropertiesService.getScriptProperties(), raw = props.getProperty('MEMBERS');
+  if (raw) { try { return JSON.parse(raw); } catch (e) { return []; } }
+  var legacy = props.getProperty('ADMIN_EMAILS') || '';   // older versions stored admins only
+  return legacy.split(/[\s,;]+/).filter(String).map(function (x) { return { email: x.toLowerCase(), role: 'admin' }; });
 }
+function adminList_() { return members_().map(function (m) { return m.email; }); }
+function roleOf_(email) { var m = members_().filter(function (x) { return x.email === email; })[0]; return m ? m.role : ''; }
 
-/** True when the visitor is the owner (or listed in SETTINGS_EDITORS). */
+/** True for the owner, co-owners (and anyone in SETTINGS_EDITORS). */
 function canEditSettings_() {
   var me = myEmail_();
   if (!me) return false;
   var owner = ownerEmail_();
   if (owner && me === owner) return true;
+  if (roleOf_(me) === 'coowner') return true;
   return SETTINGS_EDITORS.map(function (x) { return String(x).toLowerCase(); }).indexOf(me) >= 0;
 }
 
-/** Owner and listed admins may use the app. With no admins listed, anyone who can open the link may. */
+/** Owner, co-owners and admins may use the app. With nobody listed, anyone who can open the link may. */
 function canUseApp_() {
   if (canEditSettings_()) return true;
   var list = adminList_();
@@ -261,41 +270,51 @@ function canUseApp_() {
 }
 function deniedMessage_() {
   var me = myEmail_();
-  return me ? 'The account ' + me + ' is not an admin of this UpKidz app. Ask the owner to add your email in Settings → Admins.'
-    : 'Google did not tell the app which account you are using, so it cannot check the admin list. Make sure you are signed in to Google, and ask the owner to check how the app is deployed (see the README: Admins).';
+  return me ? 'The account ' + me + ' does not have access to this UpKidz app. Ask the owner to add your email in Settings → People & roles.'
+    : 'Google did not tell the app which account you are using, so it cannot check the access list. Make sure you are signed in to Google, and ask the owner to check how the app is deployed (see the README: People & roles).';
 }
 
-/** Owner only: saves the admin list. share = also give them edit access to the database spreadsheet. */
-function saveAdmins(emails, share) {
-  if (!canEditSettings_()) return { ok: false, message: 'Only the owner can change the admins.' };
-  var list = [], bad = [];
-  String(emails || '').split(/[\s,;]+/).forEach(function (x) {
-    x = x.trim().toLowerCase(); if (!x) return;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)) bad.push(x); else if (list.indexOf(x) < 0) list.push(x);
+/**
+ * Owner / co-owners: replaces the list of people. members = [{email, role}], role 'coowner' | 'admin'.
+ * share = also give them edit access to the database spreadsheet (needed for "Execute as: User accessing").
+ */
+function saveMembers(members, share) {
+  if (!canEditSettings_()) return { ok: false, message: 'Only the owner or a co-owner can change who has access.' };
+  var owner = ownerEmail_(), list = [], bad = [], seen = {};
+  (members || []).forEach(function (m) {
+    var email = String(m && m.email || '').trim().toLowerCase(); if (!email) return;
+    var role = m.role === 'coowner' ? 'coowner' : 'admin';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { bad.push(email); return; }
+    if (email === owner || seen[email]) return;
+    seen[email] = true; list.push({ email: email, role: role });
   });
   if (bad.length) return { ok: false, message: 'Not a valid email: ' + bad.join(', ') };
-  var owner = ownerEmail_();
-  list = list.filter(function (x) { return x !== owner; });
+  var me = myEmail_();
+  if (me && me !== owner && !list.some(function (m) { return m.email === me && m.role === 'coowner'; }) &&
+      SETTINGS_EDITORS.map(function (x) { return String(x).toLowerCase(); }).indexOf(me) < 0)
+    return { ok: false, message: 'You cannot remove your own co-owner role. Ask the owner or another co-owner.' };
   return withLock_(function () {
     var props = PropertiesService.getScriptProperties();
-    var old = adminList_();
-    props.setProperty('ADMIN_EMAILS', list.join('\n'));
+    var old = adminList_(), now = list.map(function (m) { return m.email; });
+    props.setProperty('MEMBERS', JSON.stringify(list));
+    props.deleteProperty('ADMIN_EMAILS');
     var notes = [];
     var shared = (props.getProperty('ADMIN_SHARED') || '').split('\n').filter(String);
     if (share) {
-      list.forEach(function (x) {
+      now.forEach(function (x) {
         if (shared.indexOf(x) >= 0) return;
         try { ss_().addEditor(x); shared.push(x); } catch (e) { notes.push('Could not share the spreadsheet with ' + x + ': ' + e.message); }
       });
     }
-    // Remove spreadsheet access the app gave to admins who were removed from the list.
-    old.filter(function (x) { return list.indexOf(x) < 0 && shared.indexOf(x) >= 0; }).forEach(function (x) {
+    // Remove spreadsheet access the app gave to people who were removed from the list.
+    old.filter(function (x) { return now.indexOf(x) < 0 && shared.indexOf(x) >= 0; }).forEach(function (x) {
       try { ss_().removeEditor(x); } catch (e) { notes.push('Could not remove ' + x + ' from the spreadsheet: ' + e.message); }
       shared.splice(shared.indexOf(x), 1);
     });
     props.setProperty('ADMIN_SHARED', shared.join('\n'));
-    return { ok: true, message: (list.length ? 'Admins saved (' + list.length + ').' : 'Admin list cleared: anyone who can open the link can use the app.') +
-      (notes.length ? '\n' + notes.join('\n') : ''), data: getBootstrap() };
+    var nCo = list.filter(function (m) { return m.role === 'coowner'; }).length;
+    return { ok: true, message: (list.length ? 'Saved: ' + nCo + ' co-owner' + (nCo === 1 ? '' : 's') + ', ' + (list.length - nCo) + ' admin' + (list.length - nCo === 1 ? '' : 's') + '.'
+      : 'List cleared: anyone who can open the link can use the app.') + (notes.length ? '\n' + notes.join('\n') : ''), data: getBootstrap() };
   });
 }
 
@@ -313,7 +332,7 @@ function getBootstrap() {
   var admins = null;
   if (owner) {
     var shared = (PropertiesService.getScriptProperties().getProperty('ADMIN_SHARED') || '').split('\n').filter(String);
-    admins = { owner: ownerEmail_(), me: myEmail_(), list: adminList_(), shared: shared };
+    admins = { owner: ownerEmail_(), me: myEmail_(), members: members_(), shared: shared, myRole: myEmail_() === ownerEmail_() ? 'owner' : roleOf_(myEmail_()) };
   }
   return { settings: settings, headers: ENR_HEADERS, rows: rows, canEditSettings: owner, dues: readDues_(),
     sheetUrl: url, admins: admins, now: new Date().toISOString() };

@@ -64,7 +64,7 @@
       createMenu: function () { var o = { addItem: function () { return o; }, addSeparator: function () { return o; }, addToUi: function () { } }; return o; } }; } };
   root.LockService = { getScriptLock: function () { return { waitLock: function () { }, releaseLock: function () { } }; } };
   var props = {};
-  root.PropertiesService = { getScriptProperties: function () { return { getProperty: function (k) { return props[k]; }, setProperty: function (k, v) { props[k] = v; } }; } };
+  root.PropertiesService = { getScriptProperties: function () { return { getProperty: function (k) { return props[k]; }, setProperty: function (k, v) { props[k] = v; }, deleteProperty: function (k) { delete props[k]; } }; } };
   root.__activeEmail = 'owner@example.com';   // visitor
   root.__ownerEmail = 'owner@example.com';    // account that deployed the web app
   root.Session = { getActiveUser: function () { return { getEmail: function () { return root.__activeEmail; } }; },
