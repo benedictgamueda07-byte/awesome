@@ -44,8 +44,26 @@ The whole project is **two files**:
   **Lifetime** (every month since the first enrollment, with totals and averages).
 - **Settings** *(only you, the account that deployed the app, can see or change these)*: branch name
   (shown under the logo), admin
-  name, royalty and marketing rates, KPI targets, the price list, and **Upload data**. To let another account manage
+  name, royalty and marketing rates, KPI targets, the price list, **Admins** (emails), and **Upload data**. To let another account manage
   Settings, add its email to `SETTINGS_EDITORS` at the top of Code.gs.
+
+## Admins (Settings → Admins, only the owner sees it)
+- **Owner** = you (the account that ran *setup* / owns the database spreadsheet). Always has access.
+- **Admins** = the emails you list. They can use every page except Settings. Once at least one admin is listed,
+  **only you and the listed emails** can open the app; anyone else sees a "No access" screen. With an empty list,
+  anyone who can open the link can use it (the old behaviour).
+- The list is saved in the script's properties, not in the spreadsheet, and only the owner receives it.
+
+**Important: Google only tells the app who is visiting in some setups.**
+| Admins use… | Deploy the web app as | Tick "Share the database spreadsheet"? |
+|---|---|---|
+| Accounts in **your Google Workspace** (e.g. `@upkidz.ph`) | Execute as **Me**, access **Anyone within your domain** | No |
+| **Personal Gmail** accounts | Execute as **User accessing the web app**, access **Anyone with a Google account** | **Yes**: the app then runs as each admin, so they need edit access to the spreadsheet |
+
+With personal Gmail and "Execute as: Me", Google hides the visitor's email, so the app can't match it to the
+list and admins would be locked out. In the Gmail setup, admins can also open the spreadsheet itself, so keep
+the script **standalone** (created at script.google.com, not from Extensions → Apps Script in the sheet), so
+that sheet editors can't see or change the code. Removing an admin also removes the spreadsheet access the app gave.
 
 ## Setup (about 10 minutes)
 1. Create a new **Google Sheet** (e.g. "UpKidz Enrollment – Malasiqui").
@@ -114,7 +132,7 @@ Same rules as the Excel system:
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:
-- `node tests/test-code.js` runs 38 checks: enrollment, re-enrollment, duplicates, validation, drops, price
-  kept on edit, cancel, owner-only settings / dues / upload, and import de-duplication.
+- `node tests/test-code.js` runs 50 checks: enrollment, re-enrollment, duplicates, validation, drops, price
+  kept on edit, cancel, owner-only settings / dues / upload / admins, and import de-duplication.
 - `node tests/build-preview.js sample <path-to-chart.umd.js>` builds `preview.html`, a fully working copy of
   the web app (with fictional sample data) that you can open in a browser.

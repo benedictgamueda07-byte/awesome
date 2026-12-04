@@ -62,7 +62,7 @@ var SETTINGS_EDITORS = [];
 // WEB APP
 // =============================================================================
 function doGet() {
-  ensureSetup_();
+  try { ensureSetup_(); } catch (e) { /* getBootstrap shows the message on the page */ }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('UpKidz Enrollment System')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -102,7 +102,11 @@ function ss_() {
   }
   var id = props.getProperty('SPREADSHEET_ID');
   if (id) {
-    try { return (ss_cache_ = SpreadsheetApp.openById(id)); } catch (e) { /* deleted or no access - make a new one */ }
+    // Never replace the database just because this account cannot open it (e.g. an admin it isn't shared with).
+    try { return (ss_cache_ = SpreadsheetApp.openById(id)); } catch (e) {
+      throw new Error('This account cannot open the UpKidz database spreadsheet. Ask the owner to add you in Settings → Admins ' +
+        'with "Share the database spreadsheet" ticked. (Owner: if the spreadsheet was deleted, remove SPREADSHEET_ID in Project Settings → Script properties.)');
+    }
   }
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -126,6 +130,8 @@ function showDatabaseUrl() {
 
 function setup() {
   ensureSetup_();
+  // Remember the owner (the account running setup from the editor).
+  try { var me = Session.getEffectiveUser().getEmail(); if (me) PropertiesService.getScriptProperties().setProperty('OWNER_EMAIL', me.toLowerCase()); } catch (e) { }
   var url = ss_().getUrl();
   Logger.log('UpKidz sheets are ready in: ' + url);
   try { SpreadsheetApp.getUi().alert('UpKidz sheets are ready.\n\nNext: Deploy > New deployment > Web app.'); } catch (e) { }
@@ -214,19 +220,89 @@ function readEnrollments_() {
   return sh.getRange(2, 1, n, ENR_HEADERS.length).getValues().filter(function (r) { return String(r[0]).trim() !== ''; });
 }
 
-/** True when the visitor is the account that deployed the web app (or listed in SETTINGS_EDITORS). */
+// =============================================================================
+// ACCESS: owner + admins
+// =============================================================================
+function myEmail_() { try { return String(Session.getActiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) { return ''; } }
+
+/**
+ * The owner: saved by setup(), else the owner of the database spreadsheet, else the account the
+ * web app runs as. (Works with "Execute as: Me" and with "Execute as: User accessing the web app".)
+ */
+function ownerEmail_() {
+  var p = PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL');
+  if (p) return String(p).toLowerCase();
+  try { var o = ss_().getOwner(); if (o && o.getEmail()) return String(o.getEmail()).toLowerCase(); } catch (e) { }
+  try { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { return ''; }
+}
+
+/** Admin emails, managed by the owner in Settings. Kept in Script Properties, not in the sheet. */
+function adminList_() {
+  var raw = PropertiesService.getScriptProperties().getProperty('ADMIN_EMAILS') || '';
+  return raw.split(/[\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(String);
+}
+
+/** True when the visitor is the owner (or listed in SETTINGS_EDITORS). */
 function canEditSettings_() {
-  var me = '', owner = '';
-  try { me = String(Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) { }
-  try { owner = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) { }
+  var me = myEmail_();
   if (!me) return false;
+  var owner = ownerEmail_();
   if (owner && me === owner) return true;
   return SETTINGS_EDITORS.map(function (x) { return String(x).toLowerCase(); }).indexOf(me) >= 0;
 }
 
+/** Owner and listed admins may use the app. With no admins listed, anyone who can open the link may. */
+function canUseApp_() {
+  if (canEditSettings_()) return true;
+  var list = adminList_();
+  if (!list.length) return true;
+  var me = myEmail_();
+  return !!me && list.indexOf(me) >= 0;
+}
+function deniedMessage_() {
+  var me = myEmail_();
+  return me ? 'The account ' + me + ' is not an admin of this UpKidz app. Ask the owner to add your email in Settings → Admins.'
+    : 'Google did not tell the app which account you are using, so it cannot check the admin list. Make sure you are signed in to Google, and ask the owner to check how the app is deployed (see the README: Admins).';
+}
+
+/** Owner only: saves the admin list. share = also give them edit access to the database spreadsheet. */
+function saveAdmins(emails, share) {
+  if (!canEditSettings_()) return { ok: false, message: 'Only the owner can change the admins.' };
+  var list = [], bad = [];
+  String(emails || '').split(/[\s,;]+/).forEach(function (x) {
+    x = x.trim().toLowerCase(); if (!x) return;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)) bad.push(x); else if (list.indexOf(x) < 0) list.push(x);
+  });
+  if (bad.length) return { ok: false, message: 'Not a valid email: ' + bad.join(', ') };
+  var owner = ownerEmail_();
+  list = list.filter(function (x) { return x !== owner; });
+  return withLock_(function () {
+    var props = PropertiesService.getScriptProperties();
+    var old = adminList_();
+    props.setProperty('ADMIN_EMAILS', list.join('\n'));
+    var notes = [];
+    var shared = (props.getProperty('ADMIN_SHARED') || '').split('\n').filter(String);
+    if (share) {
+      list.forEach(function (x) {
+        if (shared.indexOf(x) >= 0) return;
+        try { ss_().addEditor(x); shared.push(x); } catch (e) { notes.push('Could not share the spreadsheet with ' + x + ': ' + e.message); }
+      });
+    }
+    // Remove spreadsheet access the app gave to admins who were removed from the list.
+    old.filter(function (x) { return list.indexOf(x) < 0 && shared.indexOf(x) >= 0; }).forEach(function (x) {
+      try { ss_().removeEditor(x); } catch (e) { notes.push('Could not remove ' + x + ' from the spreadsheet: ' + e.message); }
+      shared.splice(shared.indexOf(x), 1);
+    });
+    props.setProperty('ADMIN_SHARED', shared.join('\n'));
+    return { ok: true, message: (list.length ? 'Admins saved (' + list.length + ').' : 'Admin list cleared: anyone who can open the link can use the app.') +
+      (notes.length ? '\n' + notes.join('\n') : ''), data: getBootstrap() };
+  });
+}
+
 /** Everything the page needs, in one call (dates as ISO strings). */
 function getBootstrap() {
-  ensureSetup_();
+  try { ensureSetup_(); } catch (e) { return { denied: true, message: e.message, email: myEmail_() }; }
+  if (!canUseApp_()) return { denied: true, message: deniedMessage_(), email: myEmail_() };
   var settings = readSettings_();
   var rows = readEnrollments_().map(function (r) {
     return r.map(function (v) { return (v instanceof Date) ? v.toISOString() : v; });
@@ -234,8 +310,13 @@ function getBootstrap() {
   var owner = canEditSettings_();
   var url = '';
   if (owner) { try { url = ss_().getUrl(); } catch (e) { } }
+  var admins = null;
+  if (owner) {
+    var shared = (PropertiesService.getScriptProperties().getProperty('ADMIN_SHARED') || '').split('\n').filter(String);
+    admins = { owner: ownerEmail_(), me: myEmail_(), list: adminList_(), shared: shared };
+  }
   return { settings: settings, headers: ENR_HEADERS, rows: rows, canEditSettings: owner, dues: readDues_(),
-    sheetUrl: url, now: new Date().toISOString() };
+    sheetUrl: url, admins: admins, now: new Date().toISOString() };
 }
 
 // =============================================================================
@@ -246,6 +327,7 @@ function getBootstrap() {
  * Returns {ok, message, data} or {needsConfirm, message} or {ok:false, message}.
  */
 function submitEnrollment(f, force) {
+  if (!canUseApp_()) return { ok: false, message: deniedMessage_() };
   return withLock_(function () {
     var v = validate_(f, null);
     if (v.error) return { ok: false, message: v.error };
@@ -273,6 +355,7 @@ function submitEnrollment(f, force) {
  * f = {program, name, package, startMonth, startYear, discount, status, lastMonth, lastYear}
  */
 function updateEnrollment(id, f, force) {
+  if (!canUseApp_()) return { ok: false, message: deniedMessage_() };
   return withLock_(function () {
     var sh = ss_().getSheetByName(SH_ENR);
     var rows = readEnrollments_();
@@ -305,6 +388,7 @@ function updateEnrollment(id, f, force) {
 }
 
 function cancelEnrollment(id) {
+  if (!canUseApp_()) return { ok: false, message: deniedMessage_() };
   return withLock_(function () {
     var sh = ss_().getSheetByName(SH_ENR);
     var rows = readEnrollments_();

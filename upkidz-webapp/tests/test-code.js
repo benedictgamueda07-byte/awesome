@@ -88,5 +88,27 @@ r = run(`importUpload({table:[], updateCatalog:true, programs:[['Toddler PlayTra
 ok(r.ok && /2 programs, 2 packages/.test(r.message), 'upload replaces programs + price list', r.message);
 r = run(`importUpload({table:[], updateCatalog:true, programs:[['X','Nowhere','']], packages:[['X','1 Month',1,100]]})`);
 ok(!r.ok, 'bad section rejected', r.message);
+// admins: owner manages the list; only owner + admins can use the app once a list exists
+run("__activeEmail = 'staff@example.com'");
+r = run(`saveAdmins('x@example.com')`); ok(!r.ok && /owner/.test(r.message), 'staff cannot change admins');
+ok(run('getBootstrap()').admins === null, 'staff does not receive the admin list');
+run("__activeEmail = 'owner@example.com'");
+r = run(`saveAdmins('not-an-email')`); ok(!r.ok && /valid/.test(r.message), 'invalid admin email rejected');
+r = run(`saveAdmins('Staff@Example.com, helper@example.com owner@example.com', true)`);
+ok(r.ok && JSON.stringify(r.data.admins.list) === '["staff@example.com","helper@example.com"]', 'owner saves admins (lowercased, owner left out)', JSON.stringify(r.data && r.data.admins));
+ok(JSON.stringify(run('__editors')) === '["staff@example.com","helper@example.com"]', 'spreadsheet shared with admins');
+run("__activeEmail = 'staff@example.com'");
+ok(!run('getBootstrap()').denied, 'listed admin can use the app');
+run("__activeEmail = 'stranger@example.com'");
+const dn = run('getBootstrap()'); ok(dn.denied && /not an admin/.test(dn.message) && !dn.rows, 'unlisted account denied, no data', dn.message);
+r = run(`submitEnrollment({program:'Toddler PlayTrack', name:'Sneaky One', package:'3 Months', startMonth:'March', startYear:2026})`);
+ok(!r.ok && /not an admin/.test(r.message), 'unlisted account cannot add students');
+run("__activeEmail = ''"); ok(run('getBootstrap()').denied, 'unknown account denied when a list exists');
+run("__activeEmail = 'owner@example.com'");
+r = run(`saveAdmins('helper@example.com', true)`);
+ok(r.ok && JSON.stringify(run('__editors')) === '["helper@example.com"]', 'removed admin loses spreadsheet access');
+r = run(`saveAdmins('')`); ok(r.ok && r.data.admins.list.length === 0, 'admin list cleared');
+run("__activeEmail = 'stranger@example.com'"); ok(!run('getBootstrap()').denied, 'no list: anyone with the link');
+run("__activeEmail = 'owner@example.com'");
 r = run('loadSampleData()'); ok(!r.ok, 'sample data refuses non-empty sheet');
 console.log(`passed ${pass}, failed ${fail}`);
