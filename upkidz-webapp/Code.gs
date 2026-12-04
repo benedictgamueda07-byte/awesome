@@ -537,9 +537,12 @@ function setDuesStatus(year, month, paid, amount, paidDate, note) {
     var who = '';
     try { who = Session.getActiveUser().getEmail(); } catch (e) { }
     var row = [y, MONTHS[m - 1], paid ? Math.round(amt * 100) / 100 : '', paid ? 'Paid' : '', pd,
-      clean_(note).slice(0, 300), who, new Date()];
+      clean_(note).slice(0, 1500), who, new Date()];
     var at = -1;
     for (var i = 0; i < vals.length; i++) if (Number(vals[i][0]) === y && monthIndex_(vals[i][1]) === m) at = i;
+    // Editing a month that is already paid: the amount stays frozen and the time it was verified is kept, so late
+    // joiners added after the first verification still go to the next month. (Remove "Paid" first to re-freeze.)
+    if (paid && at >= 0 && String(vals[at][3]) === 'Paid') { row[2] = vals[at][2]; row[6] = vals[at][6]; row[7] = vals[at][7]; }
     if (at >= 0) sh.getRange(at + 2, 1, 1, row.length).setValues([row]);
     else sh.appendRow(row);
     return { ok: true, message: MONTHS[m - 1] + ' ' + y + (paid ? ' dues marked PAID.' : ': paid status removed.'), data: REFRESH_ };
@@ -554,7 +557,7 @@ function markDuesPaid(year, items, paidDate, note) {
   if (!canEditSettings_()) return { ok: false, message: 'Only the owner can verify dues payments.' };
   var y = Number(year);
   if (!y) return { ok: false, message: 'Choose a valid year.' };
-  var list = (items || []).map(function (it) { return { m: monthIndex_(it && it.month), amt: Number(it && it.amount) }; })
+  var list = (items || []).map(function (it) { return { m: monthIndex_(it && it.month), amt: Number(it && it.amount), note: clean_(it && it.note) }; })
     .filter(function (it) { return it.m && !isNaN(it.amt) && it.amt >= 0; });
   if (!list.length) return { ok: false, message: 'There are no unpaid months to mark.' };
   var pd = paidDate ? new Date(String(paidDate) + 'T00:00:00') : new Date();
@@ -565,7 +568,7 @@ function markDuesPaid(year, items, paidDate, note) {
     var vals = n > 0 ? sh.getRange(2, 1, n, DUES_HEADERS.length).getValues() : [];
     var who = myEmail_(), now = new Date();
     list.forEach(function (it) {
-      var row = [y, MONTHS[it.m - 1], Math.round(it.amt * 100) / 100, 'Paid', pd, clean_(note).slice(0, 300), who, now];
+      var row = [y, MONTHS[it.m - 1], Math.round(it.amt * 100) / 100, 'Paid', pd, [it.note, clean_(note)].filter(String).join(' • ').slice(0, 1500), who, now];
       var at = -1;
       for (var i = 0; i < vals.length; i++) if (Number(vals[i][0]) === y && monthIndex_(vals[i][1]) === it.m) at = i;
       if (at >= 0) vals[at] = row; else vals.push(row);

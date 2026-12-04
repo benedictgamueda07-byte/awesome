@@ -207,4 +207,15 @@ run("__activeEmail = 'owner@example.com'");
   ok(r.ok && r.data.rows.length === 2 && r.data.rows.every(x => /^Fresh/.test(x[6])) && binAfter - Math.max(binBefore, 1) === before,
      'replace all: only the file rows remain, old ones backed up', r.message);
 }
+// dues freeze: editing a paid month keeps the verified amount and time; mark-all saves a per-month note
+run("__activeEmail = 'owner@example.com'");
+{
+  run(`setDuesStatus(2027, 3, true, 500, '2027-04-05', 'OR #1')`);
+  const first = run('getBootstrap()').dues['2027-3'];
+  r = run(`setDuesStatus(2027, 3, true, 999, '2027-04-06', 'OR #1 corrected')`);
+  const again = r.data.dues['2027-3'];
+  ok(again.amount === 500 && again.verifiedAt === first.verifiedAt && again.note === 'OR #1 corrected', 'editing a paid month keeps the frozen amount and verification time', JSON.stringify(again));
+  r = run(`markDuesPaid(2027, [{month:4, amount:300, note:'RF & MC for late joiner: A B ₱280.00 (Mar 2027)'}], '2027-05-05', 'BDO')`);
+  ok(r.ok && r.data.dues['2027-4'].note === 'RF & MC for late joiner: A B ₱280.00 (Mar 2027) • BDO', 'mark all: late-joiner note saved with the reference', r.data && JSON.stringify(r.data.dues['2027-4']));
+}
 console.log(`passed ${pass}, failed ${fail}`);

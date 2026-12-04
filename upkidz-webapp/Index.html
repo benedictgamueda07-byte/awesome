@@ -413,7 +413,7 @@ function call(fn) {
 
 /* ---------------- data model ---------------- */
 function loadData(d) {
-  S.data = d;
+  S.data = d; S.lateCache = null;
   var H = d.headers, ix = {}; H.forEach(function (h, i) { ix[h] = i; });
   S.enr = d.rows.map(function (r) {
     var e = { eid: r[ix['Enrollment ID']], sid: r[ix['Student ID']], date: r[ix['Date Submitted']], type: r[ix['Type']],
@@ -461,7 +461,8 @@ function monthKpi(a) {
   var rows = active(a), prev = active(a - 1);
   var k = { a: a, rows: rows, students: rows.length };
   k.equiv = rows.reduce(function (s, e) { return s + e.pm; }, 0);
-  k.royalty = k.equiv * (cfgNum('royalty') || 0); k.marketing = k.equiv * (cfgNum('marketing') || 0); k.dues = k.royalty + k.marketing;
+  k.di = duesInfo(a); k.dues = k.di.total; var rr = duesRate();
+  k.royalty = rr ? k.dues * (cfgNum('royalty') || 0) / rr : 0; k.marketing = rr ? k.dues * (cfgNum('marketing') || 0) / rr : 0;
   var prevNames = {}; prev.forEach(function (e) { prevNames[e.key] = true; });
   var curNames = {}; rows.forEach(function (e) { curNames[e.key] = true; });
   var pn = Object.keys(prevNames); k.prevStudents = pn.length;
@@ -526,6 +527,45 @@ function curAbs() { return abs(S.year, S.month); }
 function duesRec(a) { return (S.data.dues || {})[Math.floor(a / 12) + '-' + (a % 12 + 1)] || null; }
 function duesPaid(a) { var d = duesRec(a); return !!(d && d.status === 'Paid'); }
 function duesBadge(a) { return duesPaid(a) ? '<span class="badge good">✓ Paid</span>' : ''; }
+/* Dues freeze + late joiners
+   - A paid month's total dues stay at the amount verified (frozen).
+   - A late joiner = an enrollment added AFTER that month was verified that still attends the month (e.g. the term starts
+     in November, November is paid on Dec 5, the student is added on Dec 10). Their RF & MC for that month moves to the next
+     month that was not yet verified when they were added, and that month shows a note. */
+function duesRate() { return (cfgNum('royalty') || 0) + (cfgNum('marketing') || 0); }
+function tms(iso) { var t = Date.parse(iso); return isNaN(t) ? 0 : t; }
+function verifiedTime(a) { var d = duesRec(a); return d && d.status === 'Paid' && tms(d.verifiedAt) ? tms(d.verifiedAt) : null; }
+function lateJoiners(a) {
+  var vt = verifiedTime(a); if (vt === null) return [];
+  return active(a).filter(function (e) { return tms(e.date) > vt; }).map(function (e) {
+    var b = a + 1;
+    while (verifiedTime(b) !== null && verifiedTime(b) < tms(e.date)) b++;   // that month was already paid too: the next one
+    return { e: e, a: a, to: b, amt: Math.round(e.pm * duesRate() * 100) / 100 };
+  });
+}
+function allLate() {
+  if (S.lateCache) return S.lateCache;
+  var out = [];
+  Object.keys(S.data.dues || {}).forEach(function (key) {
+    var p = key.split('-'), a = abs(Number(p[0]), Number(p[1]));
+    if (duesPaid(a)) out = out.concat(lateJoiners(a));
+  });
+  return (S.lateCache = out);
+}
+function lateNote(list) {
+  if (!list.length) return '';
+  return 'RF & MC for late joiner' + (list.length > 1 ? 's' : '') + ': ' + list.map(function (x) {
+    return x.e.name + ' ' + peso(x.amt, 2) + ' (' + absLabel(x.a, true) + ')'; }).join(', ');
+}
+function duesInfo(a) {
+  var own = Math.round(active(a).reduce(function (s, e) { return s + e.pm; }, 0) * duesRate() * 100) / 100;
+  var all = allLate();
+  var cin = all.filter(function (x) { return x.to === a; }), out = all.filter(function (x) { return x.a === a; });
+  var cinSum = cin.reduce(function (s, x) { return s + x.amt; }, 0), outSum = out.reduce(function (s, x) { return s + x.amt; }, 0);
+  var d = duesRec(a), paid = duesPaid(a), expected = own - outSum + cinSum;
+  return { own: own, carryIn: cin, carrySum: cinSum, lateOut: out, outSum: outSum, note: lateNote(cin), paid: paid,
+    total: paid ? (d.amount || 0) : expected, changed: paid && Math.abs((d.amount || 0) - expected) > 0.5 };
+}
 function fmtDate(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); }
 
 /* ---------------- chrome ---------------- */
@@ -586,7 +626,7 @@ function renderDashboard(el) {
       statCard(k.students, 'Active Students', mname + ' ' + S.year, 'monthly') +
       statCard(k.newCount + k.reCount, 'New Enrollments', k.newCount + ' new • ' + k.reCount + ' re-enrolled', 'students') +
       statCard(peso(k.equiv), 'Equivalent Sales', 'Σ price ÷ package months', 'performance') +
-      statCard(peso(k.dues), 'Total Dues', 'Royalty + Marketing' + (duesPaid(a) ? ' • ✓ Paid' : ''), 'monthly', true) +
+      statCard(peso(k.dues), 'Total Dues', 'Royalty + Marketing' + (duesPaid(a) ? ' • ✓ Paid' : '') + (k.di.carrySum ? ' • incl. late joiner' : ''), 'monthly', true) +
     '</div>' +
     '<div class="row-2">' +
       '<div class="card"><div class="card-h"><h3>Students</h3><span class="pill">' + mname + '</span></div>' +
@@ -863,7 +903,7 @@ function renderMonthly(el) {
   var a = curAbs(), k = monthKpi(a);
   var kp = [['Total students', num(k.students), 'all programs'], ['Equivalent sales', peso(k.equiv, 2), 'Σ price ÷ months'],
     ['Royalty', peso(k.royalty, 2), pct(cfgNum('royalty')) + ' of sales'], ['Marketing', peso(k.marketing, 2), pct(cfgNum('marketing')) + ' of sales'],
-    ['Total dues', peso(k.dues, 2), duesBadge(a, k.dues), true], ['Retention', pct(k.retention), k.prevStudents ? k.retained + ' of ' + k.prevStudents + ' stayed' : 'no students last month'], ['Dropped', num(k.dropped), 'last month = this month']];
+    ['Total dues', peso(k.dues, 2), duesBadge(a) + (k.di.carrySum ? ' <span class="badge teal" title="' + esc(k.di.note) + '">incl. late joiner ' + peso(k.di.carrySum, 2) + '</span>' : ''), true], ['Retention', pct(k.retention), k.prevStudents ? k.retained + ' of ' + k.prevStudents + ' stayed' : 'no students last month'], ['Dropped', num(k.dropped), 'last month = this month']];
   el.innerHTML = '<div class="toolbar">' + monthPicker() +
     '<button class="btn sm ghost" id="printBtn" style="margin-left:auto">' + icon('print') + 'Print</button></div>' +
     '<div class="kpi-band">' + kp.map(function (x) { return '<div class="kpi"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + (x[3] ? x[2] : esc(x[2])) + '</span></div>'; }).join('') + '</div>' +
@@ -884,10 +924,14 @@ function duesTableHtml() {
   var owner = S.data.canEditSettings;
   var rows = MONTHS.map(function (mn, i) {
     var a = abs(S.year, i + 1), k = monthKpi(a), d = duesRec(a), paid = duesPaid(a);
-    var changed = paid && Math.abs((d.amount || 0) - Math.round(k.dues * 100) / 100) > 0.5;
-    return '<tr' + (i + 1 === S.month ? ' class="sel"' : '') + '><td><b>' + mn.slice(0, 3) + '</b></td><td class="num">' + peso(k.dues, 2) + '</td><td>' + duesBadge(a, k.dues) +
-      (changed ? ' <span class="badge warn" title="Verified amount ' + peso(d.amount, 2) + '">⚠ changed since verified (' + peso(d.amount, 2) + ')</span>' : '') + '</td>' +
-      '<td>' + (paid ? fmtDate(d.paidDate) : '') + '</td><td style="white-space:normal;max-width:240px">' + (paid ? esc(d.note) : '') + '</td>' +
+    var di = k.di;
+    var moved = di.lateOut.length ? ' <span class="badge teal" title="' + esc(lateNote(di.lateOut)) + '">' + di.lateOut.length + ' late joiner' + (di.lateOut.length > 1 ? 's' : '') + ' → ' +
+      Array.from(new Set(di.lateOut.map(function (x) { return absLabel(x.to, true); }))).join(', ') + '</span>' : '';
+    var note = paid ? esc(d.note) : (di.note ? '<span class="muted">' + esc(di.note) + '</span>' : '');
+    return '<tr' + (i + 1 === S.month ? ' class="sel"' : '') + '><td><b>' + mn.slice(0, 3) + '</b></td><td class="num">' + peso(k.dues, 2) +
+      (!paid && di.carrySum ? '<div class="muted" style="font-size:11px">incl. ' + peso(di.carrySum, 2) + ' late joiner</div>' : '') + '</td><td>' + duesBadge(a) + moved +
+      (di.changed ? ' <span class="badge warn" title="Records for this month changed after it was verified (other than late joiners). The verified amount is kept.">⚠ changed since verified</span>' : '') + '</td>' +
+      '<td>' + (paid ? fmtDate(d.paidDate) : '') + '</td><td style="white-space:normal;max-width:300px">' + note + '</td>' +
       '<td class="muted" style="font-size:12px">' + (paid ? esc(d.verifiedBy) + '<br>' + fmtDate(d.verifiedAt) : '') + '</td>' +
       (owner ? '<td>' + (k.dues > 0 || paid ? '<button class="btn sm ' + (paid ? 'ghost' : 'teal') + '" data-dues="' + (i + 1) + '">' + (paid ? 'Edit' : 'Mark as paid') + '</button>' : '') + '</td>' : '') + '</tr>';
   }).join('');
@@ -904,7 +948,7 @@ function unpaidDues() {
   for (var m = 1; m <= 12; m++) {
     var a = abs(S.year, m); if (a > nowAbs) break;
     var k = monthKpi(a);
-    if (k.dues > 0 && !duesPaid(a)) out.push({ month: m, amount: Math.round(k.dues * 100) / 100 });
+    if (k.dues > 0 && !duesPaid(a)) out.push({ month: m, amount: Math.round(k.dues * 100) / 100, note: k.di.note });
   }
   return out;
 }
@@ -916,7 +960,7 @@ function openDuesAllModal() {
   var box = document.getElementById('modalBox'); box.className = 'modal-box sm';
   box.innerHTML = '<div class="modal-h"><h2>Mark all as paid — ' + S.year + '</h2><button class="icon-btn x" data-close aria-label="Close">' + icon('x') + '</button></div>' +
     '<p class="muted" style="margin:0 0 10px;font-size:13px">These unpaid months (up to this month) will be marked <b>Paid</b> with the same date and reference. Future months are not included.</p>' +
-    '<div class="summary dues-list" style="margin-bottom:14px;max-height:260px;overflow:auto">' + list.map(function (x) { return '<div class="sum-row"><span>' + MONTHS[x.month - 1] + '</span><b>' + peso(x.amount, 2) + '</b></div>'; }).join('') +
+    '<div class="summary dues-list" style="margin-bottom:14px;max-height:260px;overflow:auto">' + list.map(function (x) { return '<div class="sum-row"><span>' + MONTHS[x.month - 1] + (x.note ? '<div class="muted" style="font-size:11px;white-space:normal">' + esc(x.note) + '</div>' : '') + '</span><b>' + peso(x.amount, 2) + '</b></div>'; }).join('') +
       '<div class="sum-row"><span><b>Total</b></span><b style="color:var(--orange-600);font-size:18px">' + peso(total, 2) + '</b></div></div>' +
     '<div class="fields" style="grid-template-columns:1fr"><div class="field"><label for="daDate">Date paid</label><input id="daDate" type="date" value="' + iso + '"></div>' +
     '<div class="field"><label for="daNote">Reference / note (optional)</label><input id="daNote" maxlength="300" placeholder="e.g. OR #1234, BDO transfer"></div></div>' +
@@ -935,13 +979,17 @@ function openDuesModal(m) {
   var box = document.getElementById('modalBox'); box.className = 'modal-box sm';
   box.innerHTML = '<div class="modal-h"><h2>' + MONTHS[m - 1] + ' ' + S.year + ' dues</h2><button class="icon-btn x" data-close aria-label="Close">' + icon('x') + '</button></div>' +
     '<div class="summary" style="margin-bottom:14px"><div class="sum-row"><span>Royalty</span><b>' + peso(k.royalty, 2) + '</b></div><div class="sum-row"><span>Marketing contribution</span><b>' + peso(k.marketing, 2) + '</b></div>' +
-    '<div class="sum-row"><span>Total dues</span><b style="color:var(--orange-600);font-size:18px">' + peso(k.dues, 2) + '</b></div></div>' +
+    (!paid && k.di.carrySum ? '<div class="sum-row"><span style="font-size:12px">of which ' + esc(k.di.note) + '</span><b>' + peso(k.di.carrySum, 2) + '</b></div>' : '') +
+    '<div class="sum-row"><span>Total dues' + (paid ? ' <span class="muted" style="font-size:11px">(frozen when verified)</span>' : '') + '</span><b style="color:var(--orange-600);font-size:18px">' + peso(k.dues, 2) + '</b></div></div>' +
+    (paid && k.di.lateOut.length ? '<p class="muted" style="font-size:12px;margin:-6px 0 12px">Added after this month was paid, so moved to a later month: ' + esc(lateNote(k.di.lateOut)) + '</p>' : '') +
     '<div class="fields" style="grid-template-columns:1fr"><div class="field"><label for="dDate">Date paid</label><input id="dDate" type="date" value="' + (paid && d.paidDate ? String(d.paidDate).slice(0, 10) : iso) + '"></div>' +
-    '<div class="field"><label for="dNote">Reference / note (optional)</label><input id="dNote" maxlength="300" placeholder="e.g. OR #1234, BDO transfer" value="' + esc(paid ? d.note : '') + '"></div></div>' +
+    '<div class="field"><label for="dNote">Reference / note (optional)</label><input id="dNote" maxlength="1000" placeholder="e.g. OR #1234, BDO transfer" value="' + esc(paid ? d.note : '') + '"></div></div>' +
     '<div class="btns"><button class="btn primary" id="dPaid">✓ Verify as paid</button>' + (paid ? '<button class="btn danger" id="dUnpaid">Remove “Paid”</button>' : '') + '<button class="btn ghost" data-close>Cancel</button></div>';
   showModal();
   var send = function (isPaid) {
-    call('setDuesStatus', S.year, m, isPaid, Math.round(k.dues * 100) / 100, document.getElementById('dDate').value, document.getElementById('dNote').value)
+    var nt = document.getElementById('dNote').value.trim();
+    if (isPaid && !paid && k.di.note) nt = k.di.note + (nt ? ' • ' + nt : '');   // the late-joiner note is saved with the payment
+    call('setDuesStatus', S.year, m, isPaid, Math.round(k.dues * 100) / 100, document.getElementById('dDate').value, nt)
       .then(function (r) { if (!r.ok) { toast(r.message, true); return; } hideModal(); loadData(r.data); toast(r.message); render(); })
       .catch(function (e) { toast(String(e), true); });
   };

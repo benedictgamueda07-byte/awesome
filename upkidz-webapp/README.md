@@ -35,7 +35,14 @@ The whole project is **two files**:
   - The branch admin sees the status (also on the Dashboard Total Dues card) but cannot change it.
   - **Mark all as paid** (owner): marks every unpaid month of the year up to this month in one step, with one date and
     reference. Future months are not included.
-  - If the dues change after verification, the table flags "changed since verified".
+  - **A paid month is frozen** at the amount verified. Editing its date or reference keeps that amount; remove "Paid" first
+    to verify it again with a new amount.
+  - **Late joiners:** a student added *after* a month was paid who still attends that month (e.g. the term starts in
+    November, November is paid on Dec 5, the student is added on Dec 10 with a November start) does not change the paid
+    month. Their RF & MC for that month is added to the next unpaid month (December), which shows the note
+    "RF & MC for late joiner: Name ₱amount (Nov 2026)". The note is saved with that month's payment.
+  - If other records change after verification (edits, drops), the table flags "changed since verified"; the verified
+    amount is kept.
   - Payments are stored in the **Dues** sheet.
 - **Performance:** **HEALTHY / NEEDS ATTENTION** for the month, and KPIs grouped by category:
   - **Students:** active students, new students, drop rate.
