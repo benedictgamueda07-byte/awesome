@@ -180,10 +180,6 @@ function ensureSetup_() {
     set.getRange(3, 8, 1, 4).setValues([['Program', 'Package', 'Months', 'Program Fee']]).setFontWeight('bold');
     set.getRange(4, 8, DEFAULT_PACKAGES.length, 4).setValues(DEFAULT_PACKAGES);
   }
-  if (!String(set.getRange(3, 12).getValue()).trim()) {
-    set.getRange(3, 12).setValue('Effective From').setFontWeight('bold');
-    set.getRange(4, 12, Math.max(set.getLastRow(), 200), 1).setNumberFormat('@');
-  }
   var dues = s.getSheetByName(SH_DUES);
   if (!dues) {
     dues = s.insertSheet(SH_DUES);
@@ -205,49 +201,21 @@ function ensureSetup_() {
 function readSettings_() {
   var set = ss_().getSheetByName(SH_SET);
   var last = Math.max(set.getLastRow(), 4);
-  var vals = set.getRange(1, 1, last, 12).getValues();
+  var vals = set.getRange(1, 1, last, 11).getValues();
   var config = {};
   CONFIG_KEYS.forEach(function (k) { config[k[1]] = k[2]; });
   var byLabel = {};
   CONFIG_KEYS.forEach(function (k) { byLabel[k[0].toLowerCase()] = k[1]; });
-  var programs = [], prices = [];
+  var programs = [], packages = [];
   for (var r = 3; r < vals.length; r++) {
     var row = vals[r];
     var key = byLabel[String(row[0]).trim().toLowerCase()];
     if (key) config[key] = row[1];
     if (String(row[3]).trim()) programs.push({ program: clean_(row[3]), section: clean_(row[4]), short: clean_(row[5]) });
-    if (String(row[7]).trim()) prices.push({ program: clean_(row[7]), package: clean_(row[8]),
-      months: Number(row[9]) || 0, fee: Number(row[10]) || 0, eff: effText_(row[11]) });
+    if (String(row[7]).trim()) packages.push({ program: clean_(row[7]), package: clean_(row[8]),
+      months: Number(row[9]) || 0, fee: Number(row[10]) || 0 });
   }
-  // packages = one row per program + package, at the price in effect this month
-  var now = new Date(), nowAbs = now.getFullYear() * 12 + now.getMonth(), seen = {}, packages = [];
-  prices.forEach(function (p) {
-    var k = (p.program + '|' + p.package).toLowerCase();
-    if (seen[k]) return; seen[k] = true;
-    var cur = priceAt_(prices, p.program, p.package, nowAbs);
-    packages.push({ program: p.program, package: p.package, months: cur.months, fee: cur.fee });
-  });
-  return { config: config, programs: programs, packages: packages, prices: prices };
-}
-
-/** "Effective From" cell -> "YYYY-MM" ('' = no date, i.e. the original price). */
-function effText_(v) {
-  if (v instanceof Date) return v.getFullYear() + '-' + ('0' + (v.getMonth() + 1)).slice(-2);
-  var m = /^(\d{4})-(\d{1,2})/.exec(String(v || '').trim());
-  return m ? m[1] + '-' + ('0' + m[2]).slice(-2) : '';
-}
-function effAbs_(eff) { return eff ? Number(eff.slice(0, 4)) * 12 + Number(eff.slice(5, 7)) - 1 : -Infinity; }
-
-/** The price row in effect for a package starting in month a (year*12 + month-1). */
-function priceAt_(prices, program, pkg, a) {
-  var rows = prices.filter(function (x) {
-    return x.program.toLowerCase() === String(program).toLowerCase() && x.package.toLowerCase() === String(pkg).toLowerCase();
-  });
-  if (!rows.length) return null;
-  var best = null;
-  rows.forEach(function (x) { var e = effAbs_(x.eff); if (e <= a && (!best || e >= effAbs_(best.eff))) best = x; });
-  if (!best) rows.forEach(function (x) { if (!best || effAbs_(x.eff) < effAbs_(best.eff)) best = x; });
-  return best;
+  return { config: config, programs: programs, packages: packages };
 }
 
 /** {"2026-3": {status, amount, paidDate, note, verifiedBy, verifiedAt}} */
@@ -597,57 +565,6 @@ function saveConfig(cfg) {
   });
 }
 
-/**
- * Price list changes from the Settings page (owner / co-owner).
- * p = {program, package, fee, effYear, effMonth}            -> new price from that month (replaces a price with the same month)
- * p = {program, package, eff: 'YYYY-MM' or '', remove: true} -> removes that price
- * Enrollments already saved keep their price; new ones get the price in effect for their start month.
- */
-function savePrice(p) {
-  if (!canEditSettings_()) return { ok: false, message: 'Only the owner of this web app can change the price list.' };
-  p = p || {};
-  return withLock_(function () {
-    var set = ss_().getSheetByName(SH_SET);
-    var prices = readSettings_().prices;
-    var same = function (x) { return x.program.toLowerCase() === String(p.program).toLowerCase() && x.package.toLowerCase() === String(p.package).toLowerCase(); };
-    var mine = prices.filter(same);
-    if (!mine.length) return { ok: false, message: 'Package "' + p.package + '" is not listed for ' + p.program + '.' };
-    var label = mine[0].program + ' ' + mine[0].package, msg;
-    if (p.remove) {
-      var eff = effText_(p.eff);
-      var hit = mine.filter(function (x) { return x.eff === eff; })[0];
-      if (!hit) return { ok: false, message: 'That price is no longer in the list.' };
-      if (mine.length === 1) return { ok: false, message: 'A package needs at least one price.' };
-      prices.splice(prices.indexOf(hit), 1);
-      msg = 'Removed the ' + peso_(hit.fee) + ' price of ' + label + (eff ? ' (from ' + effLabel_(eff) + ')' : '') + '.';
-    } else {
-      var fee = Math.round(Number(p.fee) * 100) / 100, y = Number(p.effYear), m = Number(p.effMonth);
-      if (!(fee > 0)) return { ok: false, message: 'Enter the new price.' };
-      if (!(y >= 2000 && y <= 2100 && m >= 1 && m <= 12)) return { ok: false, message: 'Select the month the price takes effect.' };
-      var e2 = y + '-' + ('0' + m).slice(-2);
-      var old = mine.filter(function (x) { return x.eff === e2; })[0];
-      if (old) old.fee = fee;
-      else {
-        var at = prices.indexOf(mine[mine.length - 1]) + 1;
-        prices.splice(at, 0, { program: mine[0].program, package: mine[0].package, months: mine[0].months, fee: fee, eff: e2 });
-      }
-      msg = label + ': ' + peso_(fee) + ' from ' + effLabel_(e2) + '. Enrollments already saved keep their price.';
-    }
-    writePrices_(set, prices.map(function (x) { return [x.program, x.package, x.months, x.fee, x.eff]; }));
-    return { ok: true, message: msg, data: REFRESH_ };
-  });
-}
-function peso_(n) { return '\u20B1' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
-function effLabel_(eff) { return MONTHS[Number(eff.slice(5, 7)) - 1] + ' ' + eff.slice(0, 4); }
-
-/** Rewrites the price list (H:L from row 4). rows = [[Program, Package, Months, Fee, 'YYYY-MM' or '']] */
-function writePrices_(set, rows) {
-  var n = Math.max(set.getLastRow() - 3, rows.length, 1);
-  set.getRange(4, 8, n, 5).setValues(Array.apply(null, Array(n)).map(function () { return ['', '', '', '', '']; }));
-  set.getRange(4, 12, n, 1).setNumberFormat('@');
-  if (rows.length) set.getRange(4, 8, rows.length, 5).setValues(rows);
-}
-
 // =============================================================================
 // VALIDATION + HELPERS
 // =============================================================================
@@ -679,7 +596,9 @@ function validate_(f, old) {
       String(old[C['Package']]).toLowerCase() === v.package.toLowerCase() && Number(old[C['Program Fee']]) > 0) {
     v.months = Number(old[C['Months']]); v.fee = Number(old[C['Program Fee']]);
   } else if (v.package) {
-    var pk = priceAt_(settings.prices, v.program, v.package, v.startYear * 12 + v.startMonth - 1);
+    var pk = settings.packages.filter(function (x) {
+      return x.program.toLowerCase() === v.program.toLowerCase() && x.package.toLowerCase() === v.package.toLowerCase();
+    })[0];
     if (!pk) problems.push('Package "' + v.package + '" is not listed for ' + v.program + ' in Settings.');
     else { v.months = pk.months; v.fee = pk.fee; }
   }
@@ -880,7 +799,7 @@ function importUpload(payload) {
 /** Replaces the Settings programs table (D) and price list (H) with the uploaded ones. */
 function writeCatalog_(programs, packages) {
   var progs = programs.map(function (r) { return [clean_(r[0]), clean_(r[1]), clean_(r[2])]; }).filter(function (r) { return r[0]; });
-  var pkgs = packages.map(function (r) { return [clean_(r[0]), clean_(r[1]), Number(r[2]) || 0, Number(r[3]) || 0, effText_(r[4])]; }).filter(function (r) { return r[0] && r[1]; });
+  var pkgs = packages.map(function (r) { return [clean_(r[0]), clean_(r[1]), Number(r[2]) || 0, Number(r[3]) || 0]; }).filter(function (r) { return r[0] && r[1]; });
   progs.forEach(function (r) {
     if (SECTIONS.indexOf(r[1]) < 0) throw new Error('Program "' + r[0] + '" has an unknown section "' + r[1] + '". Use: ' + SECTIONS.join(', ') + '.');
   });
@@ -890,9 +809,9 @@ function writeCatalog_(programs, packages) {
   var set = ss_().getSheetByName(SH_SET);
   var rows = Math.max(set.getLastRow(), 4 + Math.max(progs.length, pkgs.length)) - 3;
   set.getRange(4, 4, rows, 3).setValues(Array.apply(null, Array(rows)).map(function () { return ['', '', '']; }));
-  set.getRange(4, 8, rows, 5).setValues(Array.apply(null, Array(rows)).map(function () { return ['', '', '', '', '']; }));
+  set.getRange(4, 8, rows, 4).setValues(Array.apply(null, Array(rows)).map(function () { return ['', '', '', '']; }));
   if (progs.length) set.getRange(4, 4, progs.length, 3).setValues(progs);
-  if (pkgs.length) writePrices_(set, pkgs);
+  if (pkgs.length) set.getRange(4, 8, pkgs.length, 4).setValues(pkgs);
   return 'Programs and price list updated (' + progs.length + ' programs, ' + pkgs.length + ' packages).';
 }
 
