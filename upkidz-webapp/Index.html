@@ -787,8 +787,21 @@ function openProfile(sid) {
       return '<tr><td>' + esc(e.eid) + '</td><td>' + esc(e.type) + '</td><td>' + esc(e.program) + '<br><span class="muted" style="font-size:12px">' + esc(e.package) + '</span></td><td>' + absLabel(e.start, true) + (e.lastAbs > e.start ? ' – ' + absLabel(e.lastAbs, true) : '') + '</td><td class="num">' + peso(e.net) + '</td><td>' + st + '</td><td>' +
         (e.live ? '<button class="btn sm ghost" data-edit="' + esc(e.eid) + '">Edit / Drop</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
-    '<div class="btns"><button class="btn primary" data-reenroll="' + esc(s.sid) + '">Re-enroll</button><button class="btn ghost" data-close>Close</button></div>';
+    '<div class="btns"><button class="btn primary" data-reenroll="' + esc(s.sid) + '">Re-enroll</button><button class="btn ghost" data-close>Close</button>' +
+      (S.data.canEditSettings ? '<button class="btn danger" id="delStudent" style="margin-left:auto">Delete student</button>' : '') + '</div>';
   showModal();
+  var del = document.getElementById('delStudent');
+  if (del) del.onclick = function () {
+    ask('Delete ' + s.name + '?', 'This permanently removes ' + s.name + ' (' + s.sid + ') and ' + (s.list.length > 1 ? 'all ' + s.list.length + ' enrollments' : 'the enrollment') +
+      ' from every page and report. A copy is kept in the "Deleted" sheet of the spreadsheet. To keep the history, use Edit / Drop or Cancel instead.',
+      'Delete permanently', function () {
+        call('deleteStudent', s.sid).then(function (r) {
+          if (!r.ok) { toast(r.message, true); return; }
+          loadData(r.data); toast(r.message); render();
+        }).catch(function (e) { toast(String(e && e.message || e), true); });
+      });
+    var ok = document.getElementById('askOk'); if (ok) ok.className = 'btn danger';
+  };
 }
 function reenroll(sid) {
   var s = students().filter(function (x) { return x.sid === sid; })[0]; if (!s) return;

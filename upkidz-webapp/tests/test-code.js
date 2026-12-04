@@ -131,5 +131,23 @@ run("PropertiesService.getScriptProperties().deleteProperty('OWNER_EMAIL'); __sh
 ok(run('getBootstrap()').canEditSettings === false, 'visitor is not treated as owner when the owner is unknown');
 run("__sheetOwner = undefined; __ownerEmail = 'owner@example.com'; __activeEmail = 'owner@example.com'");
 ok(run('getBootstrap()').canEditSettings === true && run("PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL')") === 'owner@example.com', 'owner found from the spreadsheet and remembered');
+// delete student: owner / co-owner only, all enrollments of the Student ID, copy kept in "Deleted"
+run("__activeEmail = 'owner@example.com'");
+r = run(`submitEnrollment({program:'Toddler PlayTrack', name:'Delete Me', package:'6 Months', startMonth:'March', startYear:2026})`);
+const delSid = r.saved && r.saved.sid;
+r = run(`submitEnrollment({program:'Reading', name:'Delete Me', package:'1 Month', startMonth:'October', startYear:2026}, true)`);
+const before = run('getBootstrap()').rows.length;
+ok(run('getBootstrap()').rows.filter(x => x[1] === delSid).length === 2, 'student has 2 enrollments before delete');
+run("__activeEmail = 'staff@example.com'");
+r = run(`saveMembers([{email:'staff@example.com', role:'admin'}])`);
+run("__activeEmail = 'owner@example.com'"); run(`saveMembers([{email:'staff@example.com', role:'admin'}])`);
+run("__activeEmail = 'staff@example.com'");
+r = run(`deleteStudent('${delSid}')`); ok(!r.ok && /owner/.test(r.message), 'admin cannot delete a student', r.message);
+run("__activeEmail = 'owner@example.com'");
+r = run(`deleteStudent('${delSid}')`);
+ok(r.ok && r.data.rows.length === before - 2 && !r.data.rows.some(x => x[1] === delSid), 'owner deletes the student and all enrollments', r.message);
+ok(run(`ss_().getSheetByName('Deleted').getLastRow()`) === 3, 'deleted rows copied to the Deleted sheet');
+r = run(`deleteStudent('${delSid}')`); ok(!r.ok && /not found/.test(r.message), 'deleting again: not found');
+run(`saveMembers([])`);
 r = run('loadSampleData()'); ok(!r.ok, 'sample data refuses non-empty sheet');
 console.log(`passed ${pass}, failed ${fail}`);

@@ -24,7 +24,8 @@ The whole project is **two files**:
   flags returning students and packages that continue into next year.
 - **Students:** search, filters, and **Sort by** (top right): name, first month enrolled, last month attended,
   total spent, or total enrollments; the arrow button flips the order. A profile shows each student's history, with **Edit / Drop**, **Cancel**
-  and **Re-enroll**.
+  and **Re-enroll**. The owner and co-owners also see **Delete student** (removes the student and all their
+  enrollments; a copy goes to the spreadsheet's **Deleted** sheet).
 - **Monthly Records:** the three program tables for any month (sorted by package length, then name), with
   totals, royalty, marketing, total dues, retention and drops. Includes **Print**.
   - **Dues & Payments:** every month's total dues with **✓ Paid** (blank until verified), the date paid, the reference or
@@ -138,7 +139,7 @@ Same rules as the Excel system:
 
 ## Tests
 `tests/` runs the real `Code.gs` against an in-memory spreadsheet:
-- `node tests/test-code.js` runs 59 checks: enrollment, re-enrollment, duplicates, validation, drops, price
+- `node tests/test-code.js` runs 64 checks: enrollment, re-enrollment, duplicates, validation, drops, price
   kept on edit, cancel, owner-only settings / dues / upload / people & roles, and import de-duplication.
 - `node tests/build-preview.js sample <path-to-chart.umd.js>` builds `preview.html`, a fully working copy of
   the web app (with fictional sample data) that you can open in a browser.

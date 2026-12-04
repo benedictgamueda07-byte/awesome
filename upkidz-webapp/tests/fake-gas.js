@@ -47,6 +47,7 @@
   };
   Sheet.prototype.appendRow = function (row) { var r = this.getLastRow(); this.getRange(r + 1, 1, 1, row.length).setValues([row]); };
   Sheet.prototype.setFrozenRows = function () { };
+  Sheet.prototype.deleteRow = function (r) { this.data.splice(r - 1, 1); };
   function Spreadsheet() { this.sheets = {}; }
   Spreadsheet.prototype.getSheetByName = function (n) { return this.sheets[n] || null; };
   Spreadsheet.prototype.insertSheet = function (n) { this.sheets[n] = new Sheet(n); return this.sheets[n]; };

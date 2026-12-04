@@ -16,6 +16,7 @@ var SH_ENR = 'Enrollments';
 var SH_SET = 'Settings';
 var SH_IMP = 'Import';
 var SH_DUES = 'Dues';
+var SH_DEL = 'Deleted';
 var DUES_HEADERS = ['Year', 'Month', 'Total Dues', 'Status', 'Paid Date', 'Reference / Note', 'Verified By', 'Verified At'];
 
 var ENR_HEADERS = ['Enrollment ID', 'Student ID', 'Date Submitted', 'Type', 'Program', 'Section',
@@ -452,6 +453,38 @@ function cancelEnrollment(id) {
     sh.getRange(idx + 2, C['Last Updated'] + 1).setValue(new Date());
     sh.getRange(idx + 2, C['Remarks'] + 1).setValue(String(rows[idx][C['Remarks']] || '') + ' Cancelled.');
     return { ok: true, message: id + ' cancelled.', data: getBootstrap() };
+  });
+}
+
+/**
+ * Owner / co-owner only: permanently deletes a student (every enrollment with that Student ID).
+ * A copy of the deleted rows is kept in the "Deleted" sheet so a mistake can be undone by hand.
+ */
+function deleteStudent(sid) {
+  if (!canEditSettings_()) return { ok: false, message: 'Only the owner or a co-owner can delete a student.' };
+  sid = clean_(sid);
+  if (!sid) return { ok: false, message: 'No student selected.' };
+  return withLock_(function () {
+    var s = ss_(), sh = s.getSheetByName(SH_ENR);
+    var n = sh.getLastRow() - 1;
+    if (n <= 0) return { ok: false, message: 'Student ' + sid + ' was not found.' };
+    var vals = sh.getRange(2, 1, n, ENR_HEADERS.length).getValues();
+    var hit = [];
+    vals.forEach(function (r, i) { if (clean_(r[C['Student ID']]).toUpperCase() === sid.toUpperCase()) hit.push(i); });
+    if (!hit.length) return { ok: false, message: 'Student ' + sid + ' was not found.' };
+    var name = vals[hit[0]][C['Full Name']];
+    var bin = s.getSheetByName(SH_DEL);
+    if (!bin) {
+      bin = s.insertSheet(SH_DEL);
+      bin.getRange(1, 1, 1, ENR_HEADERS.length + 2).setValues([ENR_HEADERS.concat(['Deleted By', 'Deleted At'])])
+        .setFontWeight('bold').setBackground('#7f1d1d').setFontColor('#ffffff');
+      bin.setFrozenRows(1);
+    }
+    var who = myEmail_(), now = new Date();
+    hit.forEach(function (i) { bin.appendRow(vals[i].concat([who, now])); });
+    for (var k = hit.length - 1; k >= 0; k--) sh.deleteRow(hit[k] + 2);   // bottom-up keeps row numbers valid
+    return { ok: true, message: 'Deleted ' + name + ' (' + sid + ') and ' + hit.length + ' enrollment' + (hit.length > 1 ? 's' : '') +
+      '. A copy is kept in the "Deleted" sheet.', data: getBootstrap() };
   });
 }
 
