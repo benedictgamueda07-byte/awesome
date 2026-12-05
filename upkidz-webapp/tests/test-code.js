@@ -235,4 +235,13 @@ run("__activeEmail = 'owner@example.com'");
   ok(pkgOf('Math Kid') === '1 Month (2x)' && pkgOf('Summer Kid') === '2 Months (4x)' && pkgOf('Four Kid') === '1 Month (4x)' && pkgOf('Tod Kid') === '6 Months', 'old package names renamed on enrollments', [pkgOf('Math Kid'), pkgOf('Summer Kid'), pkgOf('Four Kid'), pkgOf('Tod Kid')].join(','));
   r = run('standardizeOneOnOne()'); ok(r.ok && /0 enrollment/.test(r.message), 'running it again changes nothing', r.message);
 }
+// automatic: a One-on-One program with no packages gets the standard ones when the app opens
+{
+  const progs = `[['Toddler PlayTrack','Toddlers Group',''],['After-school','One-on-One Tutoring','After-school'],['Mathematics','One-on-One Tutoring','Math']]`;
+  const pkgs = `[['Toddler PlayTrack','6 Months',6,18000],['Mathematics','1 Month (2x)',1,2000]]`;
+  r = run(`importUpload({table:[['Enrollment ID','Full Name','Program','Package','Start Month','Start Year'],['UPK-2032-0001','Auto Kid','Toddler PlayTrack','6 Months','May',2032]], programs:${progs}, packages:${pkgs}, updateCatalog:true})`);
+  const d = run('getBootstrap()');
+  const as = d.settings.packages.filter(x => x.program === 'After-school').map(x => x.package).join(',');
+  ok(as === '1 Month (2x),3 Months (2x),10 Months (2x),1 Month (4x),2 Months (4x)' && d.settings.packages.filter(x => x.program === 'Mathematics').length === 5, 'opening the app fills missing One-on-One packages', as);
+}
 console.log(`passed ${pass}, failed ${fail}`);

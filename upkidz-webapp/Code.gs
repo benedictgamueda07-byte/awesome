@@ -393,6 +393,7 @@ function getBootstrap() {
   var auth = missingAuth_(); if (auth) return auth;
   try { ensureSetup_(); } catch (e) { return { denied: true, message: e.message, email: myEmail_() }; }
   if (!canUseApp_()) return { denied: true, message: deniedMessage_(), email: myEmail_() };
+  try { autoOneOnOne_(); } catch (e) { /* the app still opens; owner can run standardizeOneOnOne */ }
   var settings = readSettings_();
   var rows = readEnrollments_().map(function (r) {
     return r.map(function (v) { return (v instanceof Date) ? v.toISOString() : v; });
@@ -814,7 +815,29 @@ function properName_(s) {
  * Safe to run again. Group programs (Toddlers, Preschool) are not touched.
  */
 function standardizeOneOnOne() {
-  var res = withLock_(function () {
+  var res = standardizeOneOnOne_();
+  Logger.log(res.message);
+  try { SpreadsheetApp.getUi().alert(res.message); } catch (e) { }
+  return res;
+}
+
+/**
+ * Runs by itself when the app opens: applies the standard One-on-One packages once (and again whenever
+ * ONE_ON_ONE_PACKAGES changes), or if a One-on-One program has no packages in the price list.
+ */
+function autoOneOnOne_() {
+  var props = PropertiesService.getScriptProperties(), ver = JSON.stringify(ONE_ON_ONE_PACKAGES);
+  var st = readSettings_();
+  var missing = st.programs.some(function (p) {
+    return p.section === 'One-on-One Tutoring' && !st.prices.some(function (x) { return x.program.toLowerCase() === p.program.toLowerCase(); });
+  });
+  if (props.getProperty('ONE_ON_ONE_STD') === ver && !missing) return;
+  var res = standardizeOneOnOne_();
+  if (res && res.ok) props.setProperty('ONE_ON_ONE_STD', ver);
+}
+
+function standardizeOneOnOne_() {
+  return withLock_(function () {
     ensureSetup_();
     var s = ss_(), set = s.getSheetByName(SH_SET), settings = readSettings_();
     var one = {};
@@ -841,9 +864,6 @@ function standardizeOneOnOne() {
     return { ok: true, message: 'One-on-One packages set for ' + names.join(', ') + ' (' + ONE_ON_ONE_PACKAGES.length +
       ' packages each). ' + renamed + ' enrollment(s) renamed to the new package names.' };
   });
-  Logger.log(res.message);
-  try { SpreadsheetApp.getUi().alert(res.message); } catch (e) { }
-  return res;
 }
 
 // =============================================================================
