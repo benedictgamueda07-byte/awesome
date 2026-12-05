@@ -45,15 +45,22 @@ var CONFIG_KEYS = [
 ];
 var DEFAULT_PROGRAMS = [
   ['Toddler PlayTrack', 'Toddlers Group', ''], ['Toddler PlayTrack VIP', 'Toddlers Group', 'VIP'],
-  ['Preschool PlayTrack', 'Preschool Group', ''], ['One-on-One Tutoring 4x', 'One-on-One Tutoring', '4x'],
-  ['One-on-One Tutoring 2x', 'One-on-One Tutoring', '2x']];
+  ['Preschool PlayTrack', 'Preschool Group', ''], ['Reading and Writing', 'One-on-One Tutoring', 'R&W'],
+  ['Mathematics', 'One-on-One Tutoring', 'Math'], ['After-school', 'One-on-One Tutoring', 'After-school']];
+// The same packages for every One-on-One Tutoring program: [Package, Months, Fee]
+var ONE_ON_ONE_PACKAGES = [
+  ['1 Month (2x)', 1, 2000], ['2 Months (2x)', 2, 5000], ['3 Months (2x)', 3, 5000], ['10 Months (2x)', 10, 15700],
+  ['1 Month (4x)', 1, 3500], ['2 Months (4x)', 2, 6500]];
+// Old One-on-One package names -> new names (used by standardizeOneOnOne)
+var ONE_ON_ONE_RENAME = { '1 month': '1 Month (2x)', '2 months': '2 Months (2x)', '3 months': '3 Months (2x)',
+  '10 months': '10 Months (2x)', 'summer 2 months': '2 Months (4x)' };
 var DEFAULT_PACKAGES = [
   ['Toddler PlayTrack', '3 Months', 3, 10000], ['Toddler PlayTrack', '6 Months', 6, 18000],
   ['Toddler PlayTrack VIP', '3 Months', 3, 15000], ['Toddler PlayTrack VIP', '6 Months', 6, 24000],
-  ['Preschool PlayTrack', '3 Months', 3, 15000], ['Preschool PlayTrack', '6 Months', 6, 24000],
-  ['One-on-One Tutoring 4x', '1 Month', 1, 3500], ['One-on-One Tutoring 4x', '2 Months', 2, 6500],
-  ['One-on-One Tutoring 2x', '1 Month', 1, 2000], ['One-on-One Tutoring 2x', '3 Months', 3, 5000],
-  ['One-on-One Tutoring 2x', '10 Months', 10, 15700]];
+  ['Preschool PlayTrack', '3 Months', 3, 15000], ['Preschool PlayTrack', '6 Months', 6, 24000]];
+DEFAULT_PROGRAMS.forEach(function (p) {
+  if (p[1] === 'One-on-One Tutoring') ONE_ON_ONE_PACKAGES.forEach(function (k) { DEFAULT_PACKAGES.push([p[0], k[0], k[1], k[2]]); });
+});
 
 // Only the Google account that deployed the web app (plus any emails listed here) can see and
 // change Settings. Example: var SETTINGS_EDITORS = ['someone@gmail.com'];
@@ -798,6 +805,45 @@ function properName_(s) {
     prev = ch;
   }
   return out;
+}
+
+/**
+ * ONE-TIME: run from the Apps Script editor (select standardizeOneOnOne, press Run) in each branch.
+ * 1. Every One-on-One Tutoring program gets the same packages (ONE_ON_ONE_PACKAGES) in the price list.
+ * 2. Old package names on existing enrollments are renamed (ONE_ON_ONE_RENAME), e.g. "1 Month" -> "1 Month (2x)".
+ * Safe to run again. Group programs (Toddlers, Preschool) are not touched.
+ */
+function standardizeOneOnOne() {
+  var res = withLock_(function () {
+    ensureSetup_();
+    var s = ss_(), set = s.getSheetByName(SH_SET), settings = readSettings_();
+    var one = {};
+    settings.programs.forEach(function (p) { if (p.section === 'One-on-One Tutoring') one[p.program.toLowerCase()] = p.program; });
+    var names = Object.keys(one).map(function (k) { return one[k]; });
+    if (!names.length) return { ok: false, message: 'No One-on-One Tutoring programs in Settings.' };
+    // price list: keep other programs' rows, replace the One-on-One rows
+    var rows = settings.prices.filter(function (p) { return !one[p.program.toLowerCase()]; })
+      .map(function (p) { return [p.program, p.package, p.months, p.fee, p.eff]; });
+    names.forEach(function (n) { ONE_ON_ONE_PACKAGES.forEach(function (k) { rows.push([n, k[0], k[1], k[2], '']); }); });
+    writePrices_(set, rows);
+    // rename packages on existing enrollments (and in the Deleted sheet)
+    var renamed = 0;
+    [SH_ENR, SH_DEL].forEach(function (name) {
+      var sh = s.getSheetByName(name); if (!sh || sh.getLastRow() < 2) return;
+      var rng = sh.getRange(2, 1, sh.getLastRow() - 1, ENR_HEADERS.length), vals = rng.getValues(), changed = false;
+      vals.forEach(function (r) {
+        if (!one[clean_(r[C['Program']]).toLowerCase()]) return;
+        var to = ONE_ON_ONE_RENAME[clean_(r[C['Package']]).toLowerCase()];
+        if (to) { r[C['Package']] = to; changed = true; if (name === SH_ENR) renamed++; }
+      });
+      if (changed) sh.getRange(2, C['Package'] + 1, vals.length, 1).setValues(vals.map(function (r) { return [r[C['Package']]]; }));
+    });
+    return { ok: true, message: 'One-on-One packages set for ' + names.join(', ') + ' (' + ONE_ON_ONE_PACKAGES.length +
+      ' packages each). ' + renamed + ' enrollment(s) renamed to the new package names.' };
+  });
+  Logger.log(res.message);
+  try { SpreadsheetApp.getUi().alert(res.message); } catch (e) { }
+  return res;
 }
 
 // =============================================================================

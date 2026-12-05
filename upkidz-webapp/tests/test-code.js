@@ -218,4 +218,21 @@ run("__activeEmail = 'owner@example.com'");
   r = run(`markDuesPaid(2027, [{month:4, amount:300, note:'RF & MC for late joiner: A B ₱280.00 (Mar 2027)'}], '2027-05-05', 'BDO')`);
   ok(r.ok && r.data.dues['2027-4'].note === 'RF & MC for late joiner: A B ₱280.00 (Mar 2027) • BDO', 'mark all: late-joiner note saved with the reference', r.data && JSON.stringify(r.data.dues['2027-4']));
 }
+// one-time: standard One-on-One packages + rename old package names
+run("__activeEmail = 'owner@example.com'");
+{
+  const progs = `[['Toddler PlayTrack','Toddlers Group',''],['Mathematics','One-on-One Tutoring','Math'],['After-school','One-on-One Tutoring','After-school']]`;
+  const pkgs = `[['Toddler PlayTrack','6 Months',6,18000],['Mathematics','1 Month',1,2000],['After-school','Summer 2 Months',2,6500],['After-school','1 Month (4x)',1,3500]]`;
+  const tbl = `[['Enrollment ID','Full Name','Program','Package','Start Month','Start Year'],['UPK-2031-0001','Math Kid','Mathematics','1 Month','June',2031],['UPK-2031-0002','Summer Kid','After-school','Summer 2 Months','April',2031],['UPK-2031-0003','Four Kid','After-school','1 Month (4x)','May',2031],['UPK-2031-0004','Tod Kid','Toddler PlayTrack','6 Months','May',2031]]`;
+  r = run(`importUpload({table:${tbl}, programs:${progs}, packages:${pkgs}, updateCatalog:true})`);
+  ok(r.ok, 'set up old-style One-on-One catalog', r.message);
+  r = run('standardizeOneOnOne()');
+  const d = run('getBootstrap()');
+  const pk = d.settings.packages.filter(x => x.program === 'Mathematics').map(x => x.package + '=' + x.fee).join(',');
+  ok(r.ok && pk === '1 Month (2x)=2000,2 Months (2x)=5000,3 Months (2x)=5000,10 Months (2x)=15700,1 Month (4x)=3500,2 Months (4x)=6500', 'every One-on-One program gets the same packages', r.message + ' | ' + pk);
+  ok(d.settings.packages.filter(x => x.program === 'After-school').length === 6 && d.settings.packages.some(x => x.program === 'Toddler PlayTrack' && x.package === '6 Months'), 'group programs untouched, old One-on-One packages removed');
+  const pkgOf = n => d.rows.filter(x => x[6] === n)[0][7];
+  ok(pkgOf('Math Kid') === '1 Month (2x)' && pkgOf('Summer Kid') === '2 Months (4x)' && pkgOf('Four Kid') === '1 Month (4x)' && pkgOf('Tod Kid') === '6 Months', 'old package names renamed on enrollments', [pkgOf('Math Kid'), pkgOf('Summer Kid'), pkgOf('Four Kid'), pkgOf('Tod Kid')].join(','));
+  r = run('standardizeOneOnOne()'); ok(r.ok && /0 enrollment/.test(r.message), 'running it again changes nothing', r.message);
+}
 console.log(`passed ${pass}, failed ${fail}`);

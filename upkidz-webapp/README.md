@@ -101,6 +101,7 @@ that sheet editors can't see or change the code. Removing an admin also removes 
      in the Settings sheet (column L "Effective From", blank = original price), and the price history can be viewed or a
      scheduled price removed from the same window.
    - **Old rate is not a discount**: when a student paid an earlier price that is in the package's price history (e.g. ₱12,000 before the ₱24,000 price), the app shows that earlier price as the fee and no discount. Only money taken off that price shows as a discount. Sales and dues use the amount paid either way.
+   - **Same One-on-One packages everywhere**: every One-on-One Tutoring program uses `ONE_ON_ONE_PACKAGES` in Code.gs (2x: 1, 2, 3, 10 months; 4x: 1, 2 months). To apply it to an existing branch, open the Apps Script editor, choose `standardizeOneOnOne` and press **Run** once. It replaces only the One-on-One rows of the price list and renames old package names on existing enrollments (`1 Month` → `1 Month (2x)`, `Summer 2 Months` → `2 Months (4x)`, …). Run it again after any upload that brings back the old names.
 6. **Deploy → New deployment → ⚙ Web app.**
    - *Execute as:* **Me**.
    - *Who has access:* **Only myself**, or **Anyone within [your Google Workspace]** if staff should use
