@@ -49,10 +49,10 @@ var DEFAULT_PROGRAMS = [
   ['Mathematics', 'One-on-One Tutoring', 'Math'], ['After-school', 'One-on-One Tutoring', 'After-school']];
 // The same packages for every One-on-One Tutoring program: [Package, Months, Fee]
 var ONE_ON_ONE_PACKAGES = [
-  ['1 Month (2x)', 1, 2000], ['2 Months (2x)', 2, 5000], ['3 Months (2x)', 3, 5000], ['10 Months (2x)', 10, 15700],
+  ['1 Month (2x)', 1, 2000], ['3 Months (2x)', 3, 5000], ['10 Months (2x)', 10, 15700],
   ['1 Month (4x)', 1, 3500], ['2 Months (4x)', 2, 6500]];
 // Old One-on-One package names -> new names (used by standardizeOneOnOne)
-var ONE_ON_ONE_RENAME = { '1 month': '1 Month (2x)', '2 months': '2 Months (2x)', '3 months': '3 Months (2x)',
+var ONE_ON_ONE_RENAME = { '1 month': '1 Month (2x)', '3 months': '3 Months (2x)',
   '10 months': '10 Months (2x)', 'summer 2 months': '2 Months (4x)' };
 var DEFAULT_PACKAGES = [
   ['Toddler PlayTrack', '3 Months', 3, 10000], ['Toddler PlayTrack', '6 Months', 6, 18000],
