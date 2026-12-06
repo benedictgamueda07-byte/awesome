@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UpKidz Video Ads</title>
+<style>
+@font-face { font-family: 'Baloo'; src: url(fonts/Baloo2-600.ttf); font-weight: 600; }
+@font-face { font-family: 'Baloo'; src: url(fonts/Baloo2-800.ttf); font-weight: 800; }
+@font-face { font-family: 'Hand'; src: url(fonts/PatrickHand.ttf); }
+:root {
+  --bg: #23246B; --bg2: #2E3090; --yellow: #FFC93C; --blue: #3BA4FF;
+  --coral: #FF6F61; --mint: #4ED6A0; --cream: #FFF7E8; --ink: #1E1E3F;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #111; overflow: hidden; }
+#stage {
+  position: absolute; left: 0; top: 0; width: 1000px; transform-origin: 0 0;
+  overflow: hidden; font-family: 'Baloo', sans-serif; color: #fff;
+  background: radial-gradient(ellipse at 50% 40%, var(--bg2) 0%, var(--bg) 65%, #1A1B55 100%);
+}
+.dots { position: absolute; width: 120px; height: 70px;
+  background-image: radial-gradient(rgba(255,255,255,.22) 2.2px, transparent 2.6px);
+  background-size: 14px 14px; }
+.slash { position: absolute; width: 56px; height: 7px; border-radius: 4px; background: var(--blue); }
+.deco { position: absolute; font-size: 34px; line-height: 1; }
+.logo { position: absolute; left: 34px; top: 26px; font-weight: 800; font-size: 40px; letter-spacing: -.5px; }
+.logo b { color: var(--yellow); }
+.logo .arr { display: inline-block; color: var(--mint); font-size: 30px; transform: translateY(-4px); margin-left: 2px; }
+.footer { position: absolute; left: 0; right: 0; text-align: center; font-weight: 600;
+  font-size: 18px; letter-spacing: 3px; color: rgba(255,255,255,.75); }
+
+.el { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.title { font-weight: 800; text-align: center; line-height: 1.02; text-transform: uppercase; letter-spacing: -.5px; }
+.title .y, .hand .y, .note .y { color: var(--yellow); }
+.title .b, .hand .b, .note .b { color: var(--blue); }
+.title .c { color: var(--coral); }
+.title .m { color: var(--mint); }
+.w { display: inline-block; white-space: pre; }
+.hand { font-family: 'Hand'; text-align: center; color: var(--yellow); line-height: 1.1; }
+.pill { background: var(--yellow); color: var(--ink); font-weight: 800; text-transform: uppercase;
+  padding: 6px 26px 2px; border-radius: 40px; font-size: 28px; letter-spacing: 1px; white-space: nowrap; }
+.note { font-family: 'Hand'; color: var(--ink); padding: 34px 26px 24px; line-height: 1.12;
+  box-shadow: 0 14px 28px rgba(0,0,0,.35); text-align: left; }
+.note .tape { position: absolute; top: -14px; left: 50%; width: 110px; height: 30px; margin-left: -55px;
+  background: rgba(255,255,255,.55); transform: rotate(-3deg); }
+.note .ico { display: block; font-size: 40px; margin-bottom: 8px; }
+.note .big { font-family: 'Baloo'; font-weight: 800; font-size: 1.9em; line-height: 1; display: block; }
+.option { display: flex; align-items: center; gap: 22px; padding: 16px 24px 12px; background: var(--cream);
+  color: var(--ink); font-family: 'Hand'; box-shadow: 0 10px 20px rgba(0,0,0,.3); }
+.option .L { flex: 0 0 auto; width: 54px; height: 54px; border-radius: 50%; background: var(--ink); color: var(--yellow);
+  font-family: 'Baloo'; font-weight: 800; font-size: 26px; display: flex; align-items: center; justify-content: center; padding-top: 4px; }
+.option.on { background: var(--blue); color: #fff; }
+.option.on .L { background: #fff; color: var(--blue); }
+.polaroid { background: var(--cream); padding: 16px 16px 18px; box-shadow: 0 14px 28px rgba(0,0,0,.4); color: var(--ink); }
+.polaroid .img { height: 0; padding-bottom: 82%; position: relative; }
+.polaroid .img span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.polaroid .num { position: absolute; top: 10px; right: 10px; background: var(--ink); color: var(--yellow);
+  font-weight: 800; font-size: 18px; padding: 3px 9px 0; border-radius: 6px; }
+.polaroid .lab { font-weight: 800; text-transform: uppercase; margin-top: 12px; line-height: 1; }
+.polaroid .sub { font-family: 'Hand'; color: #2B6FD6; line-height: 1.05; margin-top: 4px; }
+.button { background: var(--yellow); color: var(--ink); font-weight: 800; text-transform: uppercase; text-align: center;
+  border-radius: 60px; padding: 18px 46px 12px; box-shadow: 0 8px 0 #C9921A, 0 18px 30px rgba(0,0,0,.35); white-space: nowrap; }
+.cursor { width: 54px; height: 54px; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="ads.js"></script>
+<script>
+// ---------- helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const easeInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const easeBack = p => { const c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+// *word* -> yellow, _word_ -> blue, ~word~ -> coral, ^word^ -> mint, | -> line break
+function markup(s) {
+  return s.replace(/\*([^*]+)\*/g, '<span class="y">$1</span>')
+          .replace(/_([^_]+)_/g, '<span class="b">$1</span>')
+          .replace(/~([^~]+)~/g, '<span class="c">$1</span>')
+          .replace(/\^([^^]+)\^/g, '<span class="m">$1</span>')
+          .replace(/\|/g, '<br>');
+}
+// split into word spans (keeping color spans) for word-by-word animation
+function wordify(html) {
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  const out = document.createElement('div');
+  const walk = (node, parentCls) => {
+    node.childNodes.forEach(n => {
+      if (n.nodeType === 3) {
+        n.textContent.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { out.appendChild(document.createTextNode(' ')); return; }
+          const s = document.createElement('span'); s.className = 'w ' + (parentCls || ''); s.textContent = part; out.appendChild(s);
+        });
+      } else if (n.nodeName === 'BR') out.appendChild(document.createElement('br'));
+      else walk(n, n.className);
+    });
+  };
+  walk(tmp, '');
+  return out.innerHTML;
+}
+
+const P = new URLSearchParams(location.search);
+const AD = window.ADS[P.get('ad') || Object.keys(window.ADS)[0]];
+const W = +(P.get('w') || 1080), H = +(P.get('h') || 1080);
+const stage = document.getElementById('stage');
+const SCALE = W / 1000, SH = H / SCALE, OFF = (SH - 1000) / 2; // logical stage height & vertical offset
+const SPREAD = Math.max(1, Math.min(1.45, SH / 1000 * 0.82)); // tall formats: spread layout vertically
+const Y = y => 500 + (y - 500) * SPREAD + OFF;
+stage.style.height = SH + 'px';
+stage.style.transform = `scale(${SCALE})`;
+document.body.style.width = W + 'px'; document.body.style.height = H + 'px';
+const BRAND = window.BRAND;
+
+// ---------- static chrome ----------
+function chrome() {
+  const add = (html) => { const d = document.createElement('div'); d.innerHTML = html; const e = d.firstElementChild; stage.appendChild(e); return e; };
+  add(`<div class="dots" style="right:60px;top:${24}px"></div>`);
+  add(`<div class="dots" style="left:40px;bottom:${70}px;opacity:.7"></div>`);
+  const slashes = [[60, 120, -28], [96, 132, -28], [850, 300, -18], [880, 314, -18], [70, 760, -28], [870, 820, -14], [900, 834, -14]];
+  slashes.forEach(([x, y, r]) => add(`<div class="slash" style="left:${x}px;top:${y + OFF}px;transform:rotate(${r}deg)"></div>`));
+  add(`<div class="logo">${BRAND.logoHtml}</div>`);
+  add(`<div class="footer" style="bottom:22px">${BRAND.footer}</div>`);
+  const decos = [];
+  [['★', 900, 170, 'var(--yellow)'], ['✏️', 60, 560, ''], ['★', 120, 880, 'var(--mint)'], ['➕', 930, 650, 'var(--coral)'], ['📚', 900, 930, '']]
+    .forEach(([ch, x, y, c], i) => decos.push({ e: add(`<div class="deco" style="color:${c}">${ch}</div>`), x, y: y + OFF * (y > 500 ? 1.8 : .2), i }));
+  return decos;
+}
+const decos = chrome();
+
+// ---------- build elements ----------
+const items = [];
+AD.scenes.forEach(sc => sc.els.forEach(el => {
+  const e = document.createElement('div');
+  e.className = 'el ' + el.type + (el.cls ? ' ' + el.cls : '');
+  const size = el.size;
+  if (el.w) e.style.width = el.w + 'px';
+  switch (el.type) {
+    case 'title': e.style.fontSize = (size || 64) + 'px'; e.innerHTML = el.anim === 'words' ? wordify(markup(el.text)) : markup(el.text); break;
+    case 'hand': e.style.fontSize = (size || 40) + 'px'; e.innerHTML = el.anim === 'words' ? wordify(markup(el.text)) : markup(el.text); if (el.color) e.style.color = el.color; break;
+    case 'pill': if (size) e.style.fontSize = size + 'px'; e.textContent = el.text; break;
+    case 'note': e.style.fontSize = (size || 42) + 'px'; e.style.background = el.bg || 'var(--cream)';
+      if (el.color) e.style.color = el.color;
+      e.innerHTML = `<div class="tape"></div>${el.icon ? `<span class="ico">${el.icon}</span>` : ''}${markup(el.text)}`; break;
+    case 'option': e.style.fontSize = (size || 40) + 'px'; e.innerHTML = `<div class="L">${el.letter}</div><div>${markup(el.text)}</div>`; break;
+    case 'polaroid': e.innerHTML = `<div class="img" style="background:${el.bg || 'var(--blue)'}"><span style="font-size:${el.iconSize || 96}px">${el.icon}</span></div>
+        ${el.num ? `<div class="num">${el.num}</div>` : ''}<div class="lab" style="font-size:${size || 26}px">${el.text}</div>${el.sub ? `<div class="sub" style="font-size:${(size || 26) * .85}px">${el.sub}</div>` : ''}`; break;
+    case 'button': e.style.fontSize = (size || 44) + 'px'; e.innerHTML = el.text; break;
+    case 'cursor': e.innerHTML = `<svg viewBox="0 0 24 24" width="54" height="54"><path d="M4 2 L4 20 L9 15.5 L12.5 23 L15.5 21.6 L12 14.3 L19 14 Z" fill="#fff" stroke="#1E1E3F" stroke-width="1.6" stroke-linejoin="round"/></svg>`; break;
+  }
+  stage.appendChild(e);
+  items.push({ el, e, sc, words: e.querySelectorAll('.w') });
+}));
+
+// ---------- per-frame render ----------
+window.DURATION = AD.duration;
+window.render = function (t) {
+  decos.forEach(d => {
+    const dy = Math.sin(t * 1.6 + d.i * 1.3) * 8, r = Math.sin(t * 1.1 + d.i) * 10;
+    d.e.style.transform = `translate(${d.x - 17}px, ${d.y + dy}px) rotate(${r}deg)`;
+  });
+  items.forEach(({ el, e, sc, words }) => {
+    const tin = sc.start + (el.at || 0);
+    const tout = el.out != null ? sc.start + el.out : sc.end;
+    const dur = el.dur || (el.anim === 'words' ? .35 : .45);
+    if (t < tin - .001 || t > tout + .001) { e.style.opacity = 0; e.style.visibility = 'hidden'; return; }
+    e.style.visibility = 'visible';
+    const p = clamp((t - tin) / dur);
+    const q = el.noExit ? 0 : clamp((t - (tout - .28)) / .28);
+    let x = el.x, y = Y(el.y), sc_ = 1, op = 1, rot = el.rot || 0, ty = 0, tx = 0;
+    const anim = el.anim || 'pop';
+    if (el.type === 'cursor') {
+      const k = el.path; let px = k[0][1], py = k[0][2];
+      const lt = t - sc.start;
+      for (let i = 0; i < k.length - 1; i++) {
+        if (lt >= k[i][0] && lt <= k[i + 1][0]) { const pp = easeInOut((lt - k[i][0]) / (k[i + 1][0] - k[i][0])); px = k[i][1] + (k[i + 1][1] - k[i][1]) * pp; py = k[i][2] + (k[i + 1][2] - k[i][2]) * pp; }
+        else if (lt > k[k.length - 1][0]) { px = k[k.length - 1][1]; py = k[k.length - 1][2]; }
+      }
+      (el.clicks || []).forEach(c => { const d = lt - c; if (d > 0 && d < .25) sc_ = 1 - .25 * Math.sin(d / .25 * Math.PI); });
+      e.style.opacity = clamp(p * 2) * (1 - q);
+      e.style.transform = `translate(${px}px, ${Y(py)}px) scale(${sc_})`;
+      return;
+    }
+    if (anim === 'pop') { sc_ = .4 + .6 * easeBack(p); op = clamp(p * 3); }
+    else if (anim === 'up') { ty = 50 * (1 - easeOut(p)); op = easeOut(p); }
+    else if (anim === 'down') { ty = -50 * (1 - easeOut(p)); op = easeOut(p); }
+    else if (anim === 'left') { tx = -160 * (1 - easeOut(p)); op = easeOut(p); }
+    else if (anim === 'right') { tx = 160 * (1 - easeOut(p)); op = easeOut(p); }
+    else if (anim === 'drop') { ty = -120 * (1 - easeBack(p)); rot += 14 * (1 - p); op = clamp(p * 3); }
+    else if (anim === 'fade') { op = p; }
+    else if (anim === 'words') {
+      const stag = el.stagger || .09;
+      words.forEach((w, i) => { const wp = clamp((t - tin - i * stag) / dur); w.style.opacity = easeOut(wp); w.style.transform = `translateY(${28 * (1 - easeOut(wp))}px)`; });
+    }
+    if (el.pulse && t > tin + dur) sc_ *= 1 + .035 * Math.sin((t - tin) * 6);
+    if (el.hl != null) e.classList.toggle('on', t >= sc.start + el.hl);
+    if (el.dim != null && t >= sc.start + el.dim) op *= .25;
+    // exit
+    op *= 1 - q; ty -= 24 * q;
+    e.style.opacity = op;
+    e.style.transform = `translate(${x + tx}px, ${y + ty}px) translate(-50%, -50%) rotate(${rot}deg) scale(${sc_})`;
+  });
+};
+
+// preview mode: autoplay loop when not driven by the renderer
+document.fonts.ready.then(() => {
+  window.READY = true;
+  if (!P.has('render')) {
+    const t0 = performance.now();
+    const loop = () => { window.render(((performance.now() - t0) / 1000) % AD.duration); requestAnimationFrame(loop); };
+    loop();
+  } else window.render(0);
+});
+</script>
+</body>
+</html>
