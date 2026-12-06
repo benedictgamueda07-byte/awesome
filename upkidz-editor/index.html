@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpKidz Post Editor</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* VOICE: cheerful, tidy studio tool; the posters are the stars, the shell stays quiet.
+   IDEA: a print shop proof table: pick a template, mark it up, pull the final print.
+   PICTURE: the live poster itself, large, editable in place.
+   COLOUR and TYPE: UpKidz orange #FF6410, teal #16CFE0, yellow #FFC926, navy #14213D; Gluten wordmark, Poppins UI.
+   LAYOUT: template chips on top, poster stage left, tool panel right; stacks under 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#FFF8EC,#14181F);--card:light-dark(#FFFFFF,#1D232D);--ink:light-dark(#14213D,#EEF1F6);--muted:light-dark(#5B6478,#A3ABBA);--line:light-dark(#F0E2CC,#2C3442);--or:#FF6410;--te:#16CFE0;--ye:#FFC926;--na:#14213D;--stage:light-dark(#F3E9D8,#0F1319)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:14px;padding:12px max(3vw,16px);background:var(--card);border-bottom:1px solid var(--line)}
+.logo{font:800 30px/1 Gluten,cursive;color:var(--or);letter-spacing:.5px}
+.logo span{color:var(--te)}
+header p{margin:0;color:var(--muted);font-size:14px}
+.save{margin-left:auto;display:flex;align-items:center;gap:10px}
+.status{font-size:13px;color:var(--muted);white-space:nowrap}
+.status.dirty{color:#C2410C}
+nav{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px max(3vw,16px);border-bottom:1px solid var(--line)}
+nav button{flex:none;scroll-snap-align:start;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px Poppins,sans-serif;cursor:pointer;min-height:44px}
+nav button[aria-current=true]{background:var(--or);border-color:var(--or);color:#fff}
+nav button small{opacity:.7;font-weight:500;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;min-height:calc(100vh - 140px)}
+#stage{background:var(--stage);display:flex;align-items:center;justify-content:center;padding:24px;min-height:420px}
+.fit{position:relative;box-shadow:0 18px 40px rgba(20,33,61,.22);border-radius:4px;overflow:hidden;flex:none}
+.art{position:absolute;left:0;top:0;transform-origin:0 0}
+aside{background:var(--card);border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:18px}
+aside h2{margin:0;font:700 22px/1.1 Fredoka,sans-serif}
+aside h3{margin:0 0 8px;font:700 13px Poppins,sans-serif;color:var(--muted)}
+.meta{color:var(--muted);font-size:14px;margin-top:2px}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:12px;min-height:44px;padding:10px 16px;font:600 15px Poppins,sans-serif;cursor:pointer;background:var(--na);color:#fff}
+.btn.or{background:var(--or)}.btn.te{background:var(--te);color:var(--na)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,nav button:focus-visible,input:focus-visible{outline:3px solid var(--te);outline-offset:2px}
+.wide{width:100%}
+input[type=range]{width:100%;accent-color:var(--or);min-height:44px}
+.tips{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+.tips li{margin:4px 0}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--na);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+/* editing affordances, never in exports */
+.edit [data-t]{cursor:text;outline:0}
+.edit [data-t]:hover{box-shadow:0 0 0 3px rgba(22,207,224,.75)}
+.edit [data-t]:focus{box-shadow:0 0 0 4px #16CFE0}
+.ph{cursor:pointer;touch-action:none}
+.ph.empty{background:rgba(255,255,255,.28)!important}
+.ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.ph .hint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#14213D;font:700 30px Poppins,sans-serif;text-align:center}
+.ph .hint svg{width:84px;height:84px}
+.edit .ph:hover{filter:brightness(1.04)}
+.edit .ph.sel{outline:8px solid #16CFE0;outline-offset:6px}
+.exporting .hint{display:none}
+.off{position:fixed;left:-20000px;top:0;pointer-events:none}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}#stage{padding:14px;min-height:0}header p{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Up<span>Kidz</span></div>
+  <p>Post templates: tap text to edit, tap a frame to add a photo.</p>
+  <div class="save"><span class="status" id="status">Loading…</span><button class="btn or" id="saveBtn" disabled>Save</button></div>
+</header>
+<nav id="tabs" aria-label="Templates"></nav>
+<main>
+  <section id="stage" aria-label="Poster"></section>
+  <aside>
+    <div><h2 id="bTitle">Template</h2><div class="meta" id="bMeta"></div></div>
+    <div class="box" id="selBox"><h3>Selected</h3><div id="selBody"></div></div>
+    <div class="box">
+      <h3>Download</h3>
+      <div class="row"><button class="btn te" id="dlOne">Download PNG</button><button class="btn ghost" id="dlAll">All 10 as ZIP</button></div>
+      <p class="note" id="dlNote"></p>
+    </div>
+    <div class="box">
+      <h3>How it works</h3>
+      <ul class="tips">
+        <li>Tap any words on the poster and type.</li>
+        <li>Tap a photo frame to upload. Drag the photo to move it, use the zoom slider to crop.</li>
+        <li>Long word? Select it and use the size buttons.</li>
+        <li>Save keeps your edits and photos in this page.</li>
+      </ul>
+    </div>
+    <button class="btn ghost wide" id="resetBtn">Reset this template</button>
+  </aside>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="toast" role="status"></div>
+<script src="boards.js"></script>
+<script src="h2i.js"></script>
+<script src="jszip.js"></script>
+<script>
+{
+const B = window.BOARDS || [];
+let S = {texts:{}, sizes:{}, photos:{}};
+let cur = null, scale = 1, sel = null, dirty = false, saveTimer = null;
+let caps = {art:null, assets:null, dl:null}, FONT_CSS = '';
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+function bag(k,id){return S[k][id]||(S[k][id]={})}
+
+/* ---------- build a board from its source, applying saved state ---------- */
+function build(b, editable){
+  const art = document.createElement('div');
+  art.className = 'art' + (editable ? ' edit' : '');
+  art.style.width = b.w+'px'; art.style.height = b.h+'px';
+  art.innerHTML = b.html;
+  const root = art.firstElementChild;
+  // photos -> frames
+  root.querySelectorAll('img').forEach((img,i)=>{
+    const f = document.createElement('div');
+    f.style.cssText = img.style.cssText;
+    const flt = img.style.filter, pos = img.style.objectPosition;
+    ['object-fit','object-position','filter'].forEach(p=>f.style.removeProperty(p));
+    f.style.overflow='hidden';
+    f.className='ph'; f.dataset.i=i; f.dataset.flt=flt||''; f.dataset.pos=pos||'50% 50%';
+    f.setAttribute('aria-label', img.alt ? 'Photo frame: '+img.alt : 'Photo frame');
+    img.replaceWith(f);
+    paintPhoto(b,f);
+  });
+  // wrap stray text that sits beside elements, then mark text leaves
+  root.querySelectorAll('*').forEach(el=>{
+    if(el.closest('svg')) return;
+    const kids=[...el.childNodes], hasEl=kids.some(n=>n.nodeType===1&&n.nodeName!=='BR');
+    if(!hasEl) return;
+    kids.forEach(n=>{if(n.nodeType===3&&n.textContent.trim()){const s=document.createElement('span');n.replaceWith(s);s.appendChild(n)}});
+  });
+  let t=0;
+  root.querySelectorAll('*').forEach(el=>{
+    if(el.closest('svg')||el.classList.contains('ph')) return;
+    const kids=[...el.childNodes];
+    if(!kids.length||kids.some(n=>n.nodeType===1&&n.nodeName!=='BR')) return;
+    if(!el.textContent.trim()) return;
+    el.dataset.t=t;
+    const tx=S.texts[b.id]?.[t], sz=S.sizes[b.id]?.[t];
+    if(tx!=null) setText(el,tx);
+    if(sz) el.style.fontSize=sz+'px';
+    if(editable){
+      el.contentEditable='plaintext-only';
+      if(el.contentEditable!=='plaintext-only') el.contentEditable='true';
+      el.spellcheck=false;
+    }
+    t++;
+  });
+  return art;
+}
+function getText(el){return [...el.childNodes].map(n=>n.nodeName==='BR'?'\n':n.textContent).join('')}
+function setText(el,s){el.textContent='';String(s).split('\n').forEach((p,i)=>{if(i)el.appendChild(document.createElement('br'));el.appendChild(document.createTextNode(p))})}
+
+function paintPhoto(b,f){
+  const p=S.photos[b.id]?.[f.dataset.i];
+  f.innerHTML='';
+  f.classList.toggle('empty',!p);
+  if(!p){f.innerHTML='<div class="hint">'+CAM+'<span>Tap to add photo</span></div>';return}
+  const im=document.createElement('img');
+  im.alt=''; im.src=p.url;
+  if(f.dataset.flt) im.style.filter=f.dataset.flt;
+  im.style.objectPosition=p.x+'% '+p.y+'%';
+  im.style.transformOrigin=p.x+'% '+p.y+'%';
+  im.style.transform='scale('+p.z+')';
+  f.appendChild(im);
+}
+
+/* ---------- view ---------- */
+function show(id){
+  cur = B.find(b=>b.id===id) || B[0];
+  sel = null;
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current', x.dataset.id===cur.id));
+  $('bTitle').textContent = cur.title;
+  $('bMeta').textContent = cur.w+' × '+cur.h+' px · '+(cur.id==='cover'?'Facebook cover':'Facebook post');
+  stage.innerHTML='';
+  const fit=document.createElement('div'); fit.className='fit';
+  const art=build(cur,true); fit.appendChild(art); stage.appendChild(fit);
+  fitStage(); wire(art); panel();
+  if(location.hash!=='#'+cur.id) history.replaceState(null,'','#'+cur.id);
+}
+function fitStage(){
+  if(!cur) return;
+  const fit=stage.querySelector('.fit'); if(!fit) return;
+  const cs=getComputedStyle(stage), pw=stage.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const ph=Math.max(320, window.innerHeight-190);
+  scale=Math.min(pw/cur.w, (window.innerWidth>860?ph:9999)/cur.h, 1);
+  fit.style.width=cur.w*scale+'px'; fit.style.height=cur.h*scale+'px';
+  fit.firstElementChild.style.transform='scale('+scale+')';
+}
+const ro=new ResizeObserver(fitStage); ro.observe(stage);
+
+function wire(art){
+  art.addEventListener('input',e=>{
+    const el=e.target.closest('[data-t]'); if(!el) return;
+    bag('texts',cur.id)[el.dataset.t]=getText(el); markDirty();
+  });
+  art.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-t]')){e.preventDefault();e.target.blur()}});
+  art.addEventListener('paste',e=>{
+    const el=e.target.closest('[data-t]'); if(!el) return;
+    e.preventDefault(); const tx=(e.clipboardData.getData('text/plain')||'').replace(/\s*\n\s*/g,' ');
+    document.execCommand('insertText',false,tx);
+  });
+  art.addEventListener('focusin',e=>{const el=e.target.closest('[data-t]');if(el){select({kind:'text',el})}});
+  art.querySelectorAll('.ph').forEach(f=>{
+    let start=null;
+    f.addEventListener('pointerdown',e=>{
+      select({kind:'photo',el:f});
+      const p=S.photos[cur.id]?.[f.dataset.i];
+      start={x:e.clientX,y:e.clientY,moved:false,p:p?{...p}:null};
+      f.setPointerCapture(e.pointerId);
+    });
+    f.addEventListener('pointermove',e=>{
+      if(!start) return;
+      const dx=e.clientX-start.x, dy=e.clientY-start.y;
+      if(Math.abs(dx)+Math.abs(dy)>4) start.moved=true;
+      if(!start.moved||!start.p) return;
+      const p=S.photos[cur.id][f.dataset.i], w=f.clientWidth*scale, h=f.clientHeight*scale, k=120/start.p.z;
+      p.x=Math.max(0,Math.min(100,start.p.x-dx/w*k)); p.y=Math.max(0,Math.min(100,start.p.y-dy/h*k));
+      paintPhoto(cur,f);
+    });
+    f.addEventListener('pointerup',()=>{
+      if(!start) return;
+      if(start.moved&&start.p) markDirty();
+      else if(!start.p) pick(f);
+      start=null;
+    });
+    f.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(f)}});
+    f.tabIndex=0;
+  });
+}
+function select(s){
+  document.querySelectorAll('.ph.sel').forEach(x=>x.classList.remove('sel'));
+  sel=s; if(s.kind==='photo') s.el.classList.add('sel');
+  panel();
+}
+function panel(){
+  const body=$('selBody'); body.innerHTML='';
+  if(!sel){body.innerHTML='<p class="note" style="margin:0">Tap any text or photo frame on the poster.</p>';return}
+  if(sel.kind==='text'){
+    const el=sel.el, t=el.dataset.t;
+    const base=()=>parseFloat(getComputedStyle(el).fontSize);
+    body.innerHTML='<p class="note" style="margin:0 0 10px">Text · <span id="szv"></span></p><div class="row"><button class="btn ghost" id="szm" aria-label="Smaller">A−</button><button class="btn ghost" id="szp" aria-label="Bigger">A+</button><button class="btn ghost" id="szr">Reset text</button></div>';
+    const upd=()=>{$('szv').textContent=Math.round(base())+' px'};upd();
+    const set=v=>{el.style.fontSize=v+'px';bag('sizes',cur.id)[t]=v;upd();markDirty()};
+    $('szm').onclick=()=>set(Math.max(10,Math.round(base()*0.94)));
+    $('szp').onclick=()=>set(Math.round(base()*1.06));
+    $('szr').onclick=()=>{delete bag('texts',cur.id)[t];delete bag('sizes',cur.id)[t];markDirty();show(cur.id);toast('Text reset')};
+    return;
+  }
+  const f=sel.el, i=f.dataset.i, p=S.photos[cur.id]?.[i];
+  body.innerHTML='<div class="row"><button class="btn or" id="up">'+(p?'Replace photo':'Upload photo')+'</button>'+(p?'<button class="btn ghost" id="rm">Remove</button>':'')+'</div>'+(p?'<label class="note" for="zm" style="display:block;margin-top:12px">Zoom</label><input type="range" id="zm" min="1" max="3" step="0.01"><p class="note">Drag the photo on the poster to move it.</p>':'');
+  $('up').onclick=()=>pick(f);
+  if(p){
+    $('zm').value=p.z;
+    $('zm').oninput=e=>{p.z=+e.target.value;paintPhoto(cur,f)};
+    $('zm').onchange=markDirty;
+    $('rm').onclick=()=>{delete S.photos[cur.id][i];paintPhoto(cur,f);markDirty();panel()};
+  }
+}
+
+/* ---------- photos ---------- */
+let pickTarget=null;
+function pick(f){pickTarget=f;$('file').value='';$('file').click()}
+$('file').addEventListener('change',async e=>{
+  const file=e.target.files[0], f=pickTarget; if(!file||!f) return;
+  const b=cur, i=f.dataset.i;
+  try{
+    toast('Adding photo…');
+    const blob=await shrink(file);
+    let url=URL.createObjectURL(blob), kept=false;
+    if(caps.assets){
+      try{const r=await caps.assets.upload(blob);url=r.url;kept=true}catch(err){toast('Photo shown, but it could not be stored: '+(err.code||'error'))}
+    }
+    bag('photos',b.id)[i]={url,x:50,y:50,z:1,kept};
+    if(cur===b){paintPhoto(b,f);select({kind:'photo',el:f})}
+    markDirty();
+    if(!kept&&!caps.assets) toast('Photo added. Saving photos is not available in this view.');
+  }catch(err){toast('That file could not be read as a photo.')}
+});
+async function shrink(file){
+  const bmp=await createImageBitmap(file);
+  const m=2000, k=Math.min(1,m/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise((res,rej)=>c.toBlob(x=>x?res(x):rej(),'image/jpeg',0.9));
+}
+
+/* ---------- saving ---------- */
+function markDirty(){
+  dirty=true; status();
+  try{sessionStorage.setItem('upkidz-draft',JSON.stringify(S))}catch(e){}
+  clearTimeout(saveTimer); if(caps.art) saveTimer=setTimeout(save,6000);
+}
+function status(msg){
+  const s=$('status');
+  s.textContent=msg||(dirty?(caps.art?'Unsaved changes':'Edits are kept until you close this page'):'All changes saved');
+  s.classList.toggle('dirty',dirty&&!msg);
+  $('saveBtn').disabled=!caps.art||!dirty;
+}
+async function save(){
+  if(!caps.art||!dirty) return;
+  clearTimeout(saveTimer);
+  const clean=JSON.parse(JSON.stringify(S));
+  for(const id in clean.photos) for(const i in clean.photos[id]) if(!clean.photos[id][i].kept) delete clean.photos[id][i];
+  status('Saving…');
+  try{
+    await caps.art.publish({'state.json':JSON.stringify(clean)});
+    dirty=false; status();
+    try{sessionStorage.removeItem('upkidz-draft')}catch(e){}
+  }catch(err){
+    if(err.code==='not_writer'||err.code==='not_granted'||err.code==='capability_disabled'){caps.art=null;status('View only: edits are not saved')}
+    else if(err.code==='conflict'){status('Updated elsewhere, reloading…')}
+    else{status('Not saved, try again');$('saveBtn').disabled=false}
+  }
+}
+$('saveBtn').onclick=save;
+
+/* ---------- export ---------- */
+async function png(b){
+  const off=document.createElement('div'); off.className='off exporting';
+  const art=build(b,false); art.style.transform='none'; off.appendChild(art); document.body.appendChild(off);
+  try{
+    await document.fonts.ready;
+    await Promise.all([...art.querySelectorAll('img')].map(im=>im.decode().catch(()=>{})));
+    return await htmlToImage.toBlob(art.firstElementChild,{width:b.w,height:b.h,pixelRatio:1,fontEmbedCSS:FONT_CSS,cacheBust:false});
+  }finally{off.remove()}
+}
+const fname=b=>'UpKidz-'+String(B.indexOf(b)+1).padStart(2,'0')+'-'+b.title.replace(/[^A-Za-z0-9]+/g,'-')+'.png';
+async function offer(name,data){
+  if(!caps.dl){toast('Downloads are not available in this view.');return}
+  try{await caps.dl.save({filename:name,data});toast('Saved '+name)}
+  catch(err){toast(err.code==='declined'?'Download cancelled':'Download did not work ('+(err.code||'error')+')')}
+}
+$('dlOne').onclick=async()=>{
+  const btn=$('dlOne'); btn.disabled=true; btn.textContent='Rendering…';
+  try{const blob=await png(cur); await offer(fname(cur),blob)}catch(e){toast('Could not render this poster.')}
+  btn.disabled=false; btn.textContent='Download PNG';
+};
+$('dlAll').onclick=async()=>{
+  const btn=$('dlAll'); btn.disabled=true;
+  try{
+    const zip=new JSZip();
+    for(let k=0;k<B.length;k++){btn.textContent='Rendering '+(k+1)+' of '+B.length+'…'; zip.file(fname(B[k]),await png(B[k]))}
+    btn.textContent='Zipping…';
+    await offer('UpKidz-post-templates.zip',await zip.generateAsync({type:'blob'}));
+  }catch(e){toast('Could not build the ZIP.')}
+  btn.disabled=false; btn.textContent='All 10 as ZIP';
+};
+$('resetBtn').onclick=()=>{
+  if($('resetBtn').dataset.armed!=='1'){$('resetBtn').dataset.armed='1';$('resetBtn').textContent='Tap again to reset '+cur.title;setTimeout(()=>{$('resetBtn').dataset.armed='';$('resetBtn').textContent='Reset this template'},3000);return}
+  delete S.texts[cur.id];delete S.sizes[cur.id];delete S.photos[cur.id];
+  $('resetBtn').dataset.armed='';$('resetBtn').textContent='Reset this template';
+  markDirty();show(cur.id);toast(cur.title+' reset');
+};
+
+/* ---------- start ---------- */
+$('tabs').innerHTML=B.map((b,k)=>'<button data-id="'+b.id+'">'+(k+1)+'. '+b.title+(b.id==='cover'?'<small>1640×624</small>':'')+'</button>').join('');
+$('tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(x)show(x.dataset.id)});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('[data-t],input'))return;
+  const k=B.indexOf(cur);
+  if(e.key==='ArrowRight'&&k<B.length-1)show(B[k+1].id);
+  if(e.key==='ArrowLeft'&&k>0)show(B[k-1].id);
+});
+window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(cur&&id!==cur.id&&B.some(b=>b.id===id))show(id)});
+
+async function start(){
+  try{const r=await fetch('state.json',{cache:'no-store'});if(r.ok){const j=await r.json();S={texts:j.texts||{},sizes:j.sizes||{},photos:j.photos||{}}}}catch(e){}
+  try{const d=sessionStorage.getItem('upkidz-draft');if(d){S=JSON.parse(d);dirty=true}}catch(e){}
+  fetch('fonts.css').then(r=>r.text()).then(t=>FONT_CSS=t).catch(()=>{});
+  await document.fonts.ready;
+  show(location.hash.slice(1));
+  status(dirty?undefined:'Saving turns on in a moment…');
+  if(window.claude&&claude.use){
+    const [a,s,d]=await Promise.all([claude.use('artifact'),claude.use('assets'),claude.use('downloads')]);
+    caps={art:a,assets:s,dl:d};
+  }
+  status();
+  $('dlNote').textContent=caps.dl?'Exact size, ready for Facebook.':'Downloads are not available in this view.';
+  if(dirty&&caps.art) saveTimer=setTimeout(save,6000);
+}
+start();
+}
+</script>
+</body>
+</html>
