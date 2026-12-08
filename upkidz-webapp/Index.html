@@ -210,6 +210,17 @@
   .trend tr.grp th:not([class]) { background: #fff; }
   .trend tr.sel td { background: #FFF6EF; } .trend tr.avg td { background: #F7FAFC; } .trend tr.tot td { border-top: 2px solid var(--line, #e5e7eb); }
 
+  /* name suggestions (Add Student) */
+  .field.sugg-wrap { position: relative; }
+  .sugg { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; background: #fff; border-radius: 12px; box-shadow: 0 12px 32px rgba(20, 28, 45, .18); border: 1px solid #E6EAF0; z-index: 30; overflow: hidden; display: none; }
+  .sugg.show { display: block; }
+  .sugg button { display: flex; width: 100%; gap: 10px; align-items: center; text-align: left; border: 0; background: none; padding: 9px 12px; cursor: pointer; font: inherit; }
+  .sugg button:hover, .sugg button.on { background: #FFF3EB; }
+  .sugg .tx b { display: block; font-weight: 600; font-size: 14px; } .sugg .tx span { font-size: 12px; color: var(--muted); }
+  .sugg .hd { font-size: 11px; color: var(--muted); padding: 8px 12px 2px; text-transform: uppercase; letter-spacing: .04em; }
+  .when-tag { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .stat-click { cursor: pointer; }
+
   /* settings */
   .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
 
@@ -566,6 +577,17 @@ function duesInfo(a) {
   return { own: own, carryIn: cin, carrySum: cinSum, lateOut: out, outSum: outSum, note: lateNote(cin), paid: paid,
     total: paid ? (d.amount || 0) : expected, changed: paid && Math.abs((d.amount || 0) - expected) > 0.5 };
 }
+// Date + time, e.g. "Dec 8, 2026, 3:45 PM"
+function fmtDT(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+// Owner / co-owner only: when the enrollment was registered and last edited
+function whenHtml(e) {
+  if (!S.data.canEditSettings) return '';
+  var rem = String(e.remarks || '');
+  var inApp = /(^|\s)(Submitted|Re-enrolled)\./.test(rem);               // saved from the Add Student page
+  var edited = /Edited \d{4}-\d{2}-\d{2}|Dropped - last month|Cancelled\./.test(rem); // changed from the app afterwards
+  return '<span class="when-tag">' + (inApp ? 'Registered ' + (fmtDT(e.date) || '—') : 'Imported record') +
+    (edited && e.updated ? '<br>Edited ' + fmtDT(e.updated) : '') + '</span>';
+}
 function fmtDate(iso) { if (!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); }
 
 /* ---------------- chrome ---------------- */
@@ -624,7 +646,7 @@ function renderDashboard(el) {
   el.innerHTML = '<div class="toolbar">' + monthPicker() + '</div><div class="dash"><div class="dash-main">' +
     '<div class="stats">' +
       statCard(k.students, 'Active Students', mname + ' ' + S.year, 'monthly') +
-      statCard(k.newCount + k.reCount, 'New Enrollments', k.newCount + ' new • ' + k.reCount + ' re-enrolled', 'students') +
+      statCard(k.newCount + k.reCount, 'New Enrollments', k.newCount + ' new • ' + k.reCount + ' re-enrolled', 'pop:new') +
       statCard(peso(k.equiv), 'Equivalent Sales', 'Σ price ÷ package months', 'performance') +
       statCard(peso(k.dues), 'Total Dues', 'Royalty + Marketing' + (duesPaid(a) ? ' • ✓ Paid' : '') + (k.di.carrySum ? ' • incl. late joiner' : ''), 'monthly', true) +
     '</div>' +
@@ -640,9 +662,9 @@ function renderDashboard(el) {
       '<div class="card"><div class="card-h"><h3>Enrollment Flow</h3><span class="pill">Last 6 months</span></div>' +
         '<div class="legend"><span><i style="background:#F96419"></i>New</span><span><i style="background:#17C5CE"></i>Re-enrolled</span><span><i style="background:#1F2A44"></i>Dropped</span></div>' +
         '<div class="chart-box" style="height:200px"><canvas id="flow"></canvas></div></div>' +
-      '<div class="card"><div class="card-h"><h3>Recent Enrollments</h3><button class="link" data-go="students">View all</button></div><div class="list">' +
+      '<div class="card"><div class="card-h"><h3>Recent Enrollments</h3><button class="link" data-pop="recent">Last 30 days</button></div><div class="list">' +
         (recent.length ? recent.map(function (e) {
-          return '<div class="li"><div class="ic" style="background:' + (SEC_COLOR[e.section] || '#8792A6') + '">' + icon(e.type === 'Re-enrollment' ? 'refresh' : 'star') + '</div>' +
+          return '<div class="li stat-click" data-pop="recent"><div class="ic" style="background:' + (SEC_COLOR[e.section] || '#8792A6') + '">' + icon(e.type === 'Re-enrollment' ? 'refresh' : 'star') + '</div>' +
             '<div class="tx"><b>' + esc(e.name) + '</b><span>' + esc(e.type) + ' • ' + esc(e.program) + ' ' + esc(e.package) + '</span></div>' +
             '<div class="meta">' + absLabel(e.start, true) + '<br>' + peso(e.net) + '</div></div>';
         }).join('') : '<div class="empty-state">No enrollments yet.</div>') + '</div></div>' +
@@ -651,7 +673,8 @@ function renderDashboard(el) {
       '<div class="card"><div class="card-h"><h3>Program Performance</h3><span class="pill">' + mname + '</span></div><div class="tbl-wrap"><table><thead><tr><th>Program</th><th class="num">Students</th><th class="num">Sales / mo</th><th class="num">Share</th></tr></thead><tbody>' +
         progRows.map(function (p) { return '<tr><td><span class="badge ' + ({ 'Toddlers Group': '', 'Preschool Group': 'teal', 'One-on-One Tutoring': 'navy' })[p.sec] + '">' + esc(p.sec.replace(' Group', '').replace(' Tutoring', '')) + '</span></td><td class="num">' + p.c.count + '</td><td class="num">' + peso(p.c.equiv) + '</td><td class="num">' + pct(p.c.share) + '</td></tr>'; }).join('') +
         '</tbody></table></div></div>' +
-      '<div class="card"><div class="card-h"><h3>Top Packages</h3><span class="pill">' + mname + '</span></div><div class="list">' +
+      '<div class="card"><div class="card-h"><h3>Top Packages</h3><span class="pill">' + mname + '</span></div>' +
+        '<p class="muted" style="margin:-6px 0 8px;font-size:12px">The 5 packages with the most students attending in ' + mname + ' (new and continuing). The amount is their equivalent sales per month (price ÷ package months).</p><div class="list">' +
         (top.length ? top.map(function (t) { return '<div class="li"><div class="avatar ' + (t.sec === 'Preschool Group' ? 'teal' : '') + '">' + t.n + '</div><div class="tx"><b>' + esc(t.l) + '</b><span>' + t.n + ' student' + (t.n > 1 ? 's' : '') + '</span></div><div class="meta">' + peso(t.v) + '<br>per month</div></div>'; }).join('') : '<div class="empty-state">No active students this month.</div>') +
       '</div></div>' +
     '</div>' +
@@ -682,8 +705,43 @@ function renderDashboard(el) {
       { label: 'Dropped', data: six.map(function (x) { return x.dropped; }), backgroundColor: '#1F2A44', borderRadius: 8 }] },
     options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { precision: 0 }, grid: { color: '#EEF2F7' } } } } });
 }
+// Dashboard popups: enrollments starting this month, and enrollments registered in the last 30 days
+function enrListHtml(list, showStart) {
+  if (!list.length) return '<div class="empty-state">None.</div>';
+  return '<div class="tbl-wrap"><table><thead><tr><th>Student</th><th>Type</th><th>Program</th>' + (showStart ? '<th>Starts</th>' : '') + '<th class="num">Net</th>' +
+    (S.data.canEditSettings ? '<th>Registered / edited</th>' : '') + '</tr></thead><tbody>' +
+    list.map(function (e) {
+      return '<tr class="click" data-sid="' + esc(e.sid) + '"><td><b style="font-weight:600">' + esc(e.name) + '</b><br><span class="muted" style="font-size:12px">' + esc(e.sid) + '</span></td>' +
+        '<td>' + (e.type === 'Re-enrollment' ? '<span class="badge teal">Re-enrolled</span>' : '<span class="badge">New</span>') + (e.status === 'Dropped' ? ' <span class="badge warn">Dropped</span>' : '') + '</td>' +
+        '<td>' + esc(e.program) + '<br><span class="muted" style="font-size:12px">' + esc(e.package) + '</span></td>' +
+        (showStart ? '<td>' + absLabel(e.start, true) + '</td>' : '') + '<td class="num">' + peso(e.net) + '</td>' +
+        (S.data.canEditSettings ? '<td>' + whenHtml(e) + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+}
+function openPop(kind) {
+  var box = document.getElementById('modalBox'); box.className = 'modal-box'; var title, body;
+  if (kind === 'new') {
+    var a = curAbs();
+    var starts = S.enr.filter(function (e) { return e.live && e.start === a; }).sort(function (x, y) { return x.name.localeCompare(y.name); });
+    var nw = starts.filter(function (e) { return e.type !== 'Re-enrollment'; }), re = starts.filter(function (e) { return e.type === 'Re-enrollment'; });
+    title = 'New enrollments — ' + absLabel(a);
+    body = '<p class="muted" style="margin:0 0 12px;font-size:13px">Packages that start in ' + absLabel(a) + ': ' + nw.length + ' new student' + (nw.length === 1 ? '' : 's') + ', ' + re.length + ' re-enrolled.</p>' +
+      '<h3 style="margin:8px 0">New students (' + nw.length + ')</h3>' + enrListHtml(nw, false) +
+      '<h3 style="margin:18px 0 8px">Re-enrolled (' + re.length + ')</h3>' + enrListHtml(re, false);
+  } else {
+    var since = NOW.getTime() - 30 * 864e5;
+    var rec = S.enr.filter(function (e) { var d = new Date(e.date); return e.live && !isNaN(d) && d.getTime() >= since; })
+      .sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); });
+    title = 'Recent enrollments — last 30 days';
+    body = '<p class="muted" style="margin:0 0 12px;font-size:13px">' + rec.length + ' enrollment' + (rec.length === 1 ? '' : 's') + ' registered since ' + fmtDate(new Date(since).toISOString()) + ', newest first.</p>' + enrListHtml(rec, true);
+  }
+  box.innerHTML = '<div class="modal-h"><h2>' + esc(title) + '</h2><button class="icon-btn x" data-close aria-label="Close">' + icon('x') + '</button></div>' + body +
+    '<div class="btns"><button class="btn ghost" data-close>Close</button></div>';
+  showModal();
+}
 function statCard(n, lbl, sub, page, hi) {
-  return '<button class="stat' + (hi ? ' hi' : '') + '" data-go="' + page + '"><div><div class="num">' + n + '</div><div class="lbl">' + lbl + '</div><div class="sub">' + esc(sub) + '</div></div><span class="arrow">' + icon('arrow') + '</span></button>';
+  var tgt = page.indexOf('pop:') === 0 ? 'data-pop="' + page.slice(4) + '"' : 'data-go="' + page + '"';
+  return '<button class="stat' + (hi ? ' hi' : '') + '" ' + tgt + '><div><div class="num">' + n + '</div><div class="lbl">' + lbl + '</div><div class="sub">' + esc(sub) + '</div></div><span class="arrow">' + icon('arrow') + '</span></button>';
 }
 function calendarHtml() {
   var base = new Date(NOW.getFullYear(), NOW.getMonth() + S.calOffset, 1);
@@ -724,12 +782,12 @@ function renderEnroll(el) {
     return ys.map(function (y) { return '<option ' + (y === Number(sel || start) ? 'selected' : '') + '>' + y + '</option>'; }).join('');
   };
   el.innerHTML = '<div class="form-grid"><div class="card">' +
-    (ed ? '<div class="edit-banner"><span>Editing ' + esc(ed.eid) + ' • ' + esc(ed.name) + '</span><button class="btn sm ghost" id="cancelEdit">Stop editing</button></div>' : '') +
+    (ed ? '<div class="edit-banner"><span>Editing ' + esc(ed.eid) + ' • ' + esc(ed.name) + (S.data.canEditSettings ? '<br>' + whenHtml(ed) : '') + '</span><button class="btn sm ghost" id="cancelEdit">Stop editing</button></div>' : '') +
     (pf.name && !ed ? '<div class="edit-banner"><span>Re-enrolling ' + esc(pf.name) + ' — choose the new program and package</span></div>' : '') +
     '<div class="fields">' +
       '<div class="field"><label for="fProgram">Program</label><select id="fProgram"><option value="">Choose a program…</option>' + progs.map(function (p) { return '<option ' + (p.program === v.program ? 'selected' : '') + '>' + esc(p.program) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label for="fPackage">Package</label><select id="fPackage"></select></div>' +
-      '<div class="field full"><label for="fName">Full name</label><input id="fName" value="' + esc(v.name) + '" placeholder="e.g. Juan Dela Cruz"><span class="hint" id="returning"></span></div>' +
+      '<div class="field full sugg-wrap"><label for="fName">Full name</label><input id="fName" value="' + esc(v.name) + '" placeholder="e.g. Juan Dela Cruz" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="nameSugg"><div class="sugg" id="nameSugg" role="listbox"></div><span class="hint" id="returning"></span></div>' +
       '<div class="field"><label for="fStartMonth">Start month</label><select id="fStartMonth">' + selMonthOptions(Number(v.startMonth)) + '</select></div>' +
       '<div class="field"><label for="fStartYear">Start year</label><select id="fStartYear">' + yearOpts(v.startYear) + '</select></div>' +
       (!ed && !pf.name && S.enr.length ? '<div class="field full" style="margin-top:-8px"><span class="hint">Start month and year are suggested from the last student added — change them if needed.</span></div>' : '') +
@@ -776,8 +834,48 @@ function renderEnroll(el) {
   $('fProgram').onchange = function () { $('fPackage').value = ''; v.package = ''; fillPackages(); update(); };
   ['fPackage', 'fStartMonth', 'fStartYear', 'fStatus', 'fLastMonth', 'fLastYear'].forEach(function (id) { if ($(id)) $(id).onchange = update; });
   if ($('fLastYear')) $('fStartYear').onchange = function () { $('fLastYear').innerHTML = lastYearOpts($('fStartYear').value, $('fLastYear').value); update(); };
-  ['fName', 'fDiscount'].forEach(function (id) { $(id).oninput = update; });
-  $('fName').onblur = function () { $('fName').value = properName($('fName').value); update(); };
+  $('fDiscount').oninput = update;
+  // Suggest students already in the system while typing (re-enrollments: pick instead of retyping)
+  var sugg = [], sel = -1;
+  function nameMatches(q) {
+    var toks = q.toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(String); if (!toks.length || q.trim().length < 2) return [];
+    var exact = q.trim().replace(/\s+/g, ' ').toLowerCase();
+    return students().map(function (st) {
+      var nt = st.name.toLowerCase().replace(/[.,]/g, ' ').split(/\s+/).filter(String), low = st.name.toLowerCase();
+      if (low === exact) return null;
+      var hit = toks.every(function (t) { return nt.some(function (w) { return w.indexOf(t) === 0; }); });
+      if (!hit && low.indexOf(exact) < 0) return null;
+      return { st: st, score: (low.indexOf(exact) === 0 ? 0 : nt[0].indexOf(toks[0]) === 0 ? 1 : 2) };
+    }).filter(Boolean).sort(function (x, y) { return x.score - y.score || x.st.name.localeCompare(y.st.name); }).slice(0, 6).map(function (x) { return x.st; });
+  }
+  function showSugg() {
+    if (ed) return;
+    sugg = nameMatches($('fName').value); sel = -1;
+    var box = $('nameSugg');
+    if (!sugg.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="hd">Already enrolled — pick to re-enroll</div>' + sugg.map(function (st, i) {
+      var last = st.list[st.list.length - 1];
+      return '<button type="button" role="option" data-i="' + i + '"><div class="avatar">' + esc(initials(st.name)) + '</div><div class="tx"><b>' + esc(st.name) + '</b><span>' + esc(st.sid) +
+        (last ? ' • last: ' + esc(last.program) + ' ' + esc(last.package) + ', ' + absLabel(last.start, true) : '') + '</span></div></button>';
+    }).join('');
+    box.classList.add('show');
+  }
+  function pick(i) {
+    var st = sugg[i]; if (!st) return;
+    $('fName').value = st.name; $('nameSugg').classList.remove('show');
+    update();
+  }
+  function mark() { Array.prototype.forEach.call($('nameSugg').querySelectorAll('button'), function (b, i) { b.classList.toggle('on', i === sel); }); }
+  $('fName').oninput = function () { update(); showSugg(); };
+  $('fName').onkeydown = function (ev) {
+    if (!$('nameSugg').classList.contains('show')) return;
+    if (ev.key === 'ArrowDown') { sel = Math.min(sel + 1, sugg.length - 1); mark(); ev.preventDefault(); }
+    else if (ev.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); mark(); ev.preventDefault(); }
+    else if (ev.key === 'Enter' && sel >= 0) { pick(sel); ev.preventDefault(); }
+    else if (ev.key === 'Escape') $('nameSugg').classList.remove('show');
+  };
+  $('nameSugg').onmousedown = function (ev) { var b = ev.target.closest('button[data-i]'); if (b) { ev.preventDefault(); pick(Number(b.getAttribute('data-i'))); } };
+  $('fName').onblur = function () { $('nameSugg').classList.remove('show'); $('fName').value = properName($('fName').value); update(); };
   $('clearBtn').onclick = function () { go('enroll'); };
   if ($('cancelEdit')) $('cancelEdit').onclick = function () { go('enroll'); };
   if ($('cancelBtn')) $('cancelBtn').onclick = function () { confirmCancel(ed); };
@@ -862,10 +960,10 @@ function openProfile(sid) {
   box.innerHTML = '<div class="modal-h"><div class="avatar lg">' + esc(initials(s.name)) + '</div><div><h2>' + esc(s.name) + '</h2><span class="muted">' + esc(s.sid) + '</span></div>' +
     '<button class="icon-btn x" data-close aria-label="Close">' + icon('x') + '</button></div>' +
     '<div class="mini-stats"><div><small>Total spent</small><b>' + peso(spent) + '</b></div><div><small>Enrollments</small><b>' + live.length + '</b></div><div><small>Months enrolled</small><b>' + months + '</b></div><div><small>First enrolled</small><b>' + (live.length ? absLabel(live[0].start, true) : '—') + '</b></div></div>' +
-    '<div class="tbl-wrap"><table><thead><tr><th>Enrollment</th><th>Type</th><th>Program</th><th>Months</th><th class="num">Net</th><th>Status</th><th></th></tr></thead><tbody>' +
+    '<div class="tbl-wrap"><table><thead><tr><th>Enrollment</th><th>Type</th><th>Program</th><th>Months</th><th class="num">Net</th><th>Status</th>' + (S.data.canEditSettings ? '<th>Registered / edited</th>' : '') + '<th></th></tr></thead><tbody>' +
     s.list.map(function (e) {
       var st = e.status === 'Dropped' ? '<span class="badge warn">Dropped</span>' : e.status === 'Cancelled' ? '<span class="badge bad">Cancelled</span>' : '<span class="badge good">Active</span>';
-      return '<tr><td>' + esc(e.eid) + '</td><td>' + esc(e.type) + '</td><td>' + esc(e.program) + '<br><span class="muted" style="font-size:12px">' + esc(e.package) + '</span></td><td>' + absLabel(e.start, true) + (e.lastAbs > e.start ? ' – ' + absLabel(e.lastAbs, true) : '') + '</td><td class="num">' + peso(e.net) + '</td><td>' + st + '</td><td>' +
+      return '<tr><td>' + esc(e.eid) + '</td><td>' + esc(e.type) + '</td><td>' + esc(e.program) + '<br><span class="muted" style="font-size:12px">' + esc(e.package) + '</span></td><td>' + absLabel(e.start, true) + (e.lastAbs > e.start ? ' – ' + absLabel(e.lastAbs, true) : '') + '</td><td class="num">' + peso(e.net) + '</td><td>' + st + '</td>' + (S.data.canEditSettings ? '<td>' + whenHtml(e) + '</td>' : '') + '<td>' +
         (e.live ? '<button class="btn sm ghost" data-edit="' + esc(e.eid) + '">Edit / Drop</button>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<div class="btns"><button class="btn primary" data-reenroll="' + esc(s.sid) + '">Re-enroll</button><button class="btn ghost" data-close>Close</button>' +
@@ -1375,9 +1473,10 @@ function ask(title, msg, okLabel, onOk, onNo) {
 
 /* ---------------- events ---------------- */
 document.addEventListener('click', function (ev) {
-  var t = ev.target.closest('#duesAll,[data-dues],[data-page],[data-go],[data-sid],[data-reenroll],[data-edit],[data-close],[data-filter],[data-cal],#quickAdd,#menuBtn,#scrim');
+  var t = ev.target.closest('#duesAll,[data-pop],[data-dues],[data-page],[data-go],[data-sid],[data-reenroll],[data-edit],[data-close],[data-filter],[data-cal],#quickAdd,#menuBtn,#scrim');
   if (!t) { if (!ev.target.closest('.search')) document.getElementById('searchResults').classList.remove('show'); if (ev.target.id === 'modal') hideModal(); return; }
   if (t.id === 'duesAll') { openDuesAllModal(); return; }
+  if (t.hasAttribute('data-pop')) { openPop(t.getAttribute('data-pop')); return; }
   if (t.hasAttribute('data-dues')) { openDuesModal(Number(t.getAttribute('data-dues'))); return; }
   if (t.hasAttribute('data-page')) { ev.preventDefault(); go(t.getAttribute('data-page')); }
   else if (t.hasAttribute('data-go')) go(t.getAttribute('data-go'));

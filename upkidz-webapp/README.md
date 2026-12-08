@@ -18,10 +18,15 @@ The whole project is **two files**:
   of those pages and the others follow (the year is the selector at the top right).
 - **Dashboard:** active students, new enrollments, equivalent sales, total dues; students per program;
   sales and dues for the last 8 months; enrollment flow; recent enrollments; program performance; top
-  packages; calendar; **renewals due** (one-click Re-enroll); recent activity.
+  packages; calendar; **renewals due** (one-click Re-enroll); recent activity. Click **New Enrollments** for the
+  list of new and re-enrolled students whose package starts that month; click **Recent Enrollments** for
+  everything registered in the last 30 days. **Top Packages** = the 5 packages with the most students attending
+  that month, with their equivalent sales per month. Owners and co-owners also see when each enrollment was
+  registered and last edited (in these lists and in the student profile).
 - **Add Student:** program, package, name (capitalised automatically), start month and year (suggested from
   the last student added; the year can be last year, this year or next year), and discount. The live summary shows duration, fee, net price and per month, and
-  flags returning students and packages that continue into next year.
+  flags returning students and packages that continue into next year. While typing a name, students already
+  in the system are suggested (pick one with the mouse or arrow keys + Enter) so re-enrollments need no retyping.
 - **Students:** search, filters, and **Sort by** (top right): name, first month enrolled, last month attended,
   total spent, or total enrollments; the arrow button flips the order. A profile shows each student's history, with **Edit / Drop**, **Cancel**
   and **Re-enroll**. The owner and co-owners also see **Delete student** (removes the student and all their
