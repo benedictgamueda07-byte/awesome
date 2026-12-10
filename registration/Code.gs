@@ -33,6 +33,11 @@ const LINK_HEADERS = ['Link ID', 'Label', 'Created', 'Max Registrations', 'Activ
 const PROGRAM_HEADERS = ['Program ID', 'Name', 'Description', 'Shown to Parents'];
 const PROMO_HEADERS = ['Promo ID', 'Name', 'Details', 'Start Date', 'End Date', 'Link ID', 'Active'];
 const STATUSES = ['New', 'Confirmed', 'Cancelled'];
+const DEFAULT_PROGRAMS = [        // added once, when the Programs tab is first created
+  ['Toddler', 'Ages 2–3'],
+  ['Nursery', 'Ages 3–4'],
+  ['Kindergarten', 'Ages 4–5']
+];
 
 /* =====================================================================
    Pages
@@ -395,7 +400,15 @@ function getLinkSheet_() {
 }
 
 function getProgramSheet_() {
-  return ensureSheet_(PROGRAM_SHEET, PROGRAM_HEADERS, '#F96419');
+  const isNew = !getSpreadsheet_().getSheetByName(PROGRAM_SHEET);
+  const sheet = ensureSheet_(PROGRAM_SHEET, PROGRAM_HEADERS, '#F96419');
+  if (isNew) {
+    // Starter programs so the dropdown shows right away. Edit or hide them in Staff login > Programs.
+    const id = () => Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+    sheet.getRange(2, 1, DEFAULT_PROGRAMS.length, 4)
+      .setValues(DEFAULT_PROGRAMS.map(g => [id(), g[0], g[1], true]));
+  }
+  return sheet;
 }
 
 function getPromoSheet_() {
