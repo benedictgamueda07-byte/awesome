@@ -187,7 +187,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--hover)}
 
 /* ---------- Page: parent registration ---------- */
 body{background:var(--bg)}
-.reg{max-width:1080px;margin:0 auto;padding:16px}
+.reg{max-width:760px;margin:0 auto;padding:16px}
 .reg .main{margin:0}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .brand .logo{padding:0}
@@ -199,12 +199,8 @@ body{background:var(--bg)}
 .field.invalid input,.field.invalid textarea{border-color:var(--bad)}
 .field .err{font-size:11.5px;color:var(--bad);display:none}
 .field.invalid .err{display:block}
-.summary .line span:last-child{text-align:right;max-width:60%;overflow-wrap:anywhere;font-weight:500}
-.summary .line .empty{color:var(--muted);font-weight:400}
-.actions{display:flex;gap:8px;margin-top:16px}
-.actions .btn{flex:1}
+.actions{display:flex;gap:8px;justify-content:flex-end}
 .done-ico{width:56px;height:56px;border-radius:50%;background:var(--good-soft);color:var(--good);display:grid;place-items:center;margin-bottom:12px}
-.ref{display:inline-block;margin-top:6px;font-size:20px;font-weight:700;color:var(--orange);letter-spacing:.02em}
 .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
@@ -222,8 +218,7 @@ body{background:var(--bg)}
     <div class="topbar"><h1 class="page-title">Register your child</h1></div>
     <p class="muted intro">Fill in the details below. Fields marked <span class="req">*</span> are required.</p>
 
-    <form id="regForm" class="split" novalidate>
-      <div class="stack">
+    <form id="regForm" class="stack" novalidate>
         <section class="card">
           <div class="card-head">
             <span class="sec-num">1</span>
@@ -271,22 +266,11 @@ body{background:var(--bg)}
             </div>
           </div>
         </section>
-      </div>
 
-      <aside class="card summary sticky">
-        <div class="card-head"><h2 class="card-title">Review</h2><span class="pill" id="count">0 of 5</span></div>
-        <div class="line"><span class="muted">Student</span><span data-sum="studentName"></span></div>
-        <div class="line"><span class="muted">Birthday</span><span data-sum="birthday"></span></div>
-        <div class="line"><span class="muted">Address</span><span data-sum="address"></span></div>
-        <div class="line"><span class="muted">Parent / guardian</span><span data-sum="parentName"></span></div>
-        <div class="line"><span class="muted">Contact</span><span data-sum="contact"></span></div>
-        <div id="status" class="missing">5 fields still needed</div>
-        <div class="actions">
-          <button type="button" class="btn" id="clearBtn">Clear</button>
-          <button type="submit" class="btn primary" id="submitBtn">Submit registration</button>
-        </div>
-        <p class="note" style="margin:12px 0 0">By submitting, you confirm the details are correct.</p>
-      </aside>
+      <div class="actions">
+        <button type="button" class="btn" id="clearBtn">Clear</button>
+        <button type="submit" class="btn primary" id="submitBtn">Submit registration</button>
+      </div>
     </form>
 
     <div class="footer"><span>© UpKidz</span><span>Need help? Contact the school office.</span></div>
@@ -297,8 +281,7 @@ body{background:var(--bg)}
   <div class="modal-box">
     <div class="done-ico"><svg class="ico" viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h2 id="doneTitle">Registration received</h2>
-    <p class="muted" style="margin:0">Thank you! <b id="doneName"></b> is now registered. Please keep your reference number:</p>
-    <span class="ref" id="doneRef"></span>
+    <p class="muted" style="margin:0">Thank you! <b id="doneName"></b> is now registered. We'll contact you if we need anything else.</p>
     <div class="modal-actions">
       <button class="btn primary" id="newBtn">Register another child</button>
     </div>
@@ -331,10 +314,6 @@ body{background:var(--bg)}
   };
   function ok(id){ return checks[id](val(id)); }
 
-  function fmtDate(v){
-    var p = v.split('-'); var d = new Date(+p[0], +p[1]-1, +p[2]);
-    return d.toLocaleDateString(undefined, {year:'numeric', month:'long', day:'numeric'});
-  }
   function age(v){
     var p = v.split('-').map(Number); var y = now.getFullYear() - p[0];
     if (now.getMonth()+1 < p[1] || (now.getMonth()+1 === p[1] && now.getDate() < p[2])) y--;
@@ -346,18 +325,10 @@ body{background:var(--bg)}
     ids.forEach(function(id){
       var good = ok(id); if (good) done++;
       el[id].closest('.field').classList.toggle('invalid', !!touched[id] && !good);
-      var out = document.querySelector('[data-sum="' + id + '"]');
-      var v = val(id);
-      if (good) { out.textContent = id === 'birthday' ? fmtDate(v) : v; out.className = ''; }
-      else { out.textContent = '—'; out.className = 'empty'; }
     });
     var a = ok('birthday') ? age(val('birthday')) : null;
     document.getElementById('age').value = a === null ? '' : (a < 1 ? 'Under 1 year' : a + (a === 1 ? ' year old' : ' years old'));
-    document.getElementById('count').textContent = done + ' of ' + ids.length;
-    var st = document.getElementById('status'); var left = ids.length - done;
-    st.className = left ? 'missing' : 'ready';
-    st.textContent = left ? left + (left === 1 ? ' field' : ' fields') + ' still needed' : 'All set — ready to submit';
-    return left === 0;
+    return done === ids.length;
   }
 
   ids.forEach(function(id){
@@ -391,10 +362,9 @@ body{background:var(--bg)}
     var data = {}; ids.forEach(function(id){ data[id] = val(id); });
     setBusy(true);
     google.script.run
-      .withSuccessHandler(function(res){
+      .withSuccessHandler(function(){
         setBusy(false);
         document.getElementById('doneName').textContent = data.studentName;
-        document.getElementById('doneRef').textContent = res.reference;
         document.getElementById('doneModal').hidden = false;
         document.getElementById('newBtn').focus();
       })

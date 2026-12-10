@@ -15,7 +15,7 @@
 const SHEET_ID = '';                 // leave blank when the script is bound to the sheet
 const SHEET_NAME = 'Registrations';
 const HEADERS = [
-  'Timestamp', 'Reference No.',
+  'Timestamp',
   'Student Full Name', 'Birthday', 'Address',
   'Parent/Guardian Name', 'Contact Number'
 ];
@@ -35,17 +35,15 @@ function submitRegistration(data) {
   lock.waitLock(20000);
   try {
     const sheet = getSheet_();
-    const ref = makeReference_(sheet);
     sheet.appendRow([
       new Date(),
-      ref,
       clean.studentName,
       clean.birthday,
       clean.address,
       clean.parentName,
       "'" + clean.contact          // keep leading zeros / "+" as text
     ]);
-    return { ok: true, reference: ref };
+    return { ok: true };
   } finally {
     lock.releaseLock();
   }
@@ -98,13 +96,8 @@ function getSheet_() {
       .setFontWeight('bold').setBackground('#F96419').setFontColor('#FFFFFF');
     sheet.setFrozenRows(1);
     sheet.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm');
-    sheet.getRange('D:D').setNumberFormat('mmm d, yyyy');
+    sheet.getRange('C:C').setNumberFormat('mmm d, yyyy');
   }
   return sheet;
 }
 
-function makeReference_(sheet) {
-  const year = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy');
-  const n = Math.max(sheet.getLastRow(), 1);   // header row counts as 1, so first entry = 0001
-  return 'UK-' + year + '-' + String(n).padStart(4, '0');
-}
