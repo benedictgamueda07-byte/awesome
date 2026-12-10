@@ -248,6 +248,7 @@ body.page-form{background:var(--bg)}
 .promo-banner b{color:var(--orange-600)}
 .promo-banner small{display:block;color:var(--muted);margin-top:2px}
 .promo-ico{width:38px;height:38px;border-radius:12px;background:var(--orange);color:#fff;display:grid;place-items:center;flex:none}
+.setup-note{margin:0 0 14px;border-radius:12px;padding:10px 12px;background:var(--teal-soft);color:var(--teal-700);font-size:13px;font-weight:500}
 .promo-note{margin:12px 0 0;border-radius:12px;padding:10px 12px;font-weight:600;background:var(--orange-soft);color:var(--orange-600)}
 </style>
 </head>
@@ -258,9 +259,15 @@ body.page-form{background:var(--bg)}
   <form class="card" id="loginForm">
     <div class="logo">UpKidz</div>
     <div class="logo-sub">Registrations · Staff</div>
+    <p class="setup-note" id="setupNote" hidden>Welcome! Create a staff passcode to protect the dashboard. Share it only with school staff — you can change it later.</p>
     <div class="field">
-      <label for="pass">Staff passcode</label>
+      <label for="pass" id="passLabel">Staff passcode</label>
       <input id="pass" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="field" id="pass2Field" hidden style="margin-top:12px">
+      <label for="pass2">Type it again</label>
+      <input id="pass2" type="password" autocomplete="new-password">
+      <span class="hint">At least 6 characters.</span>
     </div>
     <button class="btn primary" style="width:100%;margin-top:14px" id="loginBtn">Open dashboard</button>
     <p class="note" style="margin:12px 0 0">Only school staff should have this passcode.</p>
@@ -288,6 +295,8 @@ body.page-form{background:var(--bg)}
     <div class="nav nav-bottom">
       <a href="#" id="sheetLink" target="_blank" rel="noopener">
         <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>Open Google Sheet</a>
+      <a href="#" id="passBtn">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg>Change passcode</a>
       <a href="#" id="lockBtn">
         <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 018 0V11"/></svg>Lock</a>
     </div>
@@ -468,11 +477,33 @@ body.page-form{background:var(--bg)}
   </main>
 </div>
 
+<div class="modal" id="passModal" hidden role="dialog" aria-modal="true" aria-labelledby="passTitle">
+  <form class="modal-box" id="passForm">
+    <h2 id="passTitle">Change staff passcode</h2>
+    <div class="stack" style="gap:12px">
+      <div class="field">
+        <label for="np1">New passcode</label>
+        <input id="np1" type="password" autocomplete="new-password">
+        <span class="hint">At least 6 characters. Tell other staff the new passcode.</span>
+      </div>
+      <div class="field">
+        <label for="np2">Type it again</label>
+        <input id="np2" type="password" autocomplete="new-password">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="passCancel">Cancel</button>
+      <button class="btn primary" id="passSave">Save passcode</button>
+    </div>
+  </form>
+</div>
+
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
 (function(){
   var $ = function(s){ return document.querySelector(s); };
+  var setupMode = false;
   var pass = sessionStorage.getItem('upk_pass') || '';
   var data = null;
   var TITLES = { dashboard:'Dashboard', registrations:'Registrations', programs:'Programs', promos:'Promos', links:'Registration links' };
@@ -549,14 +580,55 @@ body.page-form{background:var(--bg)}
       $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
     });
   }
+  function showSetup(on){
+    setupMode = on;
+    $('#setupNote').hidden = !on; $('#pass2Field').hidden = !on;
+    $('#passLabel').textContent = on ? 'Create a staff passcode' : 'Staff passcode';
+    $('#pass').autocomplete = on ? 'new-password' : 'current-password';
+    $('#loginBtn').textContent = on ? 'Create passcode' : 'Open dashboard';
+  }
+  function checkStatus(){
+    google.script.run.withSuccessHandler(function(st){ showSetup(!!(st && st.needsSetup)); $('#pass').focus(); })
+      .withFailureHandler(function(){ $('#pass').focus(); }).adminStatus();
+  }
   $('#loginForm').addEventListener('submit', function(e){
     e.preventDefault();
+    if (setupMode) {
+      var p1 = $('#pass').value, p2 = $('#pass2').value;
+      if (p1.length < 6) { toast('The passcode must be at least 6 characters.', true); return; }
+      if (p1 !== p2) { toast('The two passcodes do not match.', true); $('#pass2').focus(); return; }
+      var done1 = busy($('#loginBtn'), 'Saving…');
+      google.script.run.withSuccessHandler(function(d){
+        pass = p1; sessionStorage.setItem('upk_pass', pass); done1(); showSetup(false);
+        $('#loginView').hidden = true; $('#appView').hidden = false; $('#sheetLink').href = d.sheetUrl;
+        setData(d); toast('Passcode created. Keep it safe!');
+      }).withFailureHandler(function(err){ done1(); toast(err.message, true); checkStatus(); }).adminSetupPasscode(p1);
+      return;
+    }
     pass = $('#pass').value;
     var done = busy($('#loginBtn'), 'Opening…');
     load().catch(fail).then(done);
   });
   $('#lockBtn').addEventListener('click', function(e){ e.preventDefault(); lock(); });
-  if (pass) load().catch(function(){ lock(); }); else $('#pass').focus();
+  if (pass) load().catch(function(){ lock(); checkStatus(); }); else checkStatus();
+
+  /* ---------- change passcode ---------- */
+  function closePass(){ $('#passModal').hidden = true; $('#np1').value = ''; $('#np2').value = ''; }
+  $('#passBtn').addEventListener('click', function(e){
+    e.preventDefault(); document.body.classList.remove('nav-open');
+    $('#passModal').hidden = false; $('#np1').focus();
+  });
+  $('#passCancel').addEventListener('click', closePass);
+  $('#passForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var p1 = $('#np1').value, p2 = $('#np2').value;
+    if (p1.length < 6) { toast('The passcode must be at least 6 characters.', true); $('#np1').focus(); return; }
+    if (p1 !== p2) { toast('The two passcodes do not match.', true); $('#np2').focus(); return; }
+    var done = busy($('#passSave'), 'Saving…');
+    call('adminChangePasscode', p1).then(function(){
+      pass = p1; sessionStorage.setItem('upk_pass', pass); done(); closePass(); toast('Passcode changed');
+    }).catch(function(err){ done(); fail(err); });
+  });
 
   /* ---------- navigation ---------- */
   function show(view){

@@ -9,8 +9,8 @@
  * Setup:
  *  1. Open a Google Sheet > Extensions > Apps Script. Paste Code.gs, then add an HTML file
  *     named "Index" and paste Index.html.
- *  2. Project Settings (gear icon) > Script Properties > Add property
- *       ADMIN_PASSCODE = a passcode for staff
+ *  2. Staff passcode: open Staff login right after deploying and create one there.
+ *     Change it any time from the staff page (Change passcode).
  *  3. Deploy > New deployment > Web app
  *       Execute as: Me   ·   Who has access: Anyone   (parents need no Google account)
  *  4. Parent form: the web app URL (or a generated link). Staff page: "Staff login" at the
@@ -366,12 +366,44 @@ function adminSetStatus(pass, row, stamp, status) {
   return { ok: true };
 }
 
+/** Tells the staff page whether a passcode still has to be created. */
+function adminStatus() {
+  return { needsSetup: !PropertiesService.getScriptProperties().getProperty('ADMIN_PASSCODE') };
+}
+
+/** First-time setup: only works while no passcode exists. */
+function adminSetupPasscode(newPass) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    if (props.getProperty('ADMIN_PASSCODE')) throw new Error('A passcode is already set. Please log in.');
+    props.setProperty('ADMIN_PASSCODE', checkNewPass_(newPass));
+  } finally {
+    lock.releaseLock();
+  }
+  return adminGetData(newPass);
+}
+
+function adminChangePasscode(pass, newPass) {
+  checkPass_(pass);
+  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSCODE', checkNewPass_(newPass));
+  return { ok: true };
+}
+
+function checkNewPass_(p) {
+  p = String(p || '');
+  if (p.length < 6) throw new Error('The passcode must be at least 6 characters.');
+  if (p.length > 64) throw new Error('The passcode is too long.');
+  return p;
+}
+
 function checkPass_(pass) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('admin_fails') || 0);
   if (fails >= 10) throw new Error('Too many wrong passcodes. Please try again in 15 minutes.');
   const real = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSCODE');
-  if (!real) throw new Error('No admin passcode is set yet. In Apps Script, add ADMIN_PASSCODE under Project Settings > Script Properties.');
+  if (!real) throw new Error('No staff passcode yet. Reload this page to create one.');
   if (String(pass || '') !== real) {
     cache.put('admin_fails', String(fails + 1), 900);
     throw new Error('Wrong passcode.');
