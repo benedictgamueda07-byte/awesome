@@ -9,12 +9,12 @@
  * Setup:
  *  1. Open a Google Sheet > Extensions > Apps Script. Paste Code.gs, then add an HTML file
  *     named "Index" and paste Index.html.
- *  2. Staff passcode: open Staff login right after deploying and create one there.
+ *  2. Staff passcode: click the "UpKidz" logo on the form right after deploying and create one there.
  *     Change it any time from the staff page (Change passcode).
  *  3. Deploy > New deployment > Web app
  *       Execute as: Me   ·   Who has access: Anyone   (parents need no Google account)
- *  4. Parent form: the web app URL (or a generated link). Staff page: "Staff login" at the
- *     bottom of the form, or <web app URL>?page=admin
+ *  4. Parent form: the web app URL (or a generated link). Staff page: click the "UpKidz" logo
+ *     at the top of the form, or <web app URL>?page=admin
  *     Generate parent links there; each link looks like <web app URL>?r=XXXXXXXXXXXX
  *
  * Data is kept in tabs that are created automatically: "Registrations", "Links", "Programs" and "Promos".
@@ -468,7 +468,7 @@ function getProgramSheet_() {
   const isNew = !getSpreadsheet_().getSheetByName(PROGRAM_SHEET);
   const sheet = ensureSheet_(PROGRAM_SHEET, PROGRAM_HEADERS, '#F96419');
   if (isNew) {
-    // Starter programs so the dropdown shows right away. Edit or hide them in Staff login > Programs.
+    // Starter programs so the dropdown shows right away. Edit or hide them in the staff page > Programs.
     const id = () => Utilities.getUuid().replace(/-/g, '').slice(0, 10);
     sheet.getRange(2, 1, DEFAULT_PROGRAMS.length, 4)
       .setValues(DEFAULT_PROGRAMS.map(g => [id(), g[0], g[1], true]));

@@ -242,6 +242,7 @@ body.page-form{background:var(--bg)}
 .reg .main{margin:0}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .brand .logo,.brand .logo-sub{padding:0}
+.logo-link{text-decoration:none}
 .intro{margin:4px 0 18px}
 .actions{display:flex;gap:8px;justify-content:flex-end}
 .promo-banner{display:flex;gap:12px;align-items:center;background:var(--orange-soft);color:var(--navy);border-radius:16px;padding:14px 16px;margin-bottom:6px}
@@ -976,7 +977,7 @@ body.page-form{background:var(--bg)}
 <div class="reg">
   <div class="brand">
     <div>
-      <div class="logo">UpKidz</div>
+      <a class="logo logo-link" href="<?= baseUrl ?>?page=admin" target="_top">UpKidz</a>
       <div class="logo-sub">Online Registration</div>
     </div>
   </div>
@@ -1075,7 +1076,7 @@ body.page-form{background:var(--bg)}
     </form>
     <? } ?>
 
-    <div class="footer"><span>© UpKidz</span><span>Need help? Contact the school office.</span><a class="right" href="<?= baseUrl ?>?page=admin" target="_top">Staff login</a></div>
+    <div class="footer"><span>© UpKidz</span><span>Need help? Contact the school office.</span></div>
   </main>
 </div>
 
