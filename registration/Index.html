@@ -264,6 +264,7 @@ body.page-form{background:var(--bg)}
     </div>
     <button class="btn primary" style="width:100%;margin-top:14px" id="loginBtn">Open dashboard</button>
     <p class="note" style="margin:12px 0 0">Only school staff should have this passcode.</p>
+    <p class="note" style="margin:6px 0 0"><a href="<?= baseUrl ?>" target="_top">← Back to the registration form</a></p>
   </form>
 </div>
 
@@ -637,7 +638,7 @@ body.page-form{background:var(--bg)}
     $('#fStatus').innerHTML = options(data.statuses, 'All statuses');
     $('#fProgram').innerHTML = options(data.programs, 'All programs', 'id', 'name');
     $('#fPromo').innerHTML = options(data.promos, 'All promos', 'id', 'name', '<option value="none">No promo</option>');
-    $('#fLink').innerHTML = options(data.links, 'All links', 'id', 'label');
+    $('#fLink').innerHTML = options(data.links, 'All links', 'id', 'label', '<option value="direct">Direct link</option>');
     ['#fStatus', '#fProgram', '#fPromo', '#fLink'].forEach(function(s, i){ $(s).value = keep[i]; if ($(s).selectedIndex < 0) $(s).value = ''; });
     $('#prLink').innerHTML = options(data.links, 'All registration links', 'id', 'label');
   }
@@ -648,7 +649,7 @@ body.page-form{background:var(--bg)}
       if (fs && r.status !== fs) return false;
       if (fg && r.programId !== fg) return false;
       if (fp === 'none' ? r.promoId : (fp && r.promoId !== fp)) return false;
-      if (fl && r.linkId !== fl) return false;
+      if (fl === 'direct' ? r.linkId : (fl && r.linkId !== fl)) return false;
       return !q || [r.student, r.parent, r.contact, r.address].join(' ').toLowerCase().indexOf(q) >= 0;
     });
     $('#regCount').textContent = rows.length + ' of ' + data.registrations.length;
@@ -911,7 +912,7 @@ body.page-form{background:var(--bg)}
     </form>
     <? } ?>
 
-    <div class="footer"><span>© UpKidz</span><span>Need help? Contact the school office.</span></div>
+    <div class="footer"><span>© UpKidz</span><span>Need help? Contact the school office.</span><a class="right" href="<?= baseUrl ?>?page=admin" target="_top">Staff login</a></div>
   </main>
 </div>
 

@@ -13,7 +13,8 @@
  *       ADMIN_PASSCODE = a passcode for staff
  *  3. Deploy > New deployment > Web app
  *       Execute as: Me   ·   Who has access: Anyone   (parents need no Google account)
- *  4. Staff page:  <web app URL>?page=admin
+ *  4. Parent form: the web app URL (or a generated link). Staff page: "Staff login" at the
+ *     bottom of the form, or <web app URL>?page=admin
  *     Generate parent links there; each link looks like <web app URL>?r=XXXXXXXXXXXX
  *
  * Data is kept in tabs that are created automatically: "Registrations", "Links", "Programs" and "Promos".
@@ -21,6 +22,7 @@
 
 const SHEET_ID = '';        // leave blank when the script is bound to the sheet
 const WEB_APP_URL = '';     // optional: paste the /exec URL if generated links show the wrong address
+const ALLOW_DIRECT = true;  // true: the plain web app address opens the form (tracked as "Direct link")
 const REG_SHEET = 'Registrations';
 const LINK_SHEET = 'Links';
 const PROMO_SHEET = 'Promos';
@@ -41,6 +43,7 @@ function doGet(e) {
   const t = HtmlService.createTemplateFromFile('Index');
   t.page = p.page === 'admin' ? 'admin' : 'form';
   t.token = ''; t.linkOk = false; t.linkMessage = ''; t.promo = null; t.programs = [];
+  t.baseUrl = webAppUrl_();
 
   if (t.page === 'form') {
     t.token = String(p.r || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
@@ -100,7 +103,9 @@ function submitRegistration(data) {
 /** Is this link usable? Returns { ok, message, link }. */
 function checkLink_(token) {
   const closed = 'This registration link is not active. Please ask the school for a new link.';
-  if (!token) return { ok: false, message: closed };
+  if (!token) {
+    return ALLOW_DIRECT ? { ok: true, link: { id: '', label: 'Direct link' } } : { ok: false, message: closed };
+  }
   const link = readLinks_().filter(l => l.id === token)[0];
   if (!link || !link.active) return { ok: false, message: closed };
   if (link.maxUses && countUses_(token) >= link.maxUses) {
