@@ -5,7 +5,7 @@
  *  1. Open a Google Sheet > Extensions > Apps Script.
  *  2. Paste this file into Code.gs and create an HTML file named "Index" with Index.html.
  *  3. Deploy > New deployment > Web app
- *       Execute as: Me   ·   Who has access: Anyone (or Anyone with Google account)
+ *       Execute as: Me   ·   Who has access: Anyone   (parents need no Google account)
  *  4. Share the web app URL with parents.
  *
  * Submissions are added to the "Registrations" tab (created automatically).
