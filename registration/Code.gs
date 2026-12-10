@@ -61,7 +61,7 @@ function doGet(e) {
     }
   }
   return t.evaluate()
-    .setTitle(t.page === 'admin' ? 'UpKidz · Registrations' : 'UpKidz · Student Registration')
+    .setTitle(t.page === 'admin' ? 'UpKidz · Registrations' : 'UpKidz Online Registration')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
