@@ -249,6 +249,30 @@ body.page-form{background:var(--bg)}
 .promo-banner small{display:block;color:var(--muted);margin-top:2px}
 .promo-ico{width:38px;height:38px;border-radius:12px;background:var(--orange);color:#fff;display:grid;place-items:center;flex:none}
 .setup-note{margin:0 0 14px;border-radius:12px;padding:10px 12px;background:var(--teal-soft);color:var(--teal-700);font-size:13px;font-weight:500}
+.congrats{position:relative;overflow:hidden;text-align:center}
+.congrats .promo-note{text-align:center}
+.party-ico{width:64px;height:64px;border-radius:50%;background:var(--orange-soft);color:var(--orange);display:grid;place-items:center;margin:4px auto 12px;animation:pop .4s ease}
+.party-ico .ico{width:32px;height:32px}
+.congrats h2{font-size:22px;margin-bottom:6px}
+.pay-box{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--teal-soft);color:var(--navy);text-align:left}
+.pay-box b{color:var(--teal-700)}
+.pay-box p{margin:4px 0 0;white-space:pre-line}
+.pay-box .btn{margin-top:10px}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;opacity:0;animation:fall 2.4s ease-in 1 forwards}
+.confetti i:nth-child(1){left:8%;background:var(--orange);animation-delay:.05s}
+.confetti i:nth-child(2){left:18%;background:var(--teal);animation-delay:.3s}
+.confetti i:nth-child(3){left:28%;background:var(--sun);animation-delay:.15s}
+.confetti i:nth-child(4){left:38%;background:var(--navy);animation-delay:.45s}
+.confetti i:nth-child(5){left:50%;background:var(--orange);animation-delay:.2s}
+.confetti i:nth-child(6){left:60%;background:var(--teal-700);animation-delay:.5s}
+.confetti i:nth-child(7){left:70%;background:var(--sun);animation-delay:.1s}
+.confetti i:nth-child(8){left:80%;background:var(--teal);animation-delay:.35s}
+.confetti i:nth-child(9){left:90%;background:var(--orange);animation-delay:.25s}
+.confetti i:nth-child(10){left:45%;background:var(--teal);animation-delay:.6s}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(340px) rotate(540deg)}}
+@keyframes pop{0%{transform:scale(.5)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}.party-ico{animation:none}}
 .promo-note{margin:12px 0 0;border-radius:12px;padding:10px 12px;font-weight:600;background:var(--orange-soft);color:var(--orange-600)}
 </style>
 </head>
@@ -291,6 +315,8 @@ body.page-form{background:var(--bg)}
         <svg class="ico" viewBox="0 0 24 24"><path d="M3 12V4.5A1.5 1.5 0 014.5 3H12l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg>Promos</a>
       <a href="#" data-view="links">
         <svg class="ico" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 006.4 0l3.2-3.2a4.5 4.5 0 00-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3.2 3.2a4.5 4.5 0 006.4 6.4l1.2-1.2"/></svg>Registration links</a>
+      <a href="#" data-view="settings">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</a>
     </nav>
     <div class="nav nav-bottom">
       <a href="#" id="sheetLink" target="_blank" rel="noopener">
@@ -343,7 +369,7 @@ body.page-form{background:var(--bg)}
       <div class="toolbar">
         <div class="search">
           <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input id="q" placeholder="Search student, parent, contact or address">
+          <input id="q" placeholder="Search student, parent, contact, email or address">
         </div>
         <select id="fStatus" aria-label="Filter by status"></select>
         <select id="fProgram" aria-label="Filter by program"></select>
@@ -441,6 +467,31 @@ body.page-form{background:var(--bg)}
       </div>
     </section>
 
+    <!-- Settings -->
+    <section class="view stack" id="view-settings" hidden>
+      <form class="card" id="setForm">
+        <div class="card-head"><h2 class="card-title">After a parent submits</h2></div>
+        <p class="hint" style="margin:0 0 14px">Parents see a "Congratulations!" popup with this online payment note.</p>
+        <div class="form">
+          <div class="field full">
+            <label for="sNote">Online payment note</label>
+            <textarea id="sNote" maxlength="400" placeholder="e.g. For online payment, please message us and we will send you the payment details."></textarea>
+          </div>
+          <div class="field full">
+            <label for="sUrl">"Message us" button link (optional)</label>
+            <input id="sUrl" maxlength="300" placeholder="e.g. https://m.me/YourFacebookPage">
+            <span class="hint">Your Facebook Messenger (m.me/…), Viber, WhatsApp or page link. Leave blank to hide the button.</span>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <div class="right row">
+            <button type="button" class="btn" id="sPreview">Preview popup</button>
+            <button class="btn primary" id="sSave">Save settings</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
     <!-- Links -->
     <section class="view stack" id="view-links" hidden>
       <form class="card" id="genForm">
@@ -477,6 +528,21 @@ body.page-form{background:var(--bg)}
   </main>
 </div>
 
+<div class="modal" id="pvModal" hidden role="dialog" aria-modal="true">
+  <div class="modal-box congrats">
+    <div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="party-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20l4.5-12L16 15.5z"/><path d="M13 4.5c.5 1 .3 2-.5 2.8M17 7c1.2-.4 2.4 0 3 1M15.5 2.5v1M20.5 4.5l-.7.7M21.5 11h-1"/></svg></div>
+    <h2>Congratulations!</h2>
+    <p class="muted" style="margin:0">Juan Dela Cruz is now registered at UpKidz. Welcome to the family!</p>
+    <div class="pay-box" id="pvPay">
+      <b>Online payment</b>
+      <p id="pvNote"></p>
+      <a class="btn teal small" id="pvMsg" href="#" target="_blank" rel="noopener">Message us</a>
+    </div>
+    <div class="modal-actions" style="justify-content:center"><button class="btn primary" id="pvClose">Close preview</button></div>
+  </div>
+</div>
+
 <div class="modal" id="passModal" hidden role="dialog" aria-modal="true" aria-labelledby="passTitle">
   <form class="modal-box" id="passForm">
     <h2 id="passTitle">Change staff passcode</h2>
@@ -506,7 +572,7 @@ body.page-form{background:var(--bg)}
   var setupMode = false;
   var pass = sessionStorage.getItem('upk_pass') || '';
   var data = null;
-  var TITLES = { dashboard:'Dashboard', registrations:'Registrations', programs:'Programs', promos:'Promos', links:'Registration links' };
+  var TITLES = { dashboard:'Dashboard', registrations:'Registrations', programs:'Programs', promos:'Promos', links:'Registration links', settings:'Settings' };
 
   /* ---------- helpers ---------- */
   function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -647,7 +713,27 @@ body.page-form{background:var(--bg)}
   $('#refreshBtn').addEventListener('click', function(){ load().then(function(){ toast('Up to date'); }).catch(fail); });
 
   /* ---------- render ---------- */
-  function renderAll(){ renderDashboard(); renderFilters(); renderRegs(); renderPrograms(); renderPromos(); renderLinks(); }
+  function renderAll(){ renderDashboard(); renderFilters(); renderRegs(); renderPrograms(); renderPromos(); renderLinks(); renderSettings(); }
+
+  /* ---------- settings ---------- */
+  function renderSettings(){
+    if (document.activeElement && /^s(Note|Url)$/.test(document.activeElement.id)) return;
+    $('#sNote').value = data.settings.paymentNote; $('#sUrl').value = data.settings.messageUrl;
+  }
+  $('#setForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var done = busy($('#sSave'), 'Saving…');
+    call('adminSaveSettings', { paymentNote: $('#sNote').value, messageUrl: $('#sUrl').value })
+      .then(function(d){ done(); setData(d); toast('Settings saved'); })
+      .catch(function(err){ done(); fail(err); });
+  });
+  $('#sPreview').addEventListener('click', function(){
+    var note = $('#sNote').value.trim(), url = $('#sUrl').value.trim();
+    $('#pvNote').textContent = note; $('#pvPay').hidden = !note && !url;
+    $('#pvMsg').hidden = !url; $('#pvMsg').href = url || '#';
+    $('#pvModal').hidden = false;
+  });
+  $('#pvClose').addEventListener('click', function(){ $('#pvModal').hidden = true; });
 
   function barList(items, emptyText){
     var max = Math.max.apply(null, items.map(function(x){ return x.limit || x.uses; }).concat([1]));
@@ -722,14 +808,14 @@ body.page-form{background:var(--bg)}
       if (fg && r.programId !== fg) return false;
       if (fp === 'none' ? r.promoId : (fp && r.promoId !== fp)) return false;
       if (fl === 'direct' ? r.linkId : (fl && r.linkId !== fl)) return false;
-      return !q || [r.student, r.parent, r.contact, r.address].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || [r.student, r.parent, r.contact, r.email, r.address].join(' ').toLowerCase().indexOf(q) >= 0;
     });
     $('#regCount').textContent = rows.length + ' of ' + data.registrations.length;
     $('#regRows').innerHTML = rows.length ? rows.map(function(r){
       return '<tr><td>' + fmtDate(r.date) + '<small>' + esc(r.time) + '</small></td>' +
         '<td><b>' + esc(r.student) + '</b><small>' + fmtDate(r.birthday) + ' · ' + age(r.birthday) + '</small></td>' +
         '<td>' + (r.program ? esc(r.program) : '<span class="muted">—</span>') + '</td>' +
-        '<td>' + esc(r.parent) + '<small><a href="tel:' + esc(r.contact.replace(/[^\d+]/g, '')) + '">' + esc(r.contact) + '</a></small></td>' +
+        '<td>' + esc(r.parent) + '<small><a href="tel:' + esc(r.contact.replace(/[^\d+]/g, '')) + '">' + esc(r.contact) + '</a>' + (r.email ? '<br><a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '') + '</small></td>' +
         '<td class="addr">' + esc(r.address) + '</td>' +
         '<td>' + (r.linkLabel ? '<span class="badge teal">' + esc(r.linkLabel) + '</span>' : '') +
           (r.promo ? '<br><span class="badge peach" style="margin-top:4px">' + esc(r.promo) + '</span>' : '') + '</td>' +
@@ -974,6 +1060,11 @@ body.page-form{background:var(--bg)}
             <span class="hint">We'll use this number to reach you about the registration.</span>
             <span class="err">Please enter a valid contact number (7–15 digits).</span>
           </div>
+          <div class="field full">
+            <label for="email">Email address <span class="req">*</span></label>
+            <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="e.g. name@gmail.com" maxlength="120">
+            <span class="err">Please enter a valid email address.</span>
+          </div>
         </div>
       </section>
 
@@ -989,13 +1080,21 @@ body.page-form{background:var(--bg)}
 </div>
 
 <div class="modal" id="doneModal" hidden role="dialog" aria-modal="true" aria-labelledby="doneTitle">
-  <div class="modal-box">
-    <div class="done-ico"><svg class="ico" viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h2 id="doneTitle">Registration received</h2>
-    <p class="muted" style="margin:0">Thank you! <b id="doneName"></b> is now registered. We'll contact you if we need anything else.</p>
+  <div class="modal-box congrats">
+    <div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="party-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20l4.5-12L16 15.5z"/><path d="M13 4.5c.5 1 .3 2-.5 2.8M17 7c1.2-.4 2.4 0 3 1M15.5 2.5v1M20.5 4.5l-.7.7M21.5 11h-1"/></svg></div>
+    <h2 id="doneTitle">Congratulations!</h2>
+    <p class="muted" style="margin:0"><b id="doneName"></b> is now registered at UpKidz. Welcome to the family!</p>
     <p class="promo-note" id="donePromo" hidden></p>
-    <div class="modal-actions">
-      <button class="btn primary" id="newBtn">Register another child</button>
+    <? if (settings.paymentNote || settings.messageUrl) { ?>
+    <div class="pay-box">
+      <b>Online payment</b>
+      <? if (settings.paymentNote) { ?><p><?= settings.paymentNote ?></p><? } ?>
+      <? if (settings.messageUrl) { ?><a class="btn teal small" href="<?= settings.messageUrl ?>" target="_top">Message us</a><? } ?>
+    </div>
+    <? } ?>
+    <div class="modal-actions" style="justify-content:center">
+      <button class="btn" id="newBtn">Register another child</button>
     </div>
   </div>
 </div>
@@ -1008,7 +1107,7 @@ body.page-form{background:var(--bg)}
   var TOKEN = <?!= JSON.stringify(token) ?>;
   var $ = function(s){ return document.getElementById(s); };
   var form = $('regForm');
-  var ids = ['studentName','birthday','address','parentName','contact'];
+  var ids = ['studentName','birthday','address','parentName','contact','email'];
   if ($('programId')) ids.splice(2, 0, 'programId');
   var el = {}; ids.forEach(function(id){ el[id] = $(id); });
   var submitBtn = $('submitBtn');
@@ -1026,6 +1125,7 @@ body.page-form{background:var(--bg)}
     address:     function(v){ return v.length >= 5; },
     programId:   function(v){ return !!v; },
     birthday:    function(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= todayStr; },
+    email:       function(v){ return v.length <= 120 && /^[^\s@"'<>=+]+@[^\s@"'<>]+\.[a-z]{2,}$/i.test(v); },
     contact:     function(v){ var d = v.replace(/\D/g,''); return /^[+\d][\d\s()-]*$/.test(v) && d.length >= 7 && d.length <= 15; }
   };
   function ok(id){ return checks[id](val(id)); }

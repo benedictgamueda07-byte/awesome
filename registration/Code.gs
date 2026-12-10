@@ -28,11 +28,15 @@ const LINK_SHEET = 'Links';
 const PROMO_SHEET = 'Promos';
 const PROGRAM_SHEET = 'Programs';
 const REG_HEADERS = ['Timestamp', 'Student Full Name', 'Birthday', 'Address',
-  'Parent/Guardian Name', 'Contact Number', 'Link', 'Link ID', 'Status', 'Promo', 'Promo ID', 'Program', 'Program ID'];
+  'Parent/Guardian Name', 'Contact Number', 'Link', 'Link ID', 'Status', 'Promo', 'Promo ID', 'Program', 'Program ID', 'Parent Email'];
 const LINK_HEADERS = ['Link ID', 'Label', 'Created', 'Max Registrations', 'Active'];
 const PROGRAM_HEADERS = ['Program ID', 'Name', 'Description', 'Shown to Parents'];
 const PROMO_HEADERS = ['Promo ID', 'Name', 'Details', 'Start Date', 'End Date', 'Link ID', 'Active'];
 const STATUSES = ['New', 'Confirmed', 'Cancelled'];
+const DEFAULT_SETTINGS = {       // change these on the staff page: Settings
+  paymentNote: 'For online payment, please message us and we will send you the payment details.',
+  messageUrl: ''                 // e.g. https://m.me/YourFacebookPage
+};
 const DEFAULT_PROGRAMS = [        // added once, when the Programs tab is first created
   ['Toddler', 'Ages 2–3'],
   ['Nursery', 'Ages 3–4'],
@@ -49,6 +53,7 @@ function doGet(e) {
   t.page = p.page === 'admin' ? 'admin' : 'form';
   t.token = ''; t.linkOk = false; t.linkMessage = ''; t.promo = null; t.programs = [];
   t.baseUrl = webAppUrl_();
+  t.settings = getSettings_();
 
   if (t.page === 'form') {
     t.token = String(p.r || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
@@ -97,7 +102,8 @@ function submitRegistration(data) {
       promo ? promo.name : '',
       promo ? promo.id : '',
       program ? program.name : '',
-      program ? program.id : ''
+      program ? program.id : '',
+      clean.email
     ]);
     return { ok: true, promo: promo ? promo.name : '' };
   } finally {
@@ -129,7 +135,8 @@ function validate_(d) {
     studentName: s(d.studentName),
     address: String(d.address == null ? '' : d.address).trim(),
     parentName: s(d.parentName),
-    contact: s(d.contact)
+    contact: s(d.contact),
+    email: s(d.email).toLowerCase()
   };
 
   if (out.studentName.length < 2) throw new Error("Please enter the student's full name.");
@@ -139,6 +146,9 @@ function validate_(d) {
   const digits = out.contact.replace(/\D/g, '');
   if (!/^[+\d][\d\s()-]*$/.test(out.contact) || digits.length < 7 || digits.length > 15) {
     throw new Error('Please enter a valid contact number.');
+  }
+  if (out.email.length > 120 || !/^[^\s@"'<>=+]+@[^\s@"'<>]+\.[a-z]{2,}$/i.test(out.email)) {
+    throw new Error('Please enter a valid email address.');
   }
 
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s(d.birthday));
@@ -182,7 +192,8 @@ function adminGetData(pass) {
     promo: String(r[9] || ''),
     promoId: String(r[10] || ''),
     program: String(r[11] || ''),
-    programId: String(r[12] || '')
+    programId: String(r[12] || ''),
+    email: String(r[13] || '')
   })).filter(r => r.student);
 
   const uses = {};
@@ -212,6 +223,7 @@ function adminGetData(pass) {
     links: links.reverse(),
     promos: promos.reverse(),
     programs: programs,
+    settings: getSettings_(),
     statuses: STATUSES,
     today: fmt(new Date(), 'yyyy-MM-dd'),
     sheetUrl: getSpreadsheet_().getUrl(),
@@ -364,6 +376,27 @@ function adminSetStatus(pass, row, stamp, status) {
   }
   sheet.getRange(row, 9).setValue(status);
   return { ok: true };
+}
+
+function adminSaveSettings(pass, st) {
+  checkPass_(pass);
+  st = st || {};
+  const note = String(st.paymentNote || '').trim().slice(0, 400);
+  const url = String(st.messageUrl || '').trim().slice(0, 300);
+  if (url && !/^https?:\/\/[^\s"'<>]+$/i.test(url)) {
+    throw new Error('The "Message us" link must start with https:// (for example https://m.me/YourPage).');
+  }
+  PropertiesService.getScriptProperties().setProperty('SETTINGS', JSON.stringify({ paymentNote: note, messageUrl: url }));
+  return adminGetData(pass);
+}
+
+function getSettings_() {
+  let saved = {};
+  try { saved = JSON.parse(PropertiesService.getScriptProperties().getProperty('SETTINGS') || '{}'); } catch (e) {}
+  return {
+    paymentNote: saved.paymentNote != null ? String(saved.paymentNote) : DEFAULT_SETTINGS.paymentNote,
+    messageUrl: saved.messageUrl != null ? String(saved.messageUrl) : DEFAULT_SETTINGS.messageUrl
+  };
 }
 
 /** Tells the staff page whether a passcode still has to be created. */
