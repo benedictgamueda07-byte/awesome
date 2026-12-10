@@ -1,12 +1,14 @@
 /**
  * UpKidz — Online Student Registration (Google Apps Script web app)
  *
- * Files in the Apps Script project:
- *   Code.gs  ·  Index.html (parent form)  ·  Admin.html (staff page)  ·  Styles.html (shared design)
+ * Features: parent form, registration links, programs, promos (e.g. Early Bird with dates),
+ *           follow-up status and a staff dashboard with KPIs.
+ *
+ * Files in the Apps Script project:  Code.gs  ·  Index.html  (one page: parent form + staff page)
  *
  * Setup:
- *  1. Open a Google Sheet > Extensions > Apps Script. Add the four files above
- *     (HTML files are named Index, Admin and Styles — without ".html").
+ *  1. Open a Google Sheet > Extensions > Apps Script. Paste Code.gs, then add an HTML file
+ *     named "Index" and paste Index.html.
  *  2. Project Settings (gear icon) > Script Properties > Add property
  *       ADMIN_PASSCODE = a passcode for staff
  *  3. Deploy > New deployment > Web app
@@ -14,16 +16,20 @@
  *  4. Staff page:  <web app URL>?page=admin
  *     Generate parent links there; each link looks like <web app URL>?r=XXXXXXXXXXXX
  *
- * Data is kept in two tabs that are created automatically: "Registrations" and "Links".
+ * Data is kept in tabs that are created automatically: "Registrations", "Links", "Programs" and "Promos".
  */
 
 const SHEET_ID = '';        // leave blank when the script is bound to the sheet
 const WEB_APP_URL = '';     // optional: paste the /exec URL if generated links show the wrong address
 const REG_SHEET = 'Registrations';
 const LINK_SHEET = 'Links';
+const PROMO_SHEET = 'Promos';
+const PROGRAM_SHEET = 'Programs';
 const REG_HEADERS = ['Timestamp', 'Student Full Name', 'Birthday', 'Address',
-  'Parent/Guardian Name', 'Contact Number', 'Link', 'Link ID', 'Status'];
+  'Parent/Guardian Name', 'Contact Number', 'Link', 'Link ID', 'Status', 'Promo', 'Promo ID', 'Program', 'Program ID'];
 const LINK_HEADERS = ['Link ID', 'Label', 'Created', 'Max Registrations', 'Active'];
+const PROGRAM_HEADERS = ['Program ID', 'Name', 'Description', 'Shown to Parents'];
+const PROMO_HEADERS = ['Promo ID', 'Name', 'Details', 'Start Date', 'End Date', 'Link ID', 'Active'];
 const STATUSES = ['New', 'Confirmed', 'Cancelled'];
 
 /* =====================================================================
@@ -32,29 +38,24 @@ const STATUSES = ['New', 'Confirmed', 'Cancelled'];
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.page === 'admin') return render_('Admin', 'UpKidz · Registrations', {});
+  const t = HtmlService.createTemplateFromFile('Index');
+  t.page = p.page === 'admin' ? 'admin' : 'form';
+  t.token = ''; t.linkOk = false; t.linkMessage = ''; t.promo = null; t.programs = [];
 
-  const token = String(p.r || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
-  const check = checkLink_(token);
-  return render_('Index', 'UpKidz · Student Registration', {
-    token: token,
-    linkOk: check.ok,
-    linkMessage: check.message || ''
-  });
-}
-
-function render_(file, title, vars) {
-  const t = HtmlService.createTemplateFromFile(file);
-  Object.keys(vars).forEach(k => t[k] = vars[k]);
+  if (t.page === 'form') {
+    t.token = String(p.r || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
+    const check = checkLink_(t.token);
+    t.linkOk = check.ok;
+    t.linkMessage = check.message || '';
+    if (check.ok) {
+      t.promo = promoForPage_(currentPromo_(t.token));
+      t.programs = readPrograms_().filter(g => g.active).map(g => ({ id: g.id, name: g.name, description: g.description }));
+    }
+  }
   return t.evaluate()
-    .setTitle(title)
+    .setTitle(t.page === 'admin' ? 'UpKidz · Registrations' : 'UpKidz · Student Registration')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
-}
-
-/** Used in the HTML files: <?!= include('Styles') ?> */
-function include(name) {
-  return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 
 /* =====================================================================
@@ -70,6 +71,10 @@ function submitRegistration(data) {
   try {
     const check = checkLink_(clean.token);
     if (!check.ok) throw new Error(check.message);
+    const promo = currentPromo_(clean.token);
+    const programs = readPrograms_().filter(g => g.active);
+    const program = programs.filter(g => g.id === clean.programId)[0] || null;
+    if (programs.length && !program) throw new Error('Please choose a program.');
 
     getRegSheet_().appendRow([
       new Date(),
@@ -80,9 +85,13 @@ function submitRegistration(data) {
       "'" + clean.contact,       // keep leading zeros / "+" as text
       check.link.label,
       check.link.id,
-      'New'
+      'New',
+      promo ? promo.name : '',
+      promo ? promo.id : '',
+      program ? program.name : '',
+      program ? program.id : ''
     ]);
-    return { ok: true };
+    return { ok: true, promo: promo ? promo.name : '' };
   } finally {
     lock.releaseLock();
   }
@@ -106,6 +115,7 @@ function validate_(d) {
 
   const out = {
     token: String(d.token || '').replace(/[^a-zA-Z0-9]/g, ''),
+    programId: String(d.programId || ''),
     studentName: s(d.studentName),
     address: String(d.address == null ? '' : d.address).trim(),
     parentName: s(d.parentName),
@@ -134,7 +144,7 @@ function validate_(d) {
 }
 
 /* =====================================================================
-   Staff page (Admin.html). Every call checks the passcode on the server.
+   Staff page (Index.html?page=admin). Every call checks the passcode on the server.
    ===================================================================== */
 
 function adminGetData(pass) {
@@ -158,7 +168,11 @@ function adminGetData(pass) {
     contact: String(r[5]),
     linkLabel: String(r[6] || ''),
     linkId: String(r[7] || ''),
-    status: STATUSES.indexOf(r[8]) >= 0 ? r[8] : 'New'
+    status: STATUSES.indexOf(r[8]) >= 0 ? r[8] : 'New',
+    promo: String(r[9] || ''),
+    promoId: String(r[10] || ''),
+    program: String(r[11] || ''),
+    programId: String(r[12] || '')
   })).filter(r => r.student);
 
   const uses = {};
@@ -170,9 +184,24 @@ function adminGetData(pass) {
     url: base + '?r=' + l.id
   }));
 
+  const promoUses = {};
+  registrations.forEach(r => { if (r.promoId) promoUses[r.promoId] = (promoUses[r.promoId] || 0) + 1; });
+  const promos = readPromos_().map(p => ({
+    id: p.id, name: p.name, details: p.details, linkId: p.linkId, active: p.active,
+    start: p.start, end: p.end, uses: promoUses[p.id] || 0
+  }));
+
+  const programUses = {};
+  registrations.forEach(r => { if (r.programId) programUses[r.programId] = (programUses[r.programId] || 0) + 1; });
+  const programs = readPrograms_().map(g => ({
+    id: g.id, name: g.name, description: g.description, active: g.active, uses: programUses[g.id] || 0
+  }));
+
   return {
     registrations: registrations.reverse(),     // newest first
     links: links.reverse(),
+    promos: promos.reverse(),
+    programs: programs,
     statuses: STATUSES,
     today: fmt(new Date(), 'yyyy-MM-dd'),
     sheetUrl: getSpreadsheet_().getUrl(),
@@ -194,12 +223,123 @@ function adminCreateLink(pass, label, maxUses) {
 
 function adminSetLinkActive(pass, id, active) {
   checkPass_(pass);
-  const sheet = getLinkSheet_();
-  const ids = sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues();
-  for (let i = 1; i < ids.length; i++) {
-    if (ids[i][0] === id) { sheet.getRange(i + 1, 5).setValue(!!active); return adminGetData(pass); }
+  setCell_(getLinkSheet_(), id, 5, !!active, 'Link not found.');
+  return adminGetData(pass);
+}
+
+/** Create (no p.id) or update a promo. p = { id, name, details, start, end, linkId } with dates as yyyy-MM-dd. */
+function adminSavePromo(pass, p) {
+  checkPass_(pass);
+  p = p || {};
+  const name = noFormula_(String(p.name || '').trim().replace(/\s+/g, ' ').slice(0, 60));
+  const details = noFormula_(String(p.details || '').trim().replace(/\s+/g, ' ').slice(0, 160));
+  if (name.length < 2) throw new Error('Please give the promo a name, e.g. "Early Bird".');
+  const start = parseYmd_(p.start), end = parseYmd_(p.end);
+  if (!start || !end) throw new Error('Please set a start date and an end date.');
+  if (end < start) throw new Error('The end date must be on or after the start date.');
+  const linkId = String(p.linkId || '');
+  if (linkId && !readLinks_().some(l => l.id === linkId)) throw new Error('That link no longer exists.');
+
+  const sheet = getPromoSheet_();
+  if (p.id) {
+    const row = findRow_(sheet, p.id);
+    if (!row) throw new Error('Promo not found. Please refresh.');
+    sheet.getRange(row, 2, 1, 5).setValues([[name, details, start, end, linkId]]);
+  } else {
+    const id = Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+    sheet.appendRow([id, name, details, start, end, linkId, true]);
   }
-  throw new Error('Link not found.');
+  return adminGetData(pass);
+}
+
+/** Create (no g.id) or update a program. g = { id, name, description } */
+function adminSaveProgram(pass, g) {
+  checkPass_(pass);
+  g = g || {};
+  const name = noFormula_(String(g.name || '').trim().replace(/\s+/g, ' ').slice(0, 60));
+  const description = noFormula_(String(g.description || '').trim().replace(/\s+/g, ' ').slice(0, 200));
+  if (name.length < 2) throw new Error('Please give the program a name, e.g. "Nursery".');
+  const sheet = getProgramSheet_();
+  if (g.id) {
+    const row = findRow_(sheet, g.id);
+    if (!row) throw new Error('Program not found. Please refresh.');
+    sheet.getRange(row, 2, 1, 2).setValues([[name, description]]);
+  } else {
+    sheet.appendRow([Utilities.getUuid().replace(/-/g, '').slice(0, 10), name, description, true]);
+  }
+  return adminGetData(pass);
+}
+
+/** Show or hide a program on the parent form. */
+function adminSetProgramActive(pass, id, active) {
+  checkPass_(pass);
+  setCell_(getProgramSheet_(), id, 4, !!active, 'Program not found.');
+  return adminGetData(pass);
+}
+
+function adminSetPromoActive(pass, id, active) {
+  checkPass_(pass);
+  setCell_(getPromoSheet_(), id, 7, !!active, 'Promo not found.');
+  return adminGetData(pass);
+}
+
+/* =====================================================================
+   Promos
+   ===================================================================== */
+
+/** The promo running today for this link (link-specific promos win, then the one ending soonest). */
+function currentPromo_(linkId) {
+  const today = ymd_(new Date());
+  return readPromos_()
+    .filter(p => p.active && p.start <= today && today <= p.end && (!p.linkId || p.linkId === linkId))
+    .sort((a, b) => (b.linkId ? 1 : 0) - (a.linkId ? 1 : 0) || (a.end < b.end ? -1 : a.end > b.end ? 1 : 0))[0] || null;
+}
+
+function promoForPage_(p) {
+  if (!p) return null;
+  const end = parseYmd_(p.end);
+  return {
+    name: p.name,
+    details: p.details,
+    endText: Utilities.formatDate(end, Session.getScriptTimeZone(), 'MMMM d, yyyy')
+  };
+}
+
+function readPrograms_() {
+  const sheet = getProgramSheet_();
+  const n = sheet.getLastRow() - 1;
+  if (n < 1) return [];
+  return sheet.getRange(2, 1, n, PROGRAM_HEADERS.length).getValues()
+    .filter(r => r[0])
+    .map(r => ({
+      id: String(r[0]), name: String(r[1]), description: String(r[2] || ''),
+      active: r[3] === true || String(r[3]).toUpperCase() === 'TRUE'
+    }));
+}
+
+function readPromos_() {
+  const sheet = getPromoSheet_();
+  const n = sheet.getLastRow() - 1;
+  if (n < 1) return [];
+  return sheet.getRange(2, 1, n, PROMO_HEADERS.length).getValues()
+    .filter(r => r[0])
+    .map(r => ({
+      id: String(r[0]), name: String(r[1]), details: String(r[2] || ''),
+      start: ymd_(r[3]), end: ymd_(r[4]), linkId: String(r[5] || ''),
+      active: r[6] === true || String(r[6]).toUpperCase() === 'TRUE'
+    }))
+    .filter(p => p.start && p.end);
+}
+
+function ymd_(d) {
+  return d instanceof Date ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '';
+}
+
+function parseYmd_(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return d.getMonth() === Number(m[2]) - 1 ? d : null;
 }
 
 function adminSetStatus(pass, row, stamp, status) {
@@ -247,6 +387,29 @@ function getRegSheet_() {
 
 function getLinkSheet_() {
   return ensureSheet_(LINK_SHEET, LINK_HEADERS, '#0B8E97');
+}
+
+function getProgramSheet_() {
+  return ensureSheet_(PROGRAM_SHEET, PROGRAM_HEADERS, '#F96419');
+}
+
+function getPromoSheet_() {
+  const sheet = ensureSheet_(PROMO_SHEET, PROMO_HEADERS, '#1F2A44');
+  sheet.getRange('D:E').setNumberFormat('mmm d, yyyy');
+  return sheet;
+}
+
+/** Row number (1-based) of the row whose first cell is id, or 0. */
+function findRow_(sheet, id) {
+  const ids = sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues();
+  for (let i = 1; i < ids.length; i++) if (String(ids[i][0]) === id) return i + 1;
+  return 0;
+}
+
+function setCell_(sheet, id, col, value, notFound) {
+  const row = findRow_(sheet, id);
+  if (!row) throw new Error(notFound);
+  sheet.getRange(row, col).setValue(value);
 }
 
 /** Creates the tab if needed and makes sure its header row is complete. */

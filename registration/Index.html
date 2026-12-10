@@ -3,20 +3,817 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<?!= include('Styles') ?>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* ---------- Page: parent registration ---------- */
-body{background:var(--bg)}
+/* =====================================================================
+   UpKidz design system — standalone stylesheet
+   Include Poppins first:
+   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+   ===================================================================== */
+
+/* ---------- 1. Tokens ---------- */
+:root{
+  --orange:#F96419; --orange-600:#E1520A; --orange-soft:#FFE4D4; --sun:#FFC9A3;
+  --teal:#17C5CE; --teal-700:#0B8E97; --teal-soft:#DDF6F7;
+  --navy:#1F2A44; --ink:#1E2738; --muted:#7C879B; --line:#E6ECF3;
+  --bg:#EAF2FA; --panel:#E6F0FA; --card:#FFFFFF; --ghost:#F2F6FA; --hover:#F7FAFD;
+  --good:#1E8E5A; --good-soft:#E3F5EC; --warn:#A15C00; --warn-soft:#FFF1DA; --bad:#C0392B; --bad-soft:#FDE7E4;
+  --g1:var(--orange); --g2:var(--teal-700); --g3:var(--navy);          /* the three group colours, in this order */
+  --radius:18px; --r-sm:12px; --r-xs:6px;
+  --shadow:0 1px 2px rgba(31,42,68,.05),0 6px 18px rgba(31,42,68,.05);
+  --shadow-lg:0 24px 60px rgba(31,42,68,.25);
+  --focus:0 0 0 3px rgba(23,197,206,.15);
+  --sidebar:240px;
+}
+
+/* ---------- 2. Base ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.45 Poppins,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--teal-700)}
+h1,.page-title{font-size:22px;font-weight:600;color:var(--navy);margin:0}
+h2,.card-title{font-size:15px;font-weight:600;color:var(--navy);margin:0}
+.label{font-size:12px;font-weight:600;color:var(--muted)}
+.caps{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.big{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .note{font-size:11.5px;color:var(--muted)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* ---------- 3. App shell: white frame · white sidebar · light-blue main panel ---------- */
+.app{max-width:1560px;margin:0 auto;min-height:100vh;display:grid;grid-template-columns:var(--sidebar) 1fr;background:#fff;box-shadow:var(--shadow)}
+.sidebar{background:#fff;padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{height:38px;display:flex;align-items:center;font-size:24px;font-weight:700;color:var(--orange);padding:0 6px}
+.logo-sub{font-size:12px;font-weight:600;color:var(--teal-700);padding:0 6px 14px}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--ghost);color:var(--ink)}
+.nav a.active{background:var(--orange-soft);color:var(--orange);font-weight:600}
+.nav-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:10px}
+.main{background:var(--panel);margin:16px;border-radius:28px;padding:24px 28px;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.topbar .page-title{flex:1}
+.search{position:relative;width:min(340px,40vw)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{width:100%;height:44px;border:1.5px solid transparent;border-radius:12px;background:#fff;box-shadow:var(--shadow);padding:0 12px 0 40px}
+.search input:focus{outline:none;border-color:var(--teal);box-shadow:var(--focus)}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:0;background:#fff;box-shadow:var(--shadow);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.plus-btn{width:44px;height:44px;border-radius:12px;border:0;background:var(--orange);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 16px rgba(249,100,25,.35)}
+.plus-btn:hover{background:var(--orange-600)}
+.footer{margin-top:24px;font-size:11.5px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+.menu-btn,.scrim{display:none}
+
+/* ---------- 4. Layout helpers ---------- */
+.grid{display:grid;gap:16px}
+.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(320px,2fr);gap:16px;align-items:start}
+.sticky{position:sticky;top:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.right{margin-left:auto}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+/* ---------- 5. Cards ---------- */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.pill{margin-left:auto;background:var(--ghost);border-radius:10px;padding:4px 10px;font-size:12px;color:var(--muted)}
+
+/* stat cards (top of a dashboard) */
+.stat{position:relative;background:var(--sun);border-radius:16px;padding:16px 18px;cursor:pointer;text-decoration:none;color:var(--ink);display:block;transition:transform .15s}
+.stat:hover{transform:translateY(-2px)}
+.stat .big{font-size:26px}
+.stat .stat-label{font-weight:600;margin-top:2px}
+.stat .stat-sub{font-size:12px;opacity:.75}
+.stat .stat-arrow{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;opacity:.7}
+.stat.main{background:var(--teal-700);color:#fff}
+
+/* KPI band */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{background:#fff;border-radius:14px;border-top:4px solid var(--orange);box-shadow:var(--shadow);padding:12px 14px}
+.kpi .big{margin-top:4px}
+
+/* health cards (left border in the group colour) */
+.health{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;border-left:5px solid var(--g1)}
+.health.g2{border-left-color:var(--g2)} .health.g3{border-left-color:var(--g3)}
+
+/* status banner */
+.banner{border-radius:16px;padding:12px 18px;color:#fff;font-weight:600}
+.banner.good{background:var(--good)} .banner.warn{background:#D98200} .banner.none{background:#9AA4B5}
+
+/* ---------- 6. Tables ---------- */
+.table-wrap{overflow:auto;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:#fff;color:var(--muted);font-size:12px;font-weight:600;text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #F0F4F8;vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--hover)}
+/* section table: header strip in the group colour, light tint on even rows */
+.section{padding:0;overflow:hidden}
+.section-head{display:flex;align-items:center;gap:10px;padding:12px 18px;color:#fff;font-weight:600;background:var(--g1)}
+.section-head .right{font-weight:500}
+.section.g2 .section-head{background:var(--g2)} .section.g3 .section-head{background:var(--g3)}
+.section tbody tr:nth-child(even) td{background:#FFF8F3}
+.section.g2 tbody tr:nth-child(even) td{background:#F2FAFB}
+.section.g3 tbody tr:nth-child(even) td{background:#F5F7FA}
+
+/* ---------- 7. Badges, lists, avatars ---------- */
+.badge{display:inline-block;border-radius:var(--r-xs);font-size:11px;font-weight:600;padding:2px 7px;white-space:nowrap;background:#EEF1F5;color:#4A5568}
+.badge.peach{background:var(--orange-soft);color:var(--orange-600)} .badge.teal{background:var(--teal-soft);color:var(--teal-700)}
+.badge.navy{background:#E3E7EF;color:var(--navy)} .badge.good{background:var(--good-soft);color:var(--good)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)} .badge.bad{background:var(--bad-soft);color:var(--bad)}
+.list-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F0F4F8}
+.list-item:last-child{border-bottom:0}
+.list-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--g1);flex:none}
+.list-icon.g2{background:var(--g2)} .list-icon.g3{background:var(--g3)}
+.list-main{flex:1;min-width:0} .list-main b{display:block} .list-main small{color:var(--muted)}
+.list-date{font-size:12px;color:var(--muted);white-space:nowrap}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;background:var(--sun);color:var(--navy);flex:none}
+.avatar.teal{background:var(--teal-soft);color:var(--teal-700)} .avatar.lg{width:64px;height:64px;font-size:22px}
+
+/* ---------- 8. Buttons ---------- */
+.btn{height:44px;padding:0 16px;border:0;border-radius:var(--r-sm);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--ghost);color:var(--ink);transition:background .15s;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#E7EEF6}
+.btn.primary{background:var(--orange);color:#fff} .btn.primary:hover{background:var(--orange-600)}
+.btn.teal{background:var(--teal-700);color:#fff} .btn.teal:hover{background:#097880}
+.btn.danger{background:var(--bad-soft);color:var(--bad)} .btn.danger:hover{background:#FAD4CF}
+.btn.small{height:34px;padding:0 12px;border-radius:10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* ---------- 9. Forms ---------- */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:600;color:var(--muted)}
+.input,.field input,.field select{height:44px;border:1.5px solid var(--line);border-radius:var(--r-sm);background:#fff;padding:0 12px;width:100%}
+.field textarea{border:1.5px solid var(--line);border-radius:var(--r-sm);background:#fff;padding:10px 12px;min-height:90px;width:100%}
+.input:focus,.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--teal);box-shadow:var(--focus)}
+.hint{font-size:11.5px;color:var(--muted)}
+/* summary card beside a form */
+.summary .line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+.summary .total{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px}
+.summary .total b{font-size:26px;color:var(--orange);font-variant-numeric:tabular-nums}
+.ready{margin-top:12px;border-radius:12px;padding:10px 12px;font-weight:600;background:var(--good-soft);color:var(--good)}
+.missing{margin-top:12px;border-radius:12px;padding:10px 12px;font-weight:600;background:var(--warn-soft);color:var(--warn)}
+
+/* ---------- 10. Modal & toasts ---------- */
+.modal{position:fixed;inset:0;background:rgba(31,42,68,.45);display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px 16px;overflow:auto;z-index:90}
+.modal[hidden]{display:none}
+.modal-box{background:#fff;border-radius:22px;padding:24px;width:100%;max-width:520px;box-shadow:var(--shadow-lg)}
+.modal-box h2{margin-bottom:12px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toasts{position:fixed;top:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:120}
+.toast{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(31,42,68,.15);padding:12px 16px;font-weight:500;max-width:360px;animation:toastIn .2s ease}
+.toast i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:12px;font-weight:700;background:var(--good);flex:none}
+.toast.error i{background:var(--bad)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* ---------- 11. Icons (inline SVG, line style) ---------- */
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- 12. Phone ---------- */
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--sidebar);z-index:60;transform:translateX(-100%);transition:transform .2s;box-shadow:var(--shadow-lg)}
+  body.nav-open .sidebar{transform:none}
+  body.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(31,42,68,.45);z-index:59}
+  .menu-btn{display:grid}
+  .main{margin:8px;padding:16px;border-radius:22px}
+  .grid-2,.grid-3,.grid-4,.split,.form{grid-template-columns:1fr}
+  .search{flex:1;width:auto}
+  .sticky{position:static}
+}
+@media print{.sidebar,.topbar,.toasts{display:none}.main{margin:0;background:#fff}.card,.kpi{box-shadow:none}}
+
+
+/* ---------- Shared extras (registration + admin) ---------- */
+.req{color:var(--orange)}
+.field.invalid input,.field.invalid textarea{border-color:var(--bad)}
+.field .err{font-size:11.5px;color:var(--bad);display:none}
+.field.invalid .err{display:block}
+.sec-num{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:600;background:var(--g1);flex:none}
+.sec-num.g2{background:var(--g2)}
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+.spin.dark{border-color:var(--line);border-top-color:var(--teal-700)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.center-msg{text-align:center;padding:40px 24px}
+.center-msg .done-ico{margin:0 auto 14px}
+.done-ico{width:56px;height:56px;border-radius:50%;background:var(--good-soft);color:var(--good);display:grid;place-items:center;margin-bottom:12px}
+.done-ico.warn{background:var(--warn-soft);color:var(--warn)}
+
+/* ---------- Staff page ---------- */
+[hidden]{display:none !important}
+.login{min-height:100vh;display:grid;place-items:center;background:var(--bg);padding:16px}
+.login .card{width:100%;max-width:380px;padding:28px}
+.login .logo{padding:0}
+.login .logo-sub{padding:0 0 18px}
+.view[hidden]{display:none}
+.kpi .label{display:block}
+.kpi.g2{border-top-color:var(--teal-700)} .kpi.g3{border-top-color:var(--navy)}
+.kpi.warn{border-top-color:#D98200} .kpi.good{border-top-color:var(--good)}
+.kpi .sub{font-size:11.5px;color:var(--muted)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .search{flex:1;min-width:200px;width:auto}
+.toolbar select{height:44px;border:0;border-radius:12px;background:#fff;box-shadow:var(--shadow);padding:0 12px;min-width:150px}
+.status-select{height:32px;border-radius:10px;border:0;padding:0 8px;font-size:12px;font-weight:600;cursor:pointer}
+.status-select.New{background:var(--warn-soft);color:var(--warn)}
+.status-select.Confirmed{background:var(--good-soft);color:var(--good)}
+.status-select.Cancelled{background:var(--bad-soft);color:var(--bad)}
+.bar{height:8px;border-radius:6px;background:var(--ghost);overflow:hidden;margin-top:6px}
+.bar span{display:block;height:100%;background:var(--teal-700);border-radius:6px}
+.link-box{display:flex;gap:6px;align-items:center;min-width:260px}
+.link-box input{flex:1;min-width:0;height:34px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font-size:12px;background:var(--ghost)}
+.empty{text-align:center;color:var(--muted);padding:28px 10px}
+.addr{max-width:240px;white-space:normal}
+td small{color:var(--muted);display:block}
+.status-counts{display:flex;gap:8px;flex-wrap:wrap}
+.status-counts .badge{font-size:12px;padding:4px 10px}
+.gen-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+.new-link{margin-top:14px;border-radius:12px;background:var(--teal-soft);padding:12px 14px}
+.new-link[hidden]{display:none}
+@media (max-width:900px){.gen-form{grid-template-columns:1fr}}
+.toolbar select{min-width:130px}
+.actions-cell{white-space:nowrap}
+.actions-cell .btn+.btn{margin-left:6px}
+
+/* ---------- Parent form ---------- */
+body.page-form{background:var(--bg)}
 .reg{max-width:760px;margin:0 auto;padding:16px}
 .reg .main{margin:0}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.brand .logo{padding:0}
-.brand .logo-sub{padding:0}
+.brand .logo,.brand .logo-sub{padding:0}
 .intro{margin:4px 0 18px}
 .actions{display:flex;gap:8px;justify-content:flex-end}
+.promo-banner{display:flex;gap:12px;align-items:center;background:var(--orange-soft);color:var(--navy);border-radius:16px;padding:14px 16px;margin-bottom:6px}
+.promo-banner b{color:var(--orange-600)}
+.promo-banner small{display:block;color:var(--muted);margin-top:2px}
+.promo-ico{width:38px;height:38px;border-radius:12px;background:var(--orange);color:#fff;display:grid;place-items:center;flex:none}
+.promo-note{margin:12px 0 0;border-radius:12px;padding:10px 12px;font-weight:600;background:var(--orange-soft);color:var(--orange-600)}
 </style>
 </head>
-<body>
+<body class="page-<?= page ?>">
+<? if (page === 'admin') { ?>
+<!-- ============ Passcode screen ============ -->
+<div class="login" id="loginView">
+  <form class="card" id="loginForm">
+    <div class="logo">UpKidz</div>
+    <div class="logo-sub">Registrations · Staff</div>
+    <div class="field">
+      <label for="pass">Staff passcode</label>
+      <input id="pass" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn primary" style="width:100%;margin-top:14px" id="loginBtn">Open dashboard</button>
+    <p class="note" style="margin:12px 0 0">Only school staff should have this passcode.</p>
+  </form>
+</div>
+
+<!-- ============ App ============ -->
+<div class="app" id="appView" hidden>
+  <aside class="sidebar">
+    <div class="logo">UpKidz</div>
+    <div class="logo-sub">Registrations</div>
+    <nav class="nav">
+      <a href="#" data-view="dashboard" class="active">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Dashboard</a>
+      <a href="#" data-view="registrations">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>Registrations</a>
+      <a href="#" data-view="programs">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 015.5 4H10l2 2h6.5A1.5 1.5 0 0120 7.5v11a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 18.5z"/></svg>Programs</a>
+      <a href="#" data-view="promos">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M3 12V4.5A1.5 1.5 0 014.5 3H12l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg>Promos</a>
+      <a href="#" data-view="links">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 006.4 0l3.2-3.2a4.5 4.5 0 00-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3.2 3.2a4.5 4.5 0 006.4 6.4l1.2-1.2"/></svg>Registration links</a>
+    </nav>
+    <div class="nav nav-bottom">
+      <a href="#" id="sheetLink" target="_blank" rel="noopener">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>Open Google Sheet</a>
+      <a href="#" id="lockBtn">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 018 0V11"/></svg>Lock</a>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <div class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      <button class="icon-btn" id="refreshBtn" title="Refresh" aria-label="Refresh"><svg class="ico" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg></button>
+      <button class="plus-btn" id="newLinkBtn" title="New registration link" aria-label="New registration link"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+
+    <!-- Dashboard -->
+    <section class="view stack" id="view-dashboard">
+      <div class="banner good" id="promoBanner" hidden></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Latest registrations</h2><a href="#" class="pill" data-go="registrations" style="text-decoration:none">View all</a></div>
+          <div id="latest"></div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Follow-up status</h2></div>
+            <div class="status-counts" id="statusCounts"></div>
+            <p class="note" style="margin:10px 0 0">Change a status in the Registrations list after you contact the parent.</p>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">By program</h2><a href="#" class="pill" data-go="programs" style="text-decoration:none">Edit</a></div>
+            <div id="byProgram"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">By link</h2><a href="#" class="pill" data-go="links" style="text-decoration:none">Manage</a></div>
+            <div id="byLink"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Registrations -->
+    <section class="view" id="view-registrations" hidden>
+      <div class="toolbar">
+        <div class="search">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="q" placeholder="Search student, parent, contact or address">
+        </div>
+        <select id="fStatus" aria-label="Filter by status"></select>
+        <select id="fProgram" aria-label="Filter by program"></select>
+        <select id="fPromo" aria-label="Filter by promo"></select>
+        <select id="fLink" aria-label="Filter by link"></select>
+      </div>
+      <div class="card section g2">
+        <div class="section-head">Registrations <span class="right" id="regCount"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Registered</th><th>Student</th><th>Program</th><th>Parent / guardian</th><th>Address</th><th>Link · promo</th><th>Status</th></tr></thead>
+            <tbody id="regRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Programs -->
+    <section class="view stack" id="view-programs" hidden>
+      <form class="card" id="progForm">
+        <div class="card-head"><h2 class="card-title" id="progFormTitle">Add a program</h2></div>
+        <input type="hidden" id="pgId">
+        <div class="form">
+          <div class="field">
+            <label for="pgName">Program name <span class="req">*</span></label>
+            <input id="pgName" maxlength="60" placeholder="e.g. Nursery">
+          </div>
+          <div class="field">
+            <label for="pgDesc">Description</label>
+            <input id="pgDesc" maxlength="200" placeholder="e.g. Ages 3–4 · Mon–Fri, 8:00–11:00 AM">
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <span class="hint">Parents choose from the programs that are shown. Hide a program to remove it from the form.</span>
+          <div class="right row">
+            <button type="button" class="btn" id="pgCancel" hidden>Cancel</button>
+            <button class="btn primary" id="pgSave">Add program</button>
+          </div>
+        </div>
+      </form>
+      <div class="card section">
+        <div class="section-head">Programs <span class="right" id="progCount"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Program</th><th>Description</th><th>Registrations</th><th>On the form</th><th></th></tr></thead>
+            <tbody id="progRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Promos -->
+    <section class="view stack" id="view-promos" hidden>
+      <form class="card" id="promoForm">
+        <div class="card-head"><h2 class="card-title" id="promoFormTitle">Create a promo</h2></div>
+        <input type="hidden" id="prId">
+        <div class="form">
+          <div class="field">
+            <label for="prName">Promo name <span class="req">*</span></label>
+            <input id="prName" maxlength="60" placeholder="e.g. Early Bird">
+          </div>
+          <div class="field">
+            <label for="prDetails">What parents get</label>
+            <input id="prDetails" maxlength="160" placeholder="e.g. 10% off the tuition fee">
+          </div>
+          <div class="field">
+            <label for="prStart">Start date <span class="req">*</span></label>
+            <input id="prStart" type="date">
+          </div>
+          <div class="field">
+            <label for="prEnd">End date <span class="req">*</span></label>
+            <input id="prEnd" type="date">
+          </div>
+          <div class="field full">
+            <label for="prLink">Applies to</label>
+            <select id="prLink"></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <span class="hint">Parents who register between the start and end dates (inclusive) get the promo automatically. It shows as a banner on the form.</span>
+          <div class="right row">
+            <button type="button" class="btn" id="prCancel" hidden>Cancel</button>
+            <button class="btn primary" id="prSave">Create promo</button>
+          </div>
+        </div>
+      </form>
+      <div class="card section g3">
+        <div class="section-head">Promos <span class="right" id="promoCount"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Promo</th><th>Dates</th><th>Applies to</th><th>Registrations</th><th>Status</th><th></th></tr></thead>
+            <tbody id="promoRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Links -->
+    <section class="view stack" id="view-links" hidden>
+      <form class="card" id="genForm">
+        <div class="card-head"><h2 class="card-title">Create a registration link</h2></div>
+        <div class="gen-form">
+          <div class="field">
+            <label for="gLabel">Link name <span class="req">*</span></label>
+            <input id="gLabel" maxlength="80" placeholder="e.g. SY 2027 enrolment, or Facebook post">
+          </div>
+          <div class="field">
+            <label for="gMax">Limit (optional)</label>
+            <input id="gMax" type="number" min="1" step="1" placeholder="No limit">
+          </div>
+          <button class="btn primary" id="genBtn">Create link</button>
+        </div>
+        <p class="hint" style="margin:10px 0 0">Make one link per batch or place you share it, so you can see where registrations come from. Turn a link off to close registration for it.</p>
+        <div class="new-link" id="newLink" hidden>
+          <div class="label" style="color:var(--teal-700);margin-bottom:6px">New link ready — send it to parents</div>
+          <div class="link-box"><input readonly id="newLinkUrl"><button type="button" class="btn small teal" data-copy="#newLinkUrl">Copy</button></div>
+        </div>
+      </form>
+      <div class="card section">
+        <div class="section-head">Registration links <span class="right" id="linkCount"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Link</th><th>Registrations</th><th>Created</th><th>Status</th><th></th></tr></thead>
+            <tbody id="linkRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer"><span>UpKidz · Registrations</span><span id="updated"></span></div>
+  </main>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var pass = sessionStorage.getItem('upk_pass') || '';
+  var data = null;
+  var TITLES = { dashboard:'Dashboard', registrations:'Registrations', programs:'Programs', promos:'Promos', links:'Registration links' };
+
+  /* ---------- helpers ---------- */
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function call(fn){
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function(resolve, reject){
+      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      r[fn].apply(r, [pass].concat(args));
+    });
+  }
+  function toast(msg, isError){
+    var t = document.createElement('div');
+    t.className = 'toast' + (isError ? ' error' : '');
+    t.innerHTML = '<i>' + (isError ? '!' : '✓') + '</i><span></span>';
+    t.querySelector('span').textContent = msg;
+    $('#toasts').appendChild(t);
+    setTimeout(function(){ t.remove(); }, 4000);
+  }
+  function fail(err){
+    var msg = (err && err.message) || 'Something went wrong.';
+    toast(msg, true);
+    if (/passcode/i.test(msg)) lock();
+  }
+  function busy(btn, text){
+    var label = btn.textContent; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + text;
+    return function(){ btn.disabled = false; btn.textContent = label; };
+  }
+  function parseDate(s){ var p = s.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function fmtDate(s){ return s ? parseDate(s).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : ''; }
+  function age(b){
+    if (!b) return '';
+    var t = parseDate(data.today), d = parseDate(b), y = t.getFullYear() - d.getFullYear();
+    if (t.getMonth() < d.getMonth() || (t.getMonth() === d.getMonth() && t.getDate() < d.getDate())) y--;
+    return y < 1 ? 'under 1 yr' : y + (y === 1 ? ' yr' : ' yrs');
+  }
+  function dayDiff(a, b){ return Math.round((parseDate(b) - parseDate(a)) / 864e5); }
+  function initials(n){ return n.split(' ').filter(Boolean).slice(0,2).map(function(w){ return w[0]; }).join('').toUpperCase(); }
+  function badgeFor(s){ return s === 'Confirmed' ? 'good' : s === 'Cancelled' ? 'bad' : 'warn'; }
+  function linkName(id){ var l = data.links.filter(function(x){ return x.id === id; })[0]; return l ? l.label : 'Deleted link'; }
+  function promoState(p){
+    if (!p.active) return ['Off', ''];
+    if (data.today < p.start) return ['Upcoming', 'teal'];
+    if (data.today > p.end) return ['Ended', 'navy'];
+    return ['Running', 'good'];
+  }
+  function promoWhen(p){
+    var st = promoState(p)[0];
+    if (st === 'Running') { var d = dayDiff(data.today, p.end); return d === 0 ? 'ends today' : d + (d === 1 ? ' day' : ' days') + ' left'; }
+    if (st === 'Upcoming') { var u = dayDiff(data.today, p.start); return 'starts in ' + u + (u === 1 ? ' day' : ' days'); }
+    return '';
+  }
+  function options(list, allLabel, valueKey, textKey, extra){
+    return '<option value="">' + allLabel + '</option>' + (extra || '') + list.map(function(x){
+      return typeof x === 'string' ? '<option>' + esc(x) + '</option>' : '<option value="' + esc(x[valueKey]) + '">' + esc(x[textKey]) + '</option>';
+    }).join('');
+  }
+  function list(items, emptyText, fn){ return items.length ? items.map(fn).join('') : '<div class="empty">' + emptyText + '</div>'; }
+
+  /* ---------- login ---------- */
+  function lock(){
+    pass = ''; sessionStorage.removeItem('upk_pass');
+    $('#appView').hidden = true; $('#loginView').hidden = false; $('#pass').value = ''; $('#pass').focus();
+  }
+  function setData(d){ data = d; renderAll(); }
+  function load(){
+    return call('adminGetData').then(function(d){
+      sessionStorage.setItem('upk_pass', pass);
+      $('#loginView').hidden = true; $('#appView').hidden = false;
+      $('#sheetLink').href = d.sheetUrl;
+      setData(d);
+      $('#updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+    });
+  }
+  $('#loginForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    pass = $('#pass').value;
+    var done = busy($('#loginBtn'), 'Opening…');
+    load().catch(fail).then(done);
+  });
+  $('#lockBtn').addEventListener('click', function(e){ e.preventDefault(); lock(); });
+  if (pass) load().catch(function(){ lock(); }); else $('#pass').focus();
+
+  /* ---------- navigation ---------- */
+  function show(view){
+    document.querySelectorAll('.view').forEach(function(v){ v.hidden = v.id !== 'view-' + view; });
+    document.querySelectorAll('.nav a[data-view]').forEach(function(a){ a.classList.toggle('active', a.dataset.view === view); });
+    $('#pageTitle').textContent = TITLES[view];
+    document.body.classList.remove('nav-open');
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('[data-view],[data-go]');
+    if (a){ e.preventDefault(); show(a.dataset.view || a.dataset.go); }
+  });
+  $('#menuBtn').addEventListener('click', function(){ document.body.classList.toggle('nav-open'); });
+  $('#scrim').addEventListener('click', function(){ document.body.classList.remove('nav-open'); });
+  $('#newLinkBtn').addEventListener('click', function(){ show('links'); $('#gLabel').focus(); });
+  $('#refreshBtn').addEventListener('click', function(){ load().then(function(){ toast('Up to date'); }).catch(fail); });
+
+  /* ---------- render ---------- */
+  function renderAll(){ renderDashboard(); renderFilters(); renderRegs(); renderPrograms(); renderPromos(); renderLinks(); }
+
+  function barList(items, emptyText){
+    var max = Math.max.apply(null, items.map(function(x){ return x.limit || x.uses; }).concat([1]));
+    return list(items, emptyText, function(x){
+      return '<div class="list-item" style="display:block"><div class="row"><b style="flex:1;min-width:0">' + esc(x.name) + '</b>' +
+        (x.off ? '<span class="badge">' + x.off + '</span>' : '') +
+        '<span class="muted">' + x.uses + (x.limit ? ' / ' + x.limit : '') + '</span></div>' +
+        '<div class="bar"><span style="width:' + Math.min(100, Math.round(x.uses / (x.limit || max) * 100)) + '%"></span></div></div>';
+    });
+  }
+
+  function renderDashboard(){
+    var regs = data.registrations;
+    var active = regs.filter(function(r){ return r.status !== 'Cancelled'; });
+    var week = active.filter(function(r){ return dayDiff(r.date, data.today) < 7; }).length;
+    var today = active.filter(function(r){ return r.date === data.today; }).length;
+    var count = function(s){ return regs.filter(function(r){ return r.status === s; }).length; };
+    var running = data.promos.filter(function(p){ return promoState(p)[0] === 'Running'; });
+    var promoRegs = active.filter(function(r){ return r.promoId; }).length;
+
+    var kpis = [
+      ['', 'Total registered', active.length, 'not counting cancelled'],
+      ['g2', 'This week', week, today + ' today'],
+      ['warn', 'To follow up', count('New'), 'status is New'],
+      ['good', 'Confirmed', count('Confirmed'), active.length ? Math.round(count('Confirmed') / active.length * 100) + '% of registered' : '—'],
+      ['g3', 'With a promo', promoRegs, running.length ? running.length + ' promo' + (running.length === 1 ? '' : 's') + ' running' : 'no promo running']
+    ];
+    $('#kpis').innerHTML = kpis.map(function(k){
+      return '<div class="kpi ' + k[0] + '"><span class="label">' + k[1] + '</span><div class="big">' + k[2] + '</div><div class="sub">' + k[3] + '</div></div>';
+    }).join('');
+
+    var pb = $('#promoBanner');
+    pb.hidden = !running.length;
+    pb.textContent = running.map(function(p){ return p.name + ' is running — ' + promoWhen(p) + ' (until ' + fmtDate(p.end) + ')'; }).join('   ·   ');
+
+    $('#latest').innerHTML = list(regs.slice(0, 6), 'No registrations yet. Create a link and send it to parents.', function(r){
+      return '<div class="list-item"><div class="avatar">' + esc(initials(r.student)) + '</div>' +
+        '<div class="list-main"><b>' + esc(r.student) + '</b><small>' + esc(r.program || r.parent) + ' · ' + esc(r.contact) + '</small></div>' +
+        '<span class="badge ' + badgeFor(r.status) + '">' + r.status + '</span>' +
+        '<span class="list-date">' + fmtDate(r.date) + '</span></div>';
+    });
+
+    $('#statusCounts').innerHTML = data.statuses.map(function(s){
+      return '<span class="badge ' + badgeFor(s) + '">' + s + ' · ' + count(s) + '</span>';
+    }).join('');
+
+    var progUses = {};
+    active.forEach(function(r){ if (r.programId) progUses[r.programId] = (progUses[r.programId] || 0) + 1; });
+    $('#byProgram').innerHTML = barList(data.programs.map(function(g){
+      return { name: g.name, uses: progUses[g.id] || 0, off: g.active ? '' : 'Hidden' };
+    }).sort(function(a, b){ return b.uses - a.uses; }), 'No programs yet. Add them under Programs.');
+
+    $('#byLink').innerHTML = barList(data.links.slice().sort(function(a, b){ return b.uses - a.uses; }).slice(0, 5).map(function(l){
+      return { name: l.label, uses: l.uses, limit: l.maxUses, off: l.active ? '' : 'Off' };
+    }), 'No links yet.');
+  }
+
+  function renderFilters(){
+    var keep = ['#fStatus', '#fProgram', '#fPromo', '#fLink'].map(function(s){ return $(s).value; });
+    $('#fStatus').innerHTML = options(data.statuses, 'All statuses');
+    $('#fProgram').innerHTML = options(data.programs, 'All programs', 'id', 'name');
+    $('#fPromo').innerHTML = options(data.promos, 'All promos', 'id', 'name', '<option value="none">No promo</option>');
+    $('#fLink').innerHTML = options(data.links, 'All links', 'id', 'label');
+    ['#fStatus', '#fProgram', '#fPromo', '#fLink'].forEach(function(s, i){ $(s).value = keep[i]; if ($(s).selectedIndex < 0) $(s).value = ''; });
+    $('#prLink').innerHTML = options(data.links, 'All registration links', 'id', 'label');
+  }
+
+  function renderRegs(){
+    var q = $('#q').value.trim().toLowerCase(), fs = $('#fStatus').value, fg = $('#fProgram').value, fp = $('#fPromo').value, fl = $('#fLink').value;
+    var rows = data.registrations.filter(function(r){
+      if (fs && r.status !== fs) return false;
+      if (fg && r.programId !== fg) return false;
+      if (fp === 'none' ? r.promoId : (fp && r.promoId !== fp)) return false;
+      if (fl && r.linkId !== fl) return false;
+      return !q || [r.student, r.parent, r.contact, r.address].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    $('#regCount').textContent = rows.length + ' of ' + data.registrations.length;
+    $('#regRows').innerHTML = rows.length ? rows.map(function(r){
+      return '<tr><td>' + fmtDate(r.date) + '<small>' + esc(r.time) + '</small></td>' +
+        '<td><b>' + esc(r.student) + '</b><small>' + fmtDate(r.birthday) + ' · ' + age(r.birthday) + '</small></td>' +
+        '<td>' + (r.program ? esc(r.program) : '<span class="muted">—</span>') + '</td>' +
+        '<td>' + esc(r.parent) + '<small><a href="tel:' + esc(r.contact.replace(/[^\d+]/g, '')) + '">' + esc(r.contact) + '</a></small></td>' +
+        '<td class="addr">' + esc(r.address) + '</td>' +
+        '<td>' + (r.linkLabel ? '<span class="badge teal">' + esc(r.linkLabel) + '</span>' : '') +
+          (r.promo ? '<br><span class="badge peach" style="margin-top:4px">' + esc(r.promo) + '</span>' : '') + '</td>' +
+        '<td><select class="status-select ' + r.status + '" data-row="' + r.row + '" data-stamp="' + r.stamp + '" aria-label="Status">' +
+          data.statuses.map(function(s){ return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
+        '</select></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">No registrations match.</td></tr>';
+  }
+  ['#q', '#fStatus', '#fProgram', '#fPromo', '#fLink'].forEach(function(s){ $(s).addEventListener('input', renderRegs); });
+
+  $('#regRows').addEventListener('change', function(e){
+    var sel = e.target.closest('.status-select'); if (!sel) return;
+    var row = +sel.dataset.row, status = sel.value;
+    var reg = data.registrations.filter(function(r){ return r.row === row; })[0], before = reg.status;
+    sel.disabled = true;
+    call('adminSetStatus', row, +sel.dataset.stamp, status).then(function(){
+      reg.status = status; sel.className = 'status-select ' + status; sel.disabled = false;
+      renderDashboard();
+      toast(reg.student + ' marked ' + status);
+    }).catch(function(err){ sel.value = before; sel.disabled = false; fail(err); });
+  });
+
+  /* ---------- programs ---------- */
+  function renderPrograms(){
+    $('#progCount').textContent = data.programs.length + (data.programs.length === 1 ? ' program' : ' programs');
+    $('#progRows').innerHTML = data.programs.length ? data.programs.map(function(g){
+      return '<tr><td><b>' + esc(g.name) + '</b></td>' +
+        '<td>' + (g.description ? esc(g.description) : '<span class="muted">—</span>') + '</td>' +
+        '<td>' + g.uses + '</td>' +
+        '<td>' + (g.active ? '<span class="badge good">Shown</span>' : '<span class="badge">Hidden</span>') + '</td>' +
+        '<td class="actions-cell"><button class="btn small" data-edit-prog="' + esc(g.id) + '">Edit</button>' +
+        '<button class="btn small ' + (g.active ? 'danger' : 'teal') + '" data-toggle-prog="' + esc(g.id) + '" data-on="' + (g.active ? 0 : 1) + '">' + (g.active ? 'Hide' : 'Show') + '</button></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="empty">No programs yet. Add your first one above, e.g. Toddler, Nursery, Kinder.</td></tr>';
+  }
+  function resetProgForm(){
+    $('#pgId').value = ''; $('#pgName').value = ''; $('#pgDesc').value = '';
+    $('#progFormTitle').textContent = 'Add a program'; $('#pgSave').textContent = 'Add program'; $('#pgCancel').hidden = true;
+  }
+  $('#pgCancel').addEventListener('click', resetProgForm);
+  $('#progForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    if ($('#pgName').value.trim().length < 2){ toast('Please give the program a name.', true); $('#pgName').focus(); return; }
+    var editing = !!$('#pgId').value;
+    var done = busy($('#pgSave'), 'Saving…');
+    call('adminSaveProgram', { id: $('#pgId').value, name: $('#pgName').value, description: $('#pgDesc').value })
+      .then(function(d){ done(); setData(d); resetProgForm(); toast(editing ? 'Program updated' : 'Program added'); })
+      .catch(function(err){ done(); fail(err); });
+  });
+  $('#progRows').addEventListener('click', function(e){
+    var ed = e.target.closest('[data-edit-prog]'), tg = e.target.closest('[data-toggle-prog]');
+    if (ed){
+      var g = data.programs.filter(function(x){ return x.id === ed.dataset.editProg; })[0];
+      $('#pgId').value = g.id; $('#pgName').value = g.name; $('#pgDesc').value = g.description;
+      $('#progFormTitle').textContent = 'Edit program'; $('#pgSave').textContent = 'Save changes'; $('#pgCancel').hidden = false;
+      $('#progForm').scrollIntoView({behavior:'smooth'}); $('#pgName').focus();
+    }
+    if (tg){
+      var on = tg.dataset.on === '1'; tg.disabled = true;
+      call('adminSetProgramActive', tg.dataset.toggleProg, on).then(function(d){
+        setData(d); toast(on ? 'Program shown on the form' : 'Program hidden from the form');
+      }).catch(function(err){ tg.disabled = false; fail(err); });
+    }
+  });
+
+  /* ---------- promos ---------- */
+  function renderPromos(){
+    $('#promoCount').textContent = data.promos.length + (data.promos.length === 1 ? ' promo' : ' promos');
+    $('#promoRows').innerHTML = data.promos.length ? data.promos.map(function(p){
+      var st = promoState(p), when = promoWhen(p);
+      return '<tr><td><b>' + esc(p.name) + '</b>' + (p.details ? '<small>' + esc(p.details) + '</small>' : '') + '</td>' +
+        '<td>' + fmtDate(p.start) + ' – ' + fmtDate(p.end) + (when ? '<small>' + when + '</small>' : '') + '</td>' +
+        '<td>' + (p.linkId ? '<span class="badge teal">' + esc(linkName(p.linkId)) + '</span>' : 'All links') + '</td>' +
+        '<td>' + p.uses + '</td>' +
+        '<td><span class="badge ' + st[1] + '">' + st[0] + '</span></td>' +
+        '<td class="actions-cell"><button class="btn small" data-edit-promo="' + esc(p.id) + '">Edit</button>' +
+        '<button class="btn small ' + (p.active ? 'danger' : 'teal') + '" data-toggle-promo="' + esc(p.id) + '" data-on="' + (p.active ? 0 : 1) + '">' + (p.active ? 'Turn off' : 'Turn on') + '</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">No promos yet. Create one above, e.g. Early Bird.</td></tr>';
+  }
+  function resetPromoForm(){
+    ['#prId', '#prName', '#prDetails', '#prStart', '#prEnd', '#prLink'].forEach(function(s){ $(s).value = ''; });
+    $('#promoFormTitle').textContent = 'Create a promo'; $('#prSave').textContent = 'Create promo'; $('#prCancel').hidden = true;
+  }
+  $('#prCancel').addEventListener('click', resetPromoForm);
+  $('#promoForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var p = { id: $('#prId').value, name: $('#prName').value.trim(), details: $('#prDetails').value, start: $('#prStart').value, end: $('#prEnd').value, linkId: $('#prLink').value };
+    if (p.name.length < 2){ toast('Please give the promo a name.', true); $('#prName').focus(); return; }
+    if (!p.start || !p.end){ toast('Please set a start date and an end date.', true); return; }
+    if (p.end < p.start){ toast('The end date must be on or after the start date.', true); $('#prEnd').focus(); return; }
+    var done = busy($('#prSave'), 'Saving…');
+    call('adminSavePromo', p).then(function(d){ done(); setData(d); resetPromoForm(); toast(p.id ? 'Promo updated' : 'Promo created'); })
+      .catch(function(err){ done(); fail(err); });
+  });
+  $('#promoRows').addEventListener('click', function(e){
+    var ed = e.target.closest('[data-edit-promo]'), tg = e.target.closest('[data-toggle-promo]');
+    if (ed){
+      var p = data.promos.filter(function(x){ return x.id === ed.dataset.editPromo; })[0];
+      $('#prId').value = p.id; $('#prName').value = p.name; $('#prDetails').value = p.details;
+      $('#prStart').value = p.start; $('#prEnd').value = p.end; $('#prLink').value = p.linkId;
+      $('#promoFormTitle').textContent = 'Edit promo'; $('#prSave').textContent = 'Save changes'; $('#prCancel').hidden = false;
+      $('#promoForm').scrollIntoView({behavior:'smooth'}); $('#prName').focus();
+    }
+    if (tg){
+      var on = tg.dataset.on === '1'; tg.disabled = true;
+      call('adminSetPromoActive', tg.dataset.togglePromo, on).then(function(d){
+        setData(d); toast(on ? 'Promo turned on' : 'Promo turned off');
+      }).catch(function(err){ tg.disabled = false; fail(err); });
+    }
+  });
+
+  /* ---------- links ---------- */
+  function renderLinks(){
+    $('#linkCount').textContent = data.links.length + (data.links.length === 1 ? ' link' : ' links');
+    $('#linkRows').innerHTML = data.links.length ? data.links.map(function(l, i){
+      var full = l.maxUses && l.uses >= l.maxUses;
+      var state = !l.active ? '<span class="badge">Off</span>' : full ? '<span class="badge warn">Full</span>' : '<span class="badge good">Open</span>';
+      return '<tr><td><b>' + esc(l.label) + '</b></td>' +
+        '<td><div class="link-box"><input readonly id="lk' + i + '" value="' + esc(l.url) + '">' +
+          '<button class="btn small" data-copy="#lk' + i + '">Copy</button>' +
+          '<a class="btn small" href="' + esc(l.url) + '" target="_blank" rel="noopener">Open</a></div></td>' +
+        '<td>' + l.uses + (l.maxUses ? ' / ' + l.maxUses : '') + '</td>' +
+        '<td>' + fmtDate(l.created) + '</td>' +
+        '<td>' + state + '</td>' +
+        '<td><button class="btn small ' + (l.active ? 'danger' : 'teal') + '" data-toggle="' + esc(l.id) + '" data-on="' + (l.active ? 0 : 1) + '">' + (l.active ? 'Turn off' : 'Turn on') + '</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">No links yet. Create your first one above.</td></tr>';
+  }
+  $('#genForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var label = $('#gLabel').value.trim();
+    if (label.length < 2){ toast('Please give the link a name.', true); $('#gLabel').focus(); return; }
+    var done = busy($('#genBtn'), 'Creating…');
+    call('adminCreateLink', label, $('#gMax').value).then(function(d){
+      done(); setData(d);
+      $('#newLinkUrl').value = d.links[0].url; $('#newLink').hidden = false;
+      $('#gLabel').value = ''; $('#gMax').value = '';
+      toast('Link created');
+    }).catch(function(err){ done(); fail(err); });
+  });
+  $('#linkRows').addEventListener('click', function(e){
+    var b = e.target.closest('[data-toggle]'); if (!b) return;
+    var on = b.dataset.on === '1'; b.disabled = true;
+    call('adminSetLinkActive', b.dataset.toggle, on).then(function(d){
+      setData(d); toast(on ? 'Link turned on' : 'Link turned off — parents can no longer use it');
+    }).catch(function(err){ b.disabled = false; fail(err); });
+  });
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-copy]'); if (!b) return;
+    var input = $(b.dataset.copy);
+    function done(){ var t = b.textContent; b.textContent = 'Copied'; setTimeout(function(){ b.textContent = t; }, 1500); }
+    function fallback(){ input.select(); try { document.execCommand('copy'); done(); } catch (x) { toast('Select the link and copy it manually.', true); } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).then(done, fallback);
+    else fallback();
+  });
+})();
+</script>
+<? } else { ?>
 <div class="reg">
   <div class="brand">
     <div>
@@ -34,63 +831,84 @@ body{background:var(--bg)}
     </div>
     <? } else { ?>
     <div class="topbar"><h1 class="page-title">Register your child</h1></div>
+
+    <? if (promo) { ?>
+    <div class="promo-banner">
+      <span class="promo-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12V4.5A1.5 1.5 0 014.5 3H12l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg></span>
+      <div>
+        <b><?= promo.name ?></b><? if (promo.details) { ?> — <?= promo.details ?><? } ?>
+        <small>Register on or before <?= promo.endText ?> to get this promo.</small>
+      </div>
+    </div>
+    <? } ?>
+
     <p class="muted intro">Fill in the details below. Fields marked <span class="req">*</span> are required.</p>
 
     <form id="regForm" class="stack" novalidate>
-        <section class="card">
-          <div class="card-head">
-            <span class="sec-num">1</span>
-            <h2 class="card-title">Student details</h2>
+      <section class="card">
+        <div class="card-head">
+          <span class="sec-num">1</span>
+          <h2 class="card-title">Student details</h2>
+        </div>
+        <div class="form">
+          <div class="field full">
+            <label for="studentName">Full name <span class="req">*</span></label>
+            <input id="studentName" autocomplete="off" placeholder="First name, middle name, last name" maxlength="120">
+            <span class="err">Please enter the student's full name.</span>
           </div>
-          <div class="form">
-            <div class="field full">
-              <label for="studentName">Full name <span class="req">*</span></label>
-              <input id="studentName" name="studentName" autocomplete="off" placeholder="First name, middle name, last name" required minlength="2" maxlength="120">
-              <span class="err">Please enter the student's full name.</span>
-            </div>
-            <div class="field">
-              <label for="birthday">Birthday <span class="req">*</span></label>
-              <input id="birthday" name="birthday" type="date" required>
-              <span class="err">Please enter a valid birthday (not in the future).</span>
-            </div>
-            <div class="field">
-              <label>Age</label>
-              <input id="age" class="input" readonly tabindex="-1" placeholder="Worked out from birthday" style="background:var(--ghost)">
-            </div>
-            <div class="field full">
-              <label for="address">Home address <span class="req">*</span></label>
-              <textarea id="address" name="address" required minlength="5" maxlength="400" placeholder="House no., street, barangay / district, city, province"></textarea>
-              <span class="err">Please enter a complete address.</span>
-            </div>
+          <div class="field">
+            <label for="birthday">Birthday <span class="req">*</span></label>
+            <input id="birthday" type="date">
+            <span class="err">Please enter a valid birthday (not in the future).</span>
           </div>
-        </section>
+          <div class="field">
+            <label>Age</label>
+            <input id="age" class="input" readonly tabindex="-1" placeholder="Worked out from birthday" style="background:var(--ghost)">
+          </div>
+          <? if (programs.length) { ?>
+          <div class="field full">
+            <label for="programId">Program <span class="req">*</span></label>
+            <select id="programId">
+              <option value="">Choose a program</option>
+              <? programs.forEach(function(g){ ?><option value="<?= g.id ?>" data-desc="<?= g.description ?>"><?= g.name ?></option><? }); ?>
+            </select>
+            <span class="hint" id="programDesc"></span>
+            <span class="err">Please choose a program.</span>
+          </div>
+          <? } ?>
+          <div class="field full">
+            <label for="address">Home address <span class="req">*</span></label>
+            <textarea id="address" maxlength="400" placeholder="House no., street, barangay / district, city, province"></textarea>
+            <span class="err">Please enter a complete address.</span>
+          </div>
+        </div>
+      </section>
 
-        <section class="card">
-          <div class="card-head">
-            <span class="sec-num g2">2</span>
-            <h2 class="card-title">Parent / guardian details</h2>
+      <section class="card">
+        <div class="card-head">
+          <span class="sec-num g2">2</span>
+          <h2 class="card-title">Parent / guardian details</h2>
+        </div>
+        <div class="form">
+          <div class="field full">
+            <label for="parentName">Name <span class="req">*</span></label>
+            <input id="parentName" autocomplete="name" placeholder="Full name" maxlength="120">
+            <span class="err">Please enter the parent/guardian's name.</span>
           </div>
-          <div class="form">
-            <div class="field full">
-              <label for="parentName">Name <span class="req">*</span></label>
-              <input id="parentName" name="parentName" autocomplete="name" placeholder="Full name" required minlength="2" maxlength="120">
-              <span class="err">Please enter the parent/guardian's name.</span>
-            </div>
-            <div class="field full">
-              <label for="contact">Contact number <span class="req">*</span></label>
-              <input id="contact" name="contact" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0917 123 4567" required maxlength="20">
-              <span class="hint">We'll use this number to reach you about the registration.</span>
-              <span class="err">Please enter a valid contact number (7–15 digits).</span>
-            </div>
+          <div class="field full">
+            <label for="contact">Contact number <span class="req">*</span></label>
+            <input id="contact" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0917 123 4567" maxlength="20">
+            <span class="hint">We'll use this number to reach you about the registration.</span>
+            <span class="err">Please enter a valid contact number (7–15 digits).</span>
           </div>
-        </section>
+        </div>
+      </section>
 
       <div class="actions">
         <button type="button" class="btn" id="clearBtn">Clear</button>
         <button type="submit" class="btn primary" id="submitBtn">Submit registration</button>
       </div>
     </form>
-
     <? } ?>
 
     <div class="footer"><span>© UpKidz</span><span>Need help? Contact the school office.</span></div>
@@ -102,6 +920,7 @@ body{background:var(--bg)}
     <div class="done-ico"><svg class="ico" viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h2 id="doneTitle">Registration received</h2>
     <p class="muted" style="margin:0">Thank you! <b id="doneName"></b> is now registered. We'll contact you if we need anything else.</p>
+    <p class="promo-note" id="donePromo" hidden></p>
     <div class="modal-actions">
       <button class="btn primary" id="newBtn">Register another child</button>
     </div>
@@ -113,11 +932,13 @@ body{background:var(--bg)}
 <? if (linkOk) { ?>
 <script>
 (function(){
-  var TOKEN = <?= token ?>;
-  var form = document.getElementById('regForm');
+  var TOKEN = <?!= JSON.stringify(token) ?>;
+  var $ = function(s){ return document.getElementById(s); };
+  var form = $('regForm');
   var ids = ['studentName','birthday','address','parentName','contact'];
-  var el = {}; ids.forEach(function(id){ el[id] = document.getElementById(id); });
-  var submitBtn = document.getElementById('submitBtn');
+  if ($('programId')) ids.splice(2, 0, 'programId');
+  var el = {}; ids.forEach(function(id){ el[id] = $(id); });
+  var submitBtn = $('submitBtn');
   var touched = {};
 
   function pad(n){ return (n < 10 ? '0' : '') + n; }
@@ -126,16 +947,15 @@ body{background:var(--bg)}
   el.birthday.max = todayStr;
 
   function val(id){ return el[id].value.trim(); }
-
   var checks = {
     studentName: function(v){ return v.length >= 2; },
     parentName:  function(v){ return v.length >= 2; },
     address:     function(v){ return v.length >= 5; },
+    programId:   function(v){ return !!v; },
     birthday:    function(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= todayStr; },
     contact:     function(v){ var d = v.replace(/\D/g,''); return /^[+\d][\d\s()-]*$/.test(v) && d.length >= 7 && d.length <= 15; }
   };
   function ok(id){ return checks[id](val(id)); }
-
   function age(v){
     var p = v.split('-').map(Number); var y = now.getFullYear() - p[0];
     if (now.getMonth()+1 < p[1] || (now.getMonth()+1 === p[1] && now.getDate() < p[2])) y--;
@@ -149,12 +969,16 @@ body{background:var(--bg)}
       el[id].closest('.field').classList.toggle('invalid', !!touched[id] && !good);
     });
     var a = ok('birthday') ? age(val('birthday')) : null;
-    document.getElementById('age').value = a === null ? '' : (a < 1 ? 'Under 1 year' : a + (a === 1 ? ' year old' : ' years old'));
+    $('age').value = a === null ? '' : (a < 1 ? 'Under 1 year' : a + (a === 1 ? ' year old' : ' years old'));
+    if (el.programId) {
+      var opt = el.programId.options[el.programId.selectedIndex];
+      $('programDesc').textContent = opt && opt.value ? opt.getAttribute('data-desc') : '';
+    }
     return done === ids.length;
   }
-
   ids.forEach(function(id){
     el[id].addEventListener('input', render);
+    el[id].addEventListener('change', render);
     el[id].addEventListener('blur', function(){ touched[id] = true; render(); });
   });
 
@@ -163,10 +987,9 @@ body{background:var(--bg)}
     t.className = 'toast' + (isError ? ' error' : '');
     t.innerHTML = '<i>' + (isError ? '!' : '✓') + '</i><span></span>';
     t.querySelector('span').textContent = msg;
-    document.getElementById('toasts').appendChild(t);
+    $('toasts').appendChild(t);
     setTimeout(function(){ t.remove(); }, 4500);
   }
-
   function setBusy(b){
     submitBtn.disabled = b;
     submitBtn.innerHTML = b ? '<span class="spin"></span> Submitting…' : 'Submit registration';
@@ -176,19 +999,20 @@ body{background:var(--bg)}
     e.preventDefault();
     ids.forEach(function(id){ touched[id] = true; });
     if (!render()) {
-      var first = ids.filter(function(id){ return !ok(id); })[0];
-      el[first].focus();
+      el[ids.filter(function(id){ return !ok(id); })[0]].focus();
       toast('Please complete the highlighted fields.', true);
       return;
     }
     var data = { token: TOKEN }; ids.forEach(function(id){ data[id] = val(id); });
     setBusy(true);
     google.script.run
-      .withSuccessHandler(function(){
+      .withSuccessHandler(function(res){
         setBusy(false);
-        document.getElementById('doneName').textContent = data.studentName;
-        document.getElementById('doneModal').hidden = false;
-        document.getElementById('newBtn').focus();
+        $('doneName').textContent = data.studentName;
+        $('donePromo').hidden = !(res && res.promo);
+        if (res && res.promo) $('donePromo').textContent = 'You registered under the ' + res.promo + ' promo.';
+        $('doneModal').hidden = false;
+        $('newBtn').focus();
       })
       .withFailureHandler(function(err){
         setBusy(false);
@@ -198,14 +1022,12 @@ body{background:var(--bg)}
   });
 
   function reset(){ form.reset(); touched = {}; render(); }
-  document.getElementById('clearBtn').addEventListener('click', reset);
-  document.getElementById('newBtn').addEventListener('click', function(){
-    document.getElementById('doneModal').hidden = true; reset(); el.studentName.focus();
-  });
-
+  $('clearBtn').addEventListener('click', reset);
+  $('newBtn').addEventListener('click', function(){ $('doneModal').hidden = true; reset(); el.studentName.focus(); });
   render();
 })();
 </script>
+<? } ?>
 <? } ?>
 </body>
 </html>
