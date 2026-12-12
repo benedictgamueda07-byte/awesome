@@ -217,7 +217,28 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--hover)}
 .toolbar select{height:44px;border:0;border-radius:12px;background:#fff;box-shadow:var(--shadow);padding:0 12px;min-width:150px}
 .status-select{height:32px;border-radius:10px;border:0;padding:0 8px;font-size:12px;font-weight:600;cursor:pointer}
 .status-select.New{background:var(--warn-soft);color:var(--warn)}
-.status-select.Confirmed{background:var(--good-soft);color:var(--good)}
+.status-select.Reserved{background:var(--good-soft);color:var(--good)}
+.name-link{border:0;background:none;padding:0;font-weight:600;color:var(--navy);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.name-link:hover{color:var(--orange-600);text-decoration-color:currentColor}
+.modal-box.wide{max-width:780px;padding:22px 24px}
+.rm-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.rm-head h2{font-size:20px;margin:0}
+.rm-sec{background:var(--ghost);border-radius:14px;padding:14px 16px}
+.rm-sec .caps{margin-bottom:8px}
+.rm-sec dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px}
+.rm-sec dt{color:var(--muted)}
+.rm-sec dd{margin:0;overflow-wrap:anywhere}
+.rm-sec .field select{background:#fff}
+.proof{min-height:150px;border:1.5px dashed var(--line);border-radius:12px;background:#fff;display:grid;place-items:center;text-align:center;color:var(--muted);padding:10px;overflow:hidden}
+.proof img{max-width:100%;max-height:220px;border-radius:8px;cursor:zoom-in;display:block}
+.proof.zoom img{max-height:none;cursor:zoom-out}
+.upload-btn{position:relative}
+.upload-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.upload-btn.disabled{opacity:.5;pointer-events:none}
+.list-main .name-link{display:block}
+.rm-sec .btn:not(.teal):not(.danger){background:#fff}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+@media (max-width:900px){.rm-sec dl{grid-template-columns:95px 1fr}}
 .status-select.Cancelled{background:var(--bad-soft);color:var(--bad)}
 .bar{height:8px;border-radius:6px;background:var(--ghost);overflow:hidden;margin-top:6px}
 .bar span{display:block;height:100%;background:var(--teal-700);border-radius:6px}
@@ -354,6 +375,10 @@ body.page-form{background:var(--bg)}
             <p class="note" style="margin:10px 0 0">Change a status in the Registrations list after you contact the parent.</p>
           </div>
           <div class="card">
+            <div class="card-head"><h2 class="card-title">By branch</h2><a href="#" class="pill" data-go="settings" style="text-decoration:none">Edit</a></div>
+            <div id="byBranch"></div>
+          </div>
+          <div class="card">
             <div class="card-head"><h2 class="card-title">By program</h2><a href="#" class="pill" data-go="programs" style="text-decoration:none">Edit</a></div>
             <div id="byProgram"></div>
           </div>
@@ -373,6 +398,7 @@ body.page-form{background:var(--bg)}
           <input id="q" placeholder="Search student, parent, contact, email or address">
         </div>
         <select id="fStatus" aria-label="Filter by status"></select>
+        <select id="fBranch" aria-label="Filter by branch"></select>
         <select id="fProgram" aria-label="Filter by program"></select>
         <select id="fPromo" aria-label="Filter by promo"></select>
         <select id="fLink" aria-label="Filter by link"></select>
@@ -381,7 +407,7 @@ body.page-form{background:var(--bg)}
         <div class="section-head">Registrations <span class="right" id="regCount"></span></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Registered</th><th>Student</th><th>Program</th><th>Parent / guardian</th><th>Address</th><th>Link · promo</th><th>Status</th></tr></thead>
+            <thead><tr><th>Registered</th><th>Student</th><th>Branch · program</th><th>Parent / guardian</th><th>Address</th><th>Link · promo</th><th>Status</th></tr></thead>
             <tbody id="regRows"></tbody>
           </table>
         </div>
@@ -484,6 +510,12 @@ body.page-form{background:var(--bg)}
             <span class="hint">Your Facebook Messenger (m.me/…), Viber, WhatsApp or page link. Leave blank to hide the button.</span>
           </div>
         </div>
+        <div class="card-head" style="margin:20px 0 8px"><h2 class="card-title">Branches</h2></div>
+        <div class="field">
+          <label for="sBranches">Branches parents can choose (one per line)</label>
+          <textarea id="sBranches" maxlength="1200" placeholder="Alaminos&#10;Lingayen&#10;Mangaldan&#10;Urdaneta"></textarea>
+          <span class="hint">Renaming or removing a branch does not change past registrations.</span>
+        </div>
         <div class="row" style="margin-top:14px">
           <div class="right row">
             <button type="button" class="btn" id="sPreview">Preview popup</button>
@@ -541,6 +573,42 @@ body.page-form{background:var(--bg)}
       <a class="btn teal small" id="pvMsg" href="#" target="_blank" rel="noopener">Message us</a>
     </div>
     <div class="modal-actions" style="justify-content:center"><button class="btn primary" id="pvClose">Close preview</button></div>
+  </div>
+</div>
+
+<div class="modal" id="regModal" hidden role="dialog" aria-modal="true" aria-labelledby="rmName">
+  <div class="modal-box wide">
+    <div class="rm-head">
+      <div class="avatar lg" id="rmAvatar"></div>
+      <div style="flex:1;min-width:0"><h2 id="rmName"></h2><div class="muted" id="rmSub"></div></div>
+      <button class="icon-btn" id="rmClose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="grid grid-2">
+      <div class="rm-sec"><div class="caps">Student</div><dl id="rmStudent"></dl></div>
+      <div class="stack">
+        <div class="rm-sec"><div class="caps">Parent / guardian</div><dl id="rmParent"></dl></div>
+        <div class="rm-sec">
+          <div class="caps">Registration</div>
+          <dl id="rmReg"></dl>
+          <div class="grid grid-2" style="gap:10px;margin-top:10px">
+            <div class="field"><label for="rmStatus">Status</label><select id="rmStatus"></select></div>
+            <div class="field"><label for="rmBranch">Branch</label><select id="rmBranch"></select></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="rm-sec" style="margin-top:16px">
+      <div class="row" style="margin-bottom:8px">
+        <span class="caps" style="margin:0">Proof of payment</span>
+        <div class="right row">
+          <a class="btn small" id="rmOpen" target="_blank" rel="noopener" hidden>Open in Drive</a>
+          <button class="btn small danger" id="rmRemove" hidden>Remove</button>
+          <span class="btn small teal upload-btn" id="rmUpload"><span id="rmUploadLabel">Upload photo</span><input type="file" id="rmFile" accept="image/*" aria-label="Upload proof of payment photo"></span>
+        </div>
+      </div>
+      <div class="proof" id="rmProof"></div>
+      <p class="note" style="margin:8px 0 0">Photos are saved privately in your Google Drive, in the "UpKidz Payment Proofs" folder.</p>
+    </div>
   </div>
 </div>
 
@@ -611,7 +679,7 @@ body.page-form{background:var(--bg)}
   }
   function dayDiff(a, b){ return Math.round((parseDate(b) - parseDate(a)) / 864e5); }
   function initials(n){ return n.split(' ').filter(Boolean).slice(0,2).map(function(w){ return w[0]; }).join('').toUpperCase(); }
-  function badgeFor(s){ return s === 'Confirmed' ? 'good' : s === 'Cancelled' ? 'bad' : 'warn'; }
+  function badgeFor(s){ return s === 'Reserved' ? 'good' : s === 'Cancelled' ? 'bad' : 'warn'; }
   function linkName(id){ var l = data.links.filter(function(x){ return x.id === id; })[0]; return l ? l.label : 'Deleted link'; }
   function promoState(p){
     if (!p.active) return ['Off', ''];
@@ -718,13 +786,14 @@ body.page-form{background:var(--bg)}
 
   /* ---------- settings ---------- */
   function renderSettings(){
-    if (document.activeElement && /^s(Note|Url)$/.test(document.activeElement.id)) return;
+    if (document.activeElement && /^s(Note|Url|Branches)$/.test(document.activeElement.id)) return;
     $('#sNote').value = data.settings.paymentNote; $('#sUrl').value = data.settings.messageUrl;
+    $('#sBranches').value = data.settings.branches.join('\n');
   }
   $('#setForm').addEventListener('submit', function(e){
     e.preventDefault();
     var done = busy($('#sSave'), 'Saving…');
-    call('adminSaveSettings', { paymentNote: $('#sNote').value, messageUrl: $('#sUrl').value })
+    call('adminSaveSettings', { paymentNote: $('#sNote').value, messageUrl: $('#sUrl').value, branches: $('#sBranches').value.split('\n') })
       .then(function(d){ done(); setData(d); toast('Settings saved'); })
       .catch(function(err){ done(); fail(err); });
   });
@@ -759,7 +828,8 @@ body.page-form{background:var(--bg)}
       ['', 'Total registered', active.length, 'not counting cancelled'],
       ['g2', 'This week', week, today + ' today'],
       ['warn', 'To follow up', count('New'), 'status is New'],
-      ['good', 'Confirmed', count('Confirmed'), active.length ? Math.round(count('Confirmed') / active.length * 100) + '% of registered' : '—'],
+      ['good', 'Reserved', count('Reserved'), active.length ? Math.round(count('Reserved') / active.length * 100) + '% of registered' : '—'],
+      ['g2', 'Payment proof', active.filter(function(r){ return r.hasProof; }).length, 'photos uploaded'],
       ['g3', 'With a promo', promoRegs, running.length ? running.length + ' promo' + (running.length === 1 ? '' : 's') + ' running' : 'no promo running']
     ];
     $('#kpis').innerHTML = kpis.map(function(k){
@@ -772,7 +842,7 @@ body.page-form{background:var(--bg)}
 
     $('#latest').innerHTML = list(regs.slice(0, 6), 'No registrations yet. Create a link and send it to parents.', function(r){
       return '<div class="list-item"><div class="avatar">' + esc(initials(r.student)) + '</div>' +
-        '<div class="list-main"><b>' + esc(r.student) + '</b><small>' + esc(r.program || r.parent) + ' · ' + esc(r.contact) + '</small></div>' +
+        '<div class="list-main"><button class="name-link" data-open="' + r.row + '">' + esc(r.student) + '</button><small>' + esc(r.program || r.parent) + ' · ' + esc(r.contact) + '</small></div>' +
         '<span class="badge ' + badgeFor(r.status) + '">' + r.status + '</span>' +
         '<span class="list-date">' + fmtDate(r.date) + '</span></div>';
     });
@@ -783,6 +853,12 @@ body.page-form{background:var(--bg)}
 
     var progUses = {};
     active.forEach(function(r){ if (r.programId) progUses[r.programId] = (progUses[r.programId] || 0) + 1; });
+    var brUses = {};
+    active.forEach(function(r){ if (r.branch) brUses[r.branch] = (brUses[r.branch] || 0) + 1; });
+    $('#byBranch').innerHTML = barList(data.settings.branches.map(function(b){
+      return { name: b, uses: brUses[b] || 0 };
+    }), 'No branches yet. Add them in Settings.');
+
     $('#byProgram').innerHTML = barList(data.programs.map(function(g){
       return { name: g.name, uses: progUses[g.id] || 0, off: g.active ? '' : 'Hidden' };
     }).sort(function(a, b){ return b.uses - a.uses; }), 'No programs yet. Add them under Programs.');
@@ -793,19 +869,21 @@ body.page-form{background:var(--bg)}
   }
 
   function renderFilters(){
-    var keep = ['#fStatus', '#fProgram', '#fPromo', '#fLink'].map(function(s){ return $(s).value; });
+    var keep = ['#fStatus', '#fBranch', '#fProgram', '#fPromo', '#fLink'].map(function(s){ return $(s).value; });
     $('#fStatus').innerHTML = options(data.statuses, 'All statuses');
     $('#fProgram').innerHTML = options(data.programs, 'All programs', 'id', 'name');
     $('#fPromo').innerHTML = options(data.promos, 'All promos', 'id', 'name', '<option value="none">No promo</option>');
     $('#fLink').innerHTML = options(data.links, 'All links', 'id', 'label', '<option value="direct">Direct link</option>');
-    ['#fStatus', '#fProgram', '#fPromo', '#fLink'].forEach(function(s, i){ $(s).value = keep[i]; if ($(s).selectedIndex < 0) $(s).value = ''; });
+    $('#fBranch').innerHTML = options(data.settings.branches, 'All branches');
+    ['#fStatus', '#fBranch', '#fProgram', '#fPromo', '#fLink'].forEach(function(s, i){ $(s).value = keep[i]; if ($(s).selectedIndex < 0) $(s).value = ''; });
     $('#prLink').innerHTML = options(data.links, 'All registration links', 'id', 'label');
   }
 
   function renderRegs(){
-    var q = $('#q').value.trim().toLowerCase(), fs = $('#fStatus').value, fg = $('#fProgram').value, fp = $('#fPromo').value, fl = $('#fLink').value;
+    var q = $('#q').value.trim().toLowerCase(), fs = $('#fStatus').value, fb = $('#fBranch').value, fg = $('#fProgram').value, fp = $('#fPromo').value, fl = $('#fLink').value;
     var rows = data.registrations.filter(function(r){
       if (fs && r.status !== fs) return false;
+      if (fb && r.branch !== fb) return false;
       if (fg && r.programId !== fg) return false;
       if (fp === 'none' ? r.promoId : (fp && r.promoId !== fp)) return false;
       if (fl === 'direct' ? r.linkId : (fl && r.linkId !== fl)) return false;
@@ -814,29 +892,161 @@ body.page-form{background:var(--bg)}
     $('#regCount').textContent = rows.length + ' of ' + data.registrations.length;
     $('#regRows').innerHTML = rows.length ? rows.map(function(r){
       return '<tr><td>' + fmtDate(r.date) + '<small>' + esc(r.time) + '</small></td>' +
-        '<td><b>' + esc(r.student) + '</b><small>' + fmtDate(r.birthday) + ' · ' + age(r.birthday) + '</small></td>' +
-        '<td>' + (r.program ? esc(r.program) : '<span class="muted">—</span>') + '</td>' +
+        '<td><button class="name-link" data-open="' + r.row + '">' + esc(r.student) + '</button><small>' + fmtDate(r.birthday) + ' · ' + age(r.birthday) + '</small></td>' +
+        '<td>' + (r.branch ? '<b>' + esc(r.branch) + '</b>' : '<span class="muted">—</span>') + '<small>' + esc(r.program) + '</small></td>' +
         '<td>' + esc(r.parent) + '<small><a href="tel:' + esc(r.contact.replace(/[^\d+]/g, '')) + '">' + esc(r.contact) + '</a>' + (r.email ? '<br><a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '') + '</small></td>' +
         '<td class="addr">' + esc(r.address) + '</td>' +
         '<td>' + (r.linkLabel ? '<span class="badge teal">' + esc(r.linkLabel) + '</span>' : '') +
           (r.promo ? '<br><span class="badge peach" style="margin-top:4px">' + esc(r.promo) + '</span>' : '') + '</td>' +
         '<td><select class="status-select ' + r.status + '" data-row="' + r.row + '" data-stamp="' + r.stamp + '" aria-label="Status">' +
           data.statuses.map(function(s){ return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
-        '</select></td></tr>';
+        '</select>' + (r.hasProof ? '<br><span class="badge good" style="margin-top:6px">Proof attached</span>' : '') + '</td></tr>';
     }).join('') : '<tr><td colspan="7" class="empty">No registrations match.</td></tr>';
   }
-  ['#q', '#fStatus', '#fProgram', '#fPromo', '#fLink'].forEach(function(s){ $(s).addEventListener('input', renderRegs); });
+  ['#q', '#fStatus', '#fBranch', '#fProgram', '#fPromo', '#fLink'].forEach(function(s){ $(s).addEventListener('input', renderRegs); });
 
   $('#regRows').addEventListener('change', function(e){
     var sel = e.target.closest('.status-select'); if (!sel) return;
     var row = +sel.dataset.row, status = sel.value;
     var reg = data.registrations.filter(function(r){ return r.row === row; })[0], before = reg.status;
     sel.disabled = true;
-    call('adminSetStatus', row, +sel.dataset.stamp, status).then(function(){
+    call('adminUpdateRegistration', row, +sel.dataset.stamp, { status: status }).then(function(){
       reg.status = status; sel.className = 'status-select ' + status; sel.disabled = false;
       renderDashboard();
       toast(reg.student + ' marked ' + status);
     }).catch(function(err){ sel.value = before; sel.disabled = false; fail(err); });
+  });
+
+  /* ---------- registration details popup ---------- */
+  var current = null, proofCache = {}, proofReq = 0;
+  function findReg(row){ return data.registrations.filter(function(r){ return r.row === row; })[0]; }
+  function dl(pairs){
+    return pairs.map(function(p){ return '<dt>' + p[0] + '</dt><dd>' + (p[1] || '<span class="muted">—</span>') + '</dd>'; }).join('');
+  }
+  function openReg(row){
+    var r = findReg(row); if (!r) return;
+    current = r;
+    $('#rmAvatar').textContent = initials(r.student);
+    $('#rmName').textContent = r.student;
+    $('#rmSub').textContent = 'Registered ' + fmtDate(r.date) + ' at ' + r.time;
+    $('#rmStudent').innerHTML = dl([
+      ['Full name', esc(r.student)],
+      ['Birthday', fmtDate(r.birthday)],
+      ['Age', age(r.birthday)],
+      ['Program', esc(r.program)],
+      ['Address', esc(r.address)]
+    ]);
+    $('#rmParent').innerHTML = dl([
+      ['Name', esc(r.parent)],
+      ['Contact', r.contact ? '<a href="tel:' + esc(r.contact.replace(/[^\d+]/g, '')) + '">' + esc(r.contact) + '</a>' : ''],
+      ['Email', r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '']
+    ]);
+    $('#rmReg').innerHTML = dl([
+      ['Link', esc(r.linkLabel)],
+      ['Promo', r.promo ? '<span class="badge peach">' + esc(r.promo) + '</span>' : '']
+    ]);
+    $('#rmStatus').innerHTML = data.statuses.map(function(s){ return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+    $('#rmStatus').className = 'status-select ' + r.status;
+    var branches = data.settings.branches.slice();
+    if (r.branch && branches.indexOf(r.branch) < 0) branches.push(r.branch);
+    $('#rmBranch').innerHTML = '<option value="">No branch</option>' + branches.map(function(b){
+      return '<option' + (b === r.branch ? ' selected' : '') + '>' + esc(b) + '</option>';
+    }).join('');
+    $('#regModal').hidden = false;
+    $('#rmClose').focus();
+    showProof();
+  }
+  function closeReg(){ $('#regModal').hidden = true; current = null; proofReq++; }
+  function showProof(){
+    var r = current, box = $('#rmProof');
+    box.classList.remove('zoom');
+    $('#rmRemove').hidden = !r.hasProof; $('#rmOpen').hidden = true;
+    $('#rmUploadLabel').textContent = r.hasProof ? 'Replace photo' : 'Upload photo';
+    if (!r.hasProof) { box.innerHTML = '<div>No photo yet.<br><small>Upload the screenshot or photo of the payment.</small></div>'; return; }
+    var cached = proofCache[r.row + ':' + r.stamp];
+    if (cached) return drawProof(cached);
+    box.innerHTML = '<span class="spin dark"></span>';
+    var req = ++proofReq;
+    call('adminGetProof', r.row, r.stamp).then(function(res){
+      if (req !== proofReq || current !== r) return;
+      if (!res || res.missing) { box.innerHTML = '<div>The photo was not found in Google Drive.<br><small>Upload it again.</small></div>'; return; }
+      proofCache[r.row + ':' + r.stamp] = res; drawProof(res);
+    }).catch(function(err){ if (req === proofReq) box.innerHTML = '<div>Could not load the photo.</div>'; fail(err); });
+  }
+  function drawProof(res){
+    var img = new Image(); img.alt = 'Proof of payment for ' + current.student; img.src = res.dataUrl;
+    img.title = 'Click to zoom';
+    var box = $('#rmProof'); box.innerHTML = ''; box.appendChild(img);
+    if (res.url) { $('#rmOpen').href = res.url; $('#rmOpen').hidden = false; }
+  }
+  function shrinkPhoto(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        var max = 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('Could not read this photo. Please use a JPG or PNG image.')); };
+      img.src = url;
+    });
+  }
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-open]');
+    if (b) { e.preventDefault(); openReg(+b.dataset.open); }
+  });
+  $('#rmClose').addEventListener('click', closeReg);
+  $('#regModal').addEventListener('click', function(e){ if (e.target === this) closeReg(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('#regModal').hidden) closeReg(); });
+  $('#rmProof').addEventListener('click', function(e){ if (e.target.tagName === 'IMG') this.classList.toggle('zoom'); });
+
+  $('#rmStatus').addEventListener('change', function(){
+    var r = current, sel = this, status = sel.value, before = r.status;
+    sel.disabled = true;
+    call('adminUpdateRegistration', r.row, r.stamp, { status: status }).then(function(){
+      r.status = status; sel.className = 'status-select ' + status; sel.disabled = false;
+      renderRegs(); renderDashboard(); toast(r.student + ' marked ' + status);
+    }).catch(function(err){ sel.value = before; sel.disabled = false; fail(err); });
+  });
+  $('#rmBranch').addEventListener('change', function(){
+    var r = current, sel = this, branch = sel.value, before = r.branch;
+    sel.disabled = true;
+    call('adminUpdateRegistration', r.row, r.stamp, { branch: branch }).then(function(){
+      r.branch = branch; sel.disabled = false;
+      renderRegs(); renderDashboard(); toast('Branch changed to ' + (branch || 'none'));
+    }).catch(function(err){ sel.value = before; sel.disabled = false; fail(err); });
+  });
+  $('#rmFile').addEventListener('change', function(){
+    var file = this.files[0], r = current; this.value = '';
+    if (!file || !r) return;
+    if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) { toast('Please choose a photo.', true); return; }
+    $('#rmProof').innerHTML = '<div><span class="spin dark"></span><br><small>Uploading…</small></div>';
+    $('#rmUpload').classList.add('disabled');
+    shrinkPhoto(file).then(function(dataUrl){
+      return call('adminUploadProof', r.row, r.stamp, dataUrl.split(',')[1], 'image/jpeg');
+    }).then(function(res){
+      $('#rmUpload').classList.remove('disabled');
+      r.hasProof = true; proofCache[r.row + ':' + r.stamp] = res;
+      renderRegs(); renderDashboard();
+      if (current === r) showProof();
+      toast('Proof of payment saved');
+    }).catch(function(err){
+      $('#rmUpload').classList.remove('disabled');
+      if (current === r) showProof();
+      fail(err);
+    });
+  });
+  $('#rmRemove').addEventListener('click', function(){
+    var r = current;
+    if (!confirm('Remove the proof of payment photo for ' + r.student + '?')) return;
+    var done = busy(this, 'Removing…');
+    call('adminRemoveProof', r.row, r.stamp).then(function(){
+      done(); r.hasProof = false; delete proofCache[r.row + ':' + r.stamp];
+      renderRegs(); renderDashboard(); if (current === r) showProof(); toast('Photo removed');
+    }).catch(function(err){ done(); fail(err); });
   });
 
   /* ---------- programs ---------- */
@@ -1025,6 +1235,16 @@ body.page-form{background:var(--bg)}
             <label>Age</label>
             <input id="age" class="input" readonly tabindex="-1" placeholder="Worked out from birthday" style="background:var(--ghost)">
           </div>
+          <? if (settings.branches.length) { ?>
+          <div class="field full">
+            <label for="branch">Branch <span class="req">*</span></label>
+            <select id="branch">
+              <option value="">Choose a branch</option>
+              <? settings.branches.forEach(function(b){ ?><option><?= b ?></option><? }); ?>
+            </select>
+            <span class="err">Please choose a branch.</span>
+          </div>
+          <? } ?>
           <? if (programs.length) { ?>
           <div class="field full">
             <label for="programId">Program <span class="req">*</span></label>
@@ -1110,6 +1330,7 @@ body.page-form{background:var(--bg)}
   var form = $('regForm');
   var ids = ['studentName','birthday','address','parentName','contact','email'];
   if ($('programId')) ids.splice(2, 0, 'programId');
+  if ($('branch')) ids.splice(2, 0, 'branch');
   var el = {}; ids.forEach(function(id){ el[id] = $(id); });
   var submitBtn = $('submitBtn');
   var touched = {};
@@ -1125,6 +1346,7 @@ body.page-form{background:var(--bg)}
     parentName:  function(v){ return v.length >= 2; },
     address:     function(v){ return v.length >= 5; },
     programId:   function(v){ return !!v; },
+    branch:      function(v){ return !!v; },
     birthday:    function(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= todayStr; },
     email:       function(v){ return v.length <= 120 && /^[^\s@"'<>=+]+@[^\s@"'<>]+\.[a-z]{2,}$/i.test(v); },
     contact:     function(v){ var d = v.replace(/\D/g,''); return /^[+\d][\d\s()-]*$/.test(v) && d.length >= 7 && d.length <= 15; }

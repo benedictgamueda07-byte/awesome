@@ -13,6 +13,7 @@
  *     Change it any time from the staff page (Change passcode).
  *  3. Deploy > New deployment > Web app
  *       Execute as: Me   ·   Who has access: Anyone   (parents need no Google account)
+ *     Google asks you to allow Sheets and Drive access (Drive keeps the proof-of-payment photos).
  *  4. Parent form: the web app URL (or a generated link). Staff page: click the "UpKidz" logo
  *     at the top of the form, or <web app URL>?page=admin
  *     Generate parent links there; each link looks like <web app URL>?r=XXXXXXXXXXXX
@@ -28,14 +29,18 @@ const LINK_SHEET = 'Links';
 const PROMO_SHEET = 'Promos';
 const PROGRAM_SHEET = 'Programs';
 const REG_HEADERS = ['Timestamp', 'Student Full Name', 'Birthday', 'Address',
-  'Parent/Guardian Name', 'Contact Number', 'Link', 'Link ID', 'Status', 'Promo', 'Promo ID', 'Program', 'Program ID', 'Parent Email'];
+  'Parent/Guardian Name', 'Contact Number', 'Link', 'Link ID', 'Status', 'Promo', 'Promo ID', 'Program', 'Program ID', 'Parent Email',
+  'Branch', 'Payment Proof', 'Payment Proof File ID'];
+const COL = { status: 9, branch: 15, proofUrl: 16, proofId: 17 };   // 1-based sheet columns
 const LINK_HEADERS = ['Link ID', 'Label', 'Created', 'Max Registrations', 'Active'];
 const PROGRAM_HEADERS = ['Program ID', 'Name', 'Description', 'Shown to Parents'];
 const PROMO_HEADERS = ['Promo ID', 'Name', 'Details', 'Start Date', 'End Date', 'Link ID', 'Active'];
-const STATUSES = ['New', 'Confirmed', 'Cancelled'];
+const STATUSES = ['New', 'Reserved', 'Cancelled'];
+const PROOF_FOLDER = 'UpKidz Payment Proofs';   // Google Drive folder for proof-of-payment photos
 const DEFAULT_SETTINGS = {       // change these on the staff page: Settings
   paymentNote: 'For online payment, please message us and we will send you the payment details.',
-  messageUrl: ''                 // e.g. https://m.me/YourFacebookPage
+  messageUrl: '',                // e.g. https://m.me/YourFacebookPage
+  branches: ['Alaminos', 'Lingayen', 'Mangaldan', 'Urdaneta']
 };
 const DEFAULT_PROGRAMS = [        // added once, when the Programs tab is first created
   ['Toddler', 'Ages 2–3'],
@@ -88,6 +93,8 @@ function submitRegistration(data) {
     const programs = readPrograms_().filter(g => g.active);
     const program = programs.filter(g => g.id === clean.programId)[0] || null;
     if (programs.length && !program) throw new Error('Please choose a program.');
+    const branches = getSettings_().branches;
+    if (branches.length && branches.indexOf(clean.branch) < 0) throw new Error('Please choose a branch.');
 
     getRegSheet_().appendRow([
       new Date(),
@@ -103,7 +110,8 @@ function submitRegistration(data) {
       promo ? promo.id : '',
       program ? program.name : '',
       program ? program.id : '',
-      clean.email
+      clean.email,
+      clean.branch
     ]);
     return { ok: true, promo: promo ? promo.name : '' };
   } finally {
@@ -136,7 +144,8 @@ function validate_(d) {
     address: String(d.address == null ? '' : d.address).trim(),
     parentName: s(d.parentName),
     contact: s(d.contact),
-    email: s(d.email).toLowerCase()
+    email: s(d.email).toLowerCase(),
+    branch: s(d.branch)
   };
 
   if (out.studentName.length < 2) throw new Error("Please enter the student's full name.");
@@ -188,12 +197,14 @@ function adminGetData(pass) {
     contact: String(r[5]),
     linkLabel: String(r[6] || ''),
     linkId: String(r[7] || ''),
-    status: STATUSES.indexOf(r[8]) >= 0 ? r[8] : 'New',
+    status: r[8] === 'Confirmed' ? 'Reserved' : (STATUSES.indexOf(r[8]) >= 0 ? r[8] : 'New'),
     promo: String(r[9] || ''),
     promoId: String(r[10] || ''),
     program: String(r[11] || ''),
     programId: String(r[12] || ''),
-    email: String(r[13] || '')
+    email: String(r[13] || ''),
+    branch: String(r[14] || ''),
+    hasProof: !!r[16]
   })).filter(r => r.student);
 
   const uses = {};
@@ -364,18 +375,105 @@ function parseYmd_(s) {
   return d.getMonth() === Number(m[2]) - 1 ? d : null;
 }
 
-function adminSetStatus(pass, row, stamp, status) {
+/** Change a registration's status and/or branch. changes = { status, branch } */
+function adminUpdateRegistration(pass, row, stamp, changes) {
   checkPass_(pass);
-  if (STATUSES.indexOf(status) < 0) throw new Error('Unknown status.');
+  changes = changes || {};
   const sheet = getRegSheet_();
+  row = regRow_(sheet, row, stamp);
+  if (changes.status != null) {
+    if (STATUSES.indexOf(changes.status) < 0) throw new Error('Unknown status.');
+    sheet.getRange(row, COL.status).setValue(changes.status);
+  }
+  if (changes.branch != null) {
+    const branch = String(changes.branch);
+    if (branch && getSettings_().branches.indexOf(branch) < 0) throw new Error('Unknown branch.');
+    sheet.getRange(row, COL.branch).setValue(branch);
+  }
+  return { ok: true };
+}
+
+/** Returns the proof-of-payment photo of one registration as a data URL (or null). */
+function adminGetProof(pass, row, stamp) {
+  checkPass_(pass);
+  const sheet = getRegSheet_();
+  row = regRow_(sheet, row, stamp);
+  const id = String(sheet.getRange(row, COL.proofId).getValue() || '');
+  if (!id) return null;
+  try {
+    const file = DriveApp.getFileById(id);
+    const blob = file.getBlob();
+    return {
+      dataUrl: 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes()),
+      url: file.getUrl(),
+      name: file.getName()
+    };
+  } catch (e) {
+    return { missing: true };
+  }
+}
+
+/** Saves a proof-of-payment photo (base64 JPEG/PNG) to Drive and links it to the registration. */
+function adminUploadProof(pass, row, stamp, base64, mime) {
+  checkPass_(pass);
+  mime = String(mime || '');
+  if (!/^image\/(jpeg|png|webp)$/.test(mime)) throw new Error('Please upload a photo (JPG or PNG).');
+  base64 = String(base64 || '');
+  if (base64.length > 10 * 1024 * 1024) throw new Error('The photo is too large. Please use a smaller photo.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getRegSheet_();
+    row = regRow_(sheet, row, stamp);
+    const student = String(sheet.getRange(row, 2).getValue()).replace(/^'/, '').replace(/[\\/:*?"<>|]/g, '').slice(0, 60);
+    const date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+    const file = getProofFolder_().createFile(
+      Utilities.newBlob(Utilities.base64Decode(base64), mime, student + ' - proof of payment ' + date + '.' + ext));
+
+    const oldId = String(sheet.getRange(row, COL.proofId).getValue() || '');
+    sheet.getRange(row, COL.proofUrl, 1, 2).setValues([[file.getUrl(), file.getId()]]);
+    if (oldId) { try { DriveApp.getFileById(oldId).setTrashed(true); } catch (e) {} }
+  } finally {
+    lock.releaseLock();
+  }
+  return adminGetProof(pass, row, stamp);
+}
+
+function adminRemoveProof(pass, row, stamp) {
+  checkPass_(pass);
+  const sheet = getRegSheet_();
+  row = regRow_(sheet, row, stamp);
+  const id = String(sheet.getRange(row, COL.proofId).getValue() || '');
+  sheet.getRange(row, COL.proofUrl, 1, 2).clearContent();
+  if (id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} }
+  return { ok: true };
+}
+
+/** Checks that row still holds the registration the staff page loaded (by its timestamp). */
+function regRow_(sheet, row, stamp) {
   row = Number(row);
-  if (row < 2 || row > sheet.getLastRow()) throw new Error('Registration not found. Please refresh.');
+  if (!(row >= 2 && row <= sheet.getLastRow())) throw new Error('Registration not found. Please refresh.');
   const ts = sheet.getRange(row, 1).getValue();
   if (!(ts instanceof Date) || ts.getTime() !== Number(stamp)) {
     throw new Error('The sheet has changed since you loaded it. Please refresh.');
   }
-  sheet.getRange(row, 9).setValue(status);
-  return { ok: true };
+  return row;
+}
+
+function getProofFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('PROOF_FOLDER_ID');
+  if (id) {
+    try {
+      const f = DriveApp.getFolderById(id);
+      if (!f.isTrashed()) return f;
+    } catch (e) {}
+  }
+  const folder = DriveApp.createFolder(PROOF_FOLDER);
+  props.setProperty('PROOF_FOLDER_ID', folder.getId());
+  return folder;
 }
 
 function adminSaveSettings(pass, st) {
@@ -386,7 +484,14 @@ function adminSaveSettings(pass, st) {
   if (url && !/^https?:\/\/[^\s"'<>]+$/i.test(url)) {
     throw new Error('The "Message us" link must start with https:// (for example https://m.me/YourPage).');
   }
-  PropertiesService.getScriptProperties().setProperty('SETTINGS', JSON.stringify({ paymentNote: note, messageUrl: url }));
+  const branches = [];
+  (Array.isArray(st.branches) ? st.branches : []).forEach(b => {
+    b = noFormula_(String(b || '').trim().replace(/\s+/g, ' ').slice(0, 40));
+    if (b && branches.indexOf(b) < 0) branches.push(b);
+  });
+  if (branches.length > 30) throw new Error('Please list at most 30 branches.');
+  PropertiesService.getScriptProperties().setProperty('SETTINGS',
+    JSON.stringify({ paymentNote: note, messageUrl: url, branches: branches }));
   return adminGetData(pass);
 }
 
@@ -395,7 +500,8 @@ function getSettings_() {
   try { saved = JSON.parse(PropertiesService.getScriptProperties().getProperty('SETTINGS') || '{}'); } catch (e) {}
   return {
     paymentNote: saved.paymentNote != null ? String(saved.paymentNote) : DEFAULT_SETTINGS.paymentNote,
-    messageUrl: saved.messageUrl != null ? String(saved.messageUrl) : DEFAULT_SETTINGS.messageUrl
+    messageUrl: saved.messageUrl != null ? String(saved.messageUrl) : DEFAULT_SETTINGS.messageUrl,
+    branches: Array.isArray(saved.branches) ? saved.branches.map(String) : DEFAULT_SETTINGS.branches.slice()
   };
 }
 
