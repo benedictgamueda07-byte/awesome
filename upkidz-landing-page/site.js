@@ -68,10 +68,24 @@
       const err = document.getElementById('err');
       const btn = form.querySelector('button[type=submit]');
       err.textContent = '';
+      // Check every required field, top to bottom
+      for (const f of form.querySelectorAll('[required]')) {
+        const empty = f.type === 'checkbox' ? !f.checked : !f.value.trim();
+        if (empty) {
+          err.textContent = f.type === 'checkbox' ? 'Please tick the agreement box.'
+            : (f.tagName === 'SELECT' ? 'Please choose ' : 'Please fill in ') + (f.dataset.label || 'this field') + '.';
+          f.focus(); return;
+        }
+      }
+      if (form.elements.birthday && !form.elements.birthday.value) { err.textContent = 'Please check your child\'s birthday.'; document.getElementById('bd_d').focus(); return; }
       const phone = form.elements.phone.value.replace(/[^\d+]/g, '');
-      if (phone.length < 10) { err.textContent = 'Please enter a valid mobile number.'; form.elements.phone.focus(); return; }
+      if (phone.length < 10) { err.textContent = 'Please enter a valid contact number.'; form.elements.phone.focus(); return; }
+      if (form.elements.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) {
+        err.textContent = 'Please enter a valid email address.'; form.elements.email.focus(); return;
+      }
 
       const body = new URLSearchParams(new FormData(form));
+
       body.set('submitted_at', new Date().toLocaleString());
       btn.disabled = true;
       btn.textContent = 'Sending…';
@@ -80,7 +94,7 @@
           // no-cors lets this work with Google Apps Script; Formspree also accepts it.
           await fetch(S.FORM_ENDPOINT, { method: 'POST', mode: 'no-cors', body });
         }
-        try { sessionStorage.setItem('enrollee', form.elements.name.value.split(' ')[0]); } catch (x) {}
+        try { sessionStorage.setItem('enrollee', (form.elements.parent_name || form.elements.name).value.trim().split(' ')[0]); } catch (x) {}
         location.href = 'thank-you.html';
       } catch (x) {
         err.textContent = 'Something went wrong. Please check your connection and try again, or message us.';

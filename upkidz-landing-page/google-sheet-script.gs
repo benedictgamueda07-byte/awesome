@@ -13,7 +13,8 @@
  * Tools > Notification settings > "Any changes are made" > "Email - right away".
  */
 const COLUMNS = [
-  'submitted_at', 'name', 'phone', 'child_birth_month', 'program', 'branch', 'plan',
+  'submitted_at', 'student_name', 'birthday', 'age', 'branch', 'program', 'home_address',
+  'parent_name', 'phone', 'email',
   'consent', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid'
 ];
 

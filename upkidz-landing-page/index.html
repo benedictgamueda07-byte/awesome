@@ -314,26 +314,49 @@
         <h3>Reserve your child's slot</h3>
         <p class="sub">Step 1 of 2: your details. Next, you pay ₱5,700 online (or at the branch).</p>
         <form id="enroll" novalidate>
-          <label for="name">Parent's name</label>
-          <input id="name" name="name" autocomplete="name" required placeholder="Maria Santos">
+          <h4 class="fstep"><i>1</i>Student details</h4>
+          <label for="student_name">Full name *</label>
+          <input id="student_name" name="student_name" data-label="your child's full name" required autocomplete="off" placeholder="First name, middle name, last name">
+          <div class="bd-row">
+            <div><label for="bd_d">Birthday *</label>
+              <div class="dmy">
+                <select id="bd_d" aria-label="Day" data-label="the day of your child's birthday" required><option value="">dd</option></select>
+                <select id="bd_m" aria-label="Month" data-label="the month of your child's birthday" required><option value="">mm</option></select>
+                <select id="bd_y" aria-label="Year" data-label="the year of your child's birthday" required><option value="">yyyy</option></select>
+              </div>
+              <input type="hidden" id="birthday" name="birthday"></div>
+            <div><label for="age">Age</label>
+              <input id="age" name="age" readonly tabindex="-1" placeholder="Worked out from birthday"></div>
+          </div>
+          <p class="hint" id="ageHint"></p>
           <div class="two-col">
-            <div><label for="phone">Mobile number</label>
-              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="09XX XXX XXXX"></div>
-            <div><label for="birth">Child's birth month</label>
-              <input id="birth" name="child_birth_month" type="month" required></div>
+            <div><label for="branch">Branch *</label>
+              <select id="branch" name="branch" data-label="a branch" required>
+                <option value="">Choose a branch</option>
+                <option>Alaminos City</option>
+                <option>Lingayen</option>
+                <option>Mangaldan</option>
+                <option>Urdaneta City</option>
+              </select></div>
+            <div><label for="program">Program *</label>
+              <select id="program" name="program" data-label="a program" required>
+                <option value="">Choose a program</option>
+                <option>Toddler PlayTrack</option>
+                <option>Preschool PlayTrack</option>
+              </select></div>
           </div>
-          <label>Program</label>
-          <div class="seg">
-            <label class="t"><input type="radio" name="program" value="Toddler PlayTrack" checked><span>Toddler</span></label>
-            <label class="p"><input type="radio" name="program" value="Preschool PlayTrack"><span>Preschool</span></label>
-          </div>
-          <label for="branch">Nearest branch or town</label>
-          <input id="branch" name="branch" required placeholder="e.g. Alaminos City">
-          <label>Payment</label>
-          <div class="seg">
-            <label><input type="radio" name="plan" value="Installments" checked><span>Reserve ₱5,700</span></label>
-            <label><input type="radio" name="plan" value="Full payment"><span>Pay in full + extra uniform</span></label>
-          </div>
+          <label for="home_address">Home address *</label>
+          <textarea id="home_address" name="home_address" data-label="your home address" required rows="2" autocomplete="street-address" placeholder="House no., street, barangay / district, city, province"></textarea>
+
+          <h4 class="fstep"><i>2</i>Parent / guardian details</h4>
+          <label for="parent_name">Name *</label>
+          <input id="parent_name" name="parent_name" data-label="the parent or guardian's name" required autocomplete="name" placeholder="Full name">
+          <label for="phone">Contact number *</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" data-label="your contact number" required placeholder="e.g. 0917 123 4567">
+          <p class="hint">We'll use this number to reach you about the registration.</p>
+          <label for="email">Email address *</label>
+          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" data-label="your email address" required placeholder="name@example.com">
+
           <label class="check"><input type="checkbox" name="consent" value="yes" required checked>
             <span>I agree to be contacted about enrollment. See our <a href="privacy.html">privacy policy</a>.</span></label>
           <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium">
@@ -441,13 +464,35 @@
   if (left < 1) document.querySelector('.strip').hidden = true;
 
   // Program buttons pre-select the form; ad links can use ?program=preschool
-  const pick = v => { const r = document.querySelector(`input[name=program][value="${v}"]`); if (r) r.checked = true; };
+  const pick = v => { document.getElementById('program').value = v; };
   document.querySelectorAll('[data-program]').forEach(b => b.addEventListener('click', () => pick(b.dataset.program)));
   if (new URLSearchParams(location.search).get('program') === 'preschool') pick('Preschool PlayTrack');
 
+  // Age from birthday (now, and by the February 2027 class start)
+  const bd = document.getElementById('birthday'), ageOut = document.getElementById('age'), ageHint = document.getElementById('ageHint');
+  const months = (from, to) => (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth() - (to.getDate() < from.getDate() ? 1 : 0);
+  const say = m => { const y = Math.floor(m / 12), r = m % 12; return (y ? y + (y > 1 ? ' years' : ' year') : '') + (y && r ? ' ' : '') + (r || !y ? r + (r === 1 ? ' month' : ' months') : ''); };
+  const dd = document.getElementById('bd_d'), mm = document.getElementById('bd_m'), yy = document.getElementById('bd_y');
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  for (let i = 1; i <= 31; i++) dd.add(new Option(String(i).padStart(2, '0'), i));
+  MON.forEach((m, i) => mm.add(new Option(String(i + 1).padStart(2, '0') + ' · ' + m, i + 1)));
+  for (let y = new Date().getFullYear(); y >= 2018; y--) yy.add(new Option(y, y));
+  const upd = () => {
+    ageOut.value = ''; ageHint.textContent = ''; bd.value = '';
+    if (!dd.value || !mm.value || !yy.value) return;
+    const d = new Date(+yy.value, mm.value - 1, +dd.value);
+    if (d.getMonth() !== mm.value - 1) { ageHint.textContent = 'That date does not exist. Please check the day.'; return; }
+    if (d > new Date()) { ageHint.textContent = 'Please check the birthday.'; return; }
+    bd.value = String(dd.value).padStart(2, '0') + '/' + String(mm.value).padStart(2, '0') + '/' + yy.value;
+    const now = months(d, new Date()), feb = months(d, new Date(2027, 1, 1));
+    ageOut.value = say(now);
+    ageHint.textContent = 'By February 2027: ' + say(feb) + '.' + (feb < 22 ? ' Toddler PlayTrack needs at least 22 months by February 2027.' : '');
+  };
+  [dd, mm, yy].forEach(x => x.addEventListener('change', upd));
+
   // Remember the program for the payment page
   document.getElementById('enroll').addEventListener('submit', () => {
-    try { sessionStorage.setItem('program', document.querySelector('input[name=program]:checked').value); } catch (x) {}
+    try { sessionStorage.setItem('program', document.getElementById('program').value); } catch (x) {}
   });
 
   // Messenger + branch buttons (hidden until the links are set in config.js)
