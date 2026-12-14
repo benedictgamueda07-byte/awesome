@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--teal:#3f8b93;--teal2:#e3f3f4;--ink:#1b2340;--muted:#7a8197;--line:#e8ebf2;--bg:#eef2f8;--orange:#e8762a;--peach:#fbe3d3}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 Poppins,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:20px}
+  header h1 b{color:var(--orange)}
+  .wrap{max-width:1400px;margin:0 auto;padding:20px 24px 40px}
+  .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .stat{background:#fff;border-radius:14px;padding:14px 16px;cursor:pointer;border:2px solid transparent}
+  .stat.on{border-color:var(--teal)}
+  .stat small{color:var(--muted);font-weight:600}
+  .stat b{display:block;font-size:26px}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .filters input,.filters select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:160px}
+  .filters input{flex:1;min-width:220px}
+  .card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(27,35,64,.06)}
+  .card-h{background:var(--teal);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:14px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:nth-child(even) td{background:#f6fafb}
+  .sub{color:var(--muted);font-size:12.5px}
+  .name{font-weight:700;color:var(--ink);background:none;border:0;padding:0;font:inherit;font-weight:700;cursor:pointer;text-align:left;border-bottom:1px dashed #b9c0cf}
+  .name:hover{color:var(--teal)}
+  a{color:var(--teal)}
+  .pill{display:inline-block;border-radius:8px;padding:3px 9px;font-size:12.5px;font-weight:600;margin:0 4px 4px 0}
+  .pill.link{background:var(--teal2);color:var(--teal)}
+  .pill.promo{background:var(--peach);color:#c4561a}
+  .pill.ok{background:#e4f4e8;color:#2f8a4a}
+  .st{font:inherit;font-weight:600;border:0;border-radius:10px;padding:8px 10px;cursor:pointer;min-width:130px}
+  .st-New{background:#fdf0d5;color:#9a6a00}.st-Contacted{background:#e3ecfb;color:#2f5fb3}.st-Reserved{background:#e4f4e8;color:#2f8a4a}
+  .st-Paid{background:#d7f0e0;color:#1d6b38}.st-Cancelled{background:#f6e1e1;color:#a33}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+  /* detail */
+  dialog{border:0;border-radius:22px;padding:0;width:min(960px,calc(100% - 24px));max-height:calc(100% - 24px);background:#fff;box-shadow:0 30px 80px -20px rgba(27,35,64,.5)}
+  dialog::backdrop{background:rgba(27,35,64,.45)}
+  .d-in{padding:22px}
+  .d-top{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+  .av{width:72px;height:72px;border-radius:50%;background:var(--peach);color:#a2481a;display:grid;place-items:center;font-size:24px;font-weight:700;flex:none}
+  .d-top h2{margin:0;font-size:22px}
+  .x{margin-left:auto;border:0;background:#fff;box-shadow:0 2px 10px rgba(27,35,64,.12);border-radius:12px;width:46px;height:46px;font-size:24px;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .box{background:#f1f4f9;border-radius:16px;padding:16px 20px}
+  .box h4{margin:0 0 10px;font-size:12.5px;letter-spacing:.06em;color:var(--muted)}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px}
+  .kv span{color:var(--muted)}
+  .sel2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .sel2 label{font-weight:700;font-size:13px;display:block;margin-bottom:4px}
+  .sel2 select{width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:#fff}
+  .proof{margin-top:16px}
+  .proof-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .proof-h h4{margin:0 auto 0 0}
+  .b{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:#fff;color:var(--ink);text-decoration:none}
+  .b.red{background:#f6e1e1;color:#a33}.b.teal{background:var(--teal);color:#fff}
+  .shot{background:#fff;border:1px dashed #cfd5e2;border-radius:14px;min-height:200px;display:grid;place-items:center;padding:10px}
+  .shot img{max-width:100%;max-height:420px;border-radius:8px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none}
+  .toast.show{opacity:1}
+  @media(max-width:900px){
+    .stats{display:flex;overflow-x:auto;gap:8px;scrollbar-width:none}
+    .stat{flex:0 0 auto;padding:8px 14px}.stat b{font-size:20px}
+    .filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .filters input{grid-column:1/-1;min-width:0}.filters select{min-width:0;padding:9px 6px}
+    header{padding:10px 16px}header h1{font-size:17px}.wrap{padding:14px 12px 30px}
+    .grid,.sel2{grid-template-columns:1fr}
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tr{border-bottom:6px solid var(--bg)}
+    td{border:0;padding:6px 16px}
+    td:first-child{padding-top:14px}td:last-child{padding-bottom:14px}
+    td[data-l]::before{content:attr(data-l);display:block;color:var(--muted);font-size:12px;font-weight:600}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Up<b>Kidz</b> Registrations</h1>
+  <button class="b teal" id="refresh">↻ Refresh</button>
+</header>
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="filters">
+    <input id="q" placeholder="Search student, parent, phone or email…">
+    <select id="fBranch"><option value="">All branches</option></select>
+    <select id="fProg"><option value="">All programs</option><option>Toddler PlayTrack</option><option>Preschool PlayTrack</option></select>
+    <select id="fStatus"><option value="">All statuses</option></select>
+  </div>
+  <div class="card">
+    <div class="card-h"><span>Registrations</span><span id="count">Loading…</span></div>
+    <table>
+      <thead><tr><th>Registered</th><th>Student</th><th>Branch · program</th><th>Parent / guardian</th><th>Address</th><th>Link · promo</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>No registrations match.</div>
+  </div>
+</div>
+
+<dialog id="dlg"><div class="d-in" id="detail"></div></dialog>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+let DATA = { rows: [], statuses: [], branches: [] }, filterStatus = '';
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('show'); setTimeout(() => e.classList.remove('show'), 2200); };
+const call = (fn, ...args) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => { toast(e.message || 'Something went wrong'); no(e); })[fn](...args));
+const stClass = s => 'st st-' + String(s).split(' ')[0];
+const short = b => String(b || '').replace(' City', '');
+const linkName = r => r.utm_campaign || r.utm_source || 'Direct link';
+const when = r => { if (!r.received_ms) return [esc(r.submitted_at), '']; const d = new Date(r.received_ms);
+  return [d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })]; };
+const ageShort = a => String(a || '').replace(/(\d+) years?.*/, '$1 yrs').replace(/^(\d+) months?$/, '$1 mos');
+const statusSel = r => `<select class="${stClass(r.status)}" data-row="${r.row}" data-f="status">` +
+  DATA.statuses.map(s => `<option${s === r.status ? ' selected' : ''}>${esc(s)}</option>`).join('') + '</select>';
+
+function load() {
+  $('count').textContent = 'Loading…';
+  call('getRegistrations').then(d => {
+    DATA = d;
+    if ($('fBranch').options.length === 1) d.branches.forEach(b => $('fBranch').add(new Option(b, b)));
+    if ($('fStatus').options.length === 1) d.statuses.forEach(s => $('fStatus').add(new Option(s, s)));
+    render();
+  });
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase(), fb = $('fBranch').value, fp = $('fProg').value, fs = $('fStatus').value || filterStatus;
+  const all = DATA.rows;
+  const rows = all.filter(r => (!fb || r.branch === fb) && (!fp || r.program === fp) && (!fs || r.status === fs) &&
+    (!q || [r.student_name, r.parent_name, r.phone, r.email, r.home_address].join(' ').toLowerCase().includes(q)));
+  const cnt = s => all.filter(r => r.status === s).length;
+  $('stats').innerHTML = [['', 'All registrations', all.length], ['New', 'New', cnt('New')], ['Contacted', 'Contacted', cnt('Contacted')],
+    ['Reserved', 'Reserved', cnt('Reserved')], ['Paid in full', 'Paid in full', cnt('Paid in full')]]
+    .map(([k, l, n]) => `<div class="stat${filterStatus === k && !$('fStatus').value ? ' on' : ''}" data-k="${esc(k)}"><small>${l}</small><b>${n}</b></div>`).join('');
+  $('count').textContent = rows.length + ' of ' + all.length;
+  $('empty').hidden = rows.length > 0;
+  $('rows').innerHTML = rows.map(r => { const [d, t] = when(r); return `<tr>
+    <td data-l="Registered">${d}<div class="sub">${t}</div></td>
+    <td data-l="Student"><button class="name" data-open="${r.row}">${esc(r.student_name)}</button><div class="sub">${esc(r.birthday)}${r.age ? ' · ' + esc(ageShort(r.age)) : ''}</div></td>
+    <td data-l="Branch · program"><b>${esc(short(r.branch))}</b><div class="sub">${esc(r.program)}</div></td>
+    <td data-l="Parent / guardian">${esc(r.parent_name)}<div><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></div><div><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></div></td>
+    <td data-l="Address">${esc(r.home_address)}</td>
+    <td data-l="Link · promo"><span class="pill link">${esc(linkName(r))}</span><br><span class="pill promo">${esc(r.promo)}</span></td>
+    <td data-l="Status">${statusSel(r)}${r.has_proof ? '<div><span class="pill ok" style="margin-top:6px">Proof attached</span></div>' : ''}</td>
+  </tr>`; }).join('');
+}
+
+function save(row, field, value) {
+  const r = DATA.rows.find(x => x.row === row); if (!r) return;
+  const before = r[field]; r[field] = value; render(); if ($('dlg').open) openDetail(row, true);
+  call('updateField', row, field, value).then(() => toast('Saved')).catch(() => { r[field] = before; render(); });
+}
+
+function openDetail(row, keepProof) {
+  const r = DATA.rows.find(x => x.row === row); if (!r) return;
+  const [d, t] = when(r);
+  const initials = String(r.student_name).trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  const prevShot = keepProof && $('shot') ? $('shot').innerHTML : null;
+  $('detail').innerHTML = `
+    <div class="d-top"><div class="av">${esc(initials)}</div><div><h2>${esc(r.student_name)}</h2><div class="sub">Registered ${d}${t ? ' at ' + t : ''}</div></div>
+      <button class="x" id="close" aria-label="Close">×</button></div>
+    <div class="grid">
+      <div class="box"><h4>STUDENT</h4><div class="kv">
+        <span>Full name</span><b>${esc(r.student_name)}</b><span>Birthday</span><div>${esc(r.birthday)}</div>
+        <span>Age</span><div>${esc(r.age)}</div><span>Program</span><div>${esc(r.program)}</div>
+        <span>Address</span><div>${esc(r.home_address)}</div></div></div>
+      <div style="display:grid;gap:16px">
+        <div class="box"><h4>PARENT / GUARDIAN</h4><div class="kv">
+          <span>Name</span><div>${esc(r.parent_name)}</div><span>Contact</span><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>
+          <span>Email</span><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></div></div>
+        <div class="box"><h4>REGISTRATION</h4><div class="kv">
+          <span>Link</span><div>${esc(linkName(r))}</div><span>Promo</span><div><span class="pill promo">${esc(r.promo)}</span></div></div>
+          <div class="sel2"><div><label>Status</label>${statusSel(r)}</div>
+          <div><label>Branch</label><select data-row="${r.row}" data-f="branch">${DATA.branches.map(b => `<option${b === r.branch ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select></div></div></div>
+      </div>
+    </div>
+    <div class="box proof"><div class="proof-h"><h4>PROOF OF PAYMENT</h4>
+      <a class="b" id="pOpen" target="_blank" rel="noopener" hidden>Open in Drive</a>
+      <button class="b red" id="pRemove" hidden>Remove</button>
+      <button class="b teal" id="pUpload">${r.has_proof ? 'Replace photo' : 'Upload photo'}</button></div>
+      <div class="shot" id="shot">${prevShot || (r.has_proof ? 'Loading photo…' : '<span class="sub">No proof of payment yet.</span>')}</div></div>`;
+  if (!$('dlg').open) $('dlg').showModal();
+  $('close').onclick = () => $('dlg').close();
+  $('pUpload').onclick = () => { $('file').dataset.row = row; $('file').click(); };
+  $('pRemove').onclick = () => { if (!confirm('Remove this proof of payment?')) return;
+    call('removeProof', row).then(() => { r.has_proof = false; render(); openDetail(row); toast('Removed'); }); };
+  if (r.has_proof) {
+    $('pRemove').hidden = false;
+    call('getProof', row).then(p => { if (!p) return; $('shot').innerHTML = `<img src="${p.data}" alt="Proof of payment">`;
+      $('pOpen').href = p.url; $('pOpen').hidden = false; });
+  }
+}
+
+$('file').addEventListener('change', e => {
+  const f = e.target.files[0], row = +e.target.dataset.row; e.target.value = ''; if (!f) return;
+  if (f.size > 8 * 1024 * 1024) return toast('Photo is too big (max 8 MB).');
+  const rd = new FileReader();
+  rd.onload = () => { $('shot').innerHTML = '<span class="sub">Uploading…</span>';
+    call('uploadProof', row, f.name, f.type, String(rd.result).split(',')[1]).then(() => {
+      const r = DATA.rows.find(x => x.row === row); r.has_proof = true; render(); openDetail(row); toast('Photo saved'); }); };
+  rd.readAsDataURL(f);
+});
+document.addEventListener('change', e => { const s = e.target.closest('select[data-f]'); if (s) save(+s.dataset.row, s.dataset.f, s.value); });
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) openDetail(+o.dataset.open);
+  const st = e.target.closest('.stat'); if (st) { filterStatus = st.dataset.k; $('fStatus').value = ''; render(); }
+});
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+['q', 'fBranch', 'fProg', 'fStatus'].forEach(id => $(id).addEventListener('input', render));
+$('refresh').onclick = load;
+load();
+</script>
+</body>
+</html>

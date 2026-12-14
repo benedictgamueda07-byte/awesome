@@ -27,9 +27,18 @@ function doPost(e) {
     const p = e.parameter || {};
     // A leading ' stops typed text like "=..." from running as a formula
     const clean = function (v) { v = String(v || ''); return /^[=+\-@]/.test(v) ? "'" + v : v; };
-    sheet.appendRow([new Date()].concat(COLUMNS.map(function (c) { return clean(p[c]); })));
+    // Save as plain text so phone numbers keep their leading 0 and birthdays stay dd/mm/yyyy
+    const values = [new Date()].concat(COLUMNS.map(function (c) { return clean(p[c]); }));
+    const r = sheet.getLastRow() + 1;
+    sheet.getRange(r, 2, 1, COLUMNS.length).setNumberFormat('@');
+    sheet.getRange(r, 1, 1, values.length).setValues([values]);
     return ContentService.createTextOutput('ok');
   } finally {
     lock.releaseLock();
   }
+}
+
+// Opening the link in a browser shows this instead of an error
+function doGet() {
+  return ContentService.createTextOutput('UpKidz registration form is connected.');
 }
