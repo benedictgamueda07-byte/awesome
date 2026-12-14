@@ -69,10 +69,11 @@
 <!-- ============ PROOF STRIP ============ -->
 <section class="proof">
   <div class="wrap">
-    <div><b>11</b><span>branches across Pangasinan</span></div>
-    <div><b>~6</b><span>kids per toddler group</span></div>
-    <div><b>2×</b><span>sessions every week</span></div>
-    <div><b>Same</b><span>classmates and schedule</span></div>
+    <h2 class="proof-h">Why parents feel at ease with UpKidz</h2>
+    <div class="pf"><b>11</b><i>branches</i><strong>A branch near your home</strong><span>Across Pangasinan, so drop-off is easy. <a class="pf-link" href="#branches">Find yours →</a></span></div>
+    <div class="pf"><b>~6</b><i>kids per group</i><strong>Your child gets noticed</strong><span>Small groups mean the teacher sees and guides every child.</span></div>
+    <div class="pf"><b>2×</b><i>a week</i><strong>Steady, not tiring</strong><span>Two play sessions a week build a routine without overloading your child.</span></div>
+    <div class="pf"><b>Same</b><i>classmates</i><strong>Friends come easier</strong><span>The same group every week helps shy kids warm up and feel safe.</span></div>
   </div>
 </section>
 
@@ -417,7 +418,7 @@
   // Messenger + branch buttons (fall back to the phone number)
   const msg = S.MESSENGER_URL || 'tel:09761609724';
   document.querySelectorAll('#msg,#msg2,#msg3,#msg4').forEach(a => a.href = msg);
-  document.getElementById('branches').href = S.BRANCHES_URL || msg;
+  document.querySelectorAll('#branches,.pf-link').forEach(a => a.href = S.BRANCHES_URL || msg);
 }
 </script>
 </body>

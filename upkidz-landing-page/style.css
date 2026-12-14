@@ -97,11 +97,18 @@ img{max-width:100%;display:block}
 .free span::before{content:"☆ ";color:var(--red);font-weight:800}
 
 /* --- Proof strip --- */
-.proof{background:var(--teal);padding:24px max(5vw,16px)}
+.proof{background:var(--teal);padding:36px max(5vw,16px) 40px}
 .proof .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-@media(max-width:760px){.proof .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.proof b{display:block;font:400 clamp(32px,4vw,46px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill}
-.proof span{font-weight:700;font-size:15px}
+.proof-h{grid-column:1/-1;margin:0 0 6px;text-align:center;font:400 clamp(26px,3.2vw,38px)/1.1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill}
+.pf{background:#fff;border-radius:16px;padding:18px 18px 20px;box-shadow:0 5px 0 rgba(27,35,64,.18)}
+.pf:nth-child(odd){transform:rotate(-1deg)}.pf:nth-child(even){transform:rotate(1deg)}
+.pf b{display:inline-block;font:400 clamp(34px,4vw,46px)/1 "Lilita One",sans-serif;color:var(--orange);-webkit-text-stroke:.1em var(--ink);paint-order:stroke fill}
+.pf i{font-style:normal;font-weight:700;font-size:14px;color:var(--muted);margin-left:6px}
+.pf strong{display:block;margin:10px 0 4px;font-size:17px;color:var(--ink)}
+.pf span{display:block;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.pf-link{color:var(--red);font-weight:700;white-space:nowrap}
+@media(max-width:900px){.proof .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.proof .wrap{grid-template-columns:1fr}.pf{transform:none!important}}
 
 /* --- Shy at first (ad 4) --- */
 .shy{background:var(--sun)}
