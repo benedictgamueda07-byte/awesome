@@ -7,7 +7,7 @@ window.SITE = {
 
   // Where registrations go: Google Apps Script web-app URL or Formspree URL.
   // "" while testing (the form just goes to the thank-you page).
-  FORM_ENDPOINT: "",
+  FORM_ENDPOINT: "https://script.google.com/macros/s/AKfycbx5SnjpEgKyugU4CHqDMOz7FaJPttgMtUqlRdfLy1ivI6mRQXQt53690ckJsgVU9KbK/exec",
 
   // Main Messenger link, e.g. "https://m.me/upkidz". Used by the "Message us" buttons
   // on the landing page. "" = those buttons open a "Choose your branch" list instead.
