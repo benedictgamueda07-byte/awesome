@@ -352,3 +352,29 @@ form input[readonly]{background:var(--cream);color:var(--muted)}
 .bd-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
 @media(max-width:560px){.bd-row{grid-template-columns:minmax(0,1fr)}}
 .msgnote{text-align:center;max-width:560px;margin:10px auto 0;font-size:14px}
+/* Promo switch */
+.promo-over .p-on,.promo-on .p-off{display:none!important}
+/* We want your child to become */
+.goals{margin-top:34px;text-align:center}
+.goals h3{font:400 clamp(26px,3vw,36px)/1.1 "Lilita One",sans-serif;color:var(--orange);-webkit-text-stroke:.1em #fff;paint-order:stroke fill;margin:0 0 16px}
+.goals ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:g}
+@media(max-width:760px){.goals ol{grid-template-columns:minmax(0,1fr)}}
+.goals li{background:#fff;border-radius:18px;padding:22px 18px;box-shadow:0 6px 0 var(--sun);border:3px solid var(--sun);display:flex;flex-direction:column;align-items:center;gap:6px}
+.goals li:nth-child(2){border-color:var(--orange);box-shadow:0 6px 0 var(--orange)}
+.goals li:nth-child(3){border-color:var(--teal);box-shadow:0 6px 0 var(--teal)}
+.goals i{font-style:normal;font-size:38px;line-height:1}
+.goals b{font:400 26px/1.1 "Lilita One",sans-serif;color:var(--ink)}
+.goals span{color:var(--muted);font-weight:600;font-size:15px;line-height:1.45}
+/* After-promo price cards */
+.full-row{font-weight:700;margin:6px 0 2px}
+.full-row b{font:400 30px/1 "Lilita One",sans-serif;color:var(--red);margin:0 4px}
+.inst{font-weight:800;color:var(--muted);font-size:14px;margin:10px 0 2px;text-transform:uppercase;letter-spacing:.03em}
+/* Choose your branch */
+.brdlg{border:0;border-radius:20px;padding:24px 22px 20px;max-width:420px;width:calc(100% - 32px);box-shadow:0 30px 60px -20px rgba(27,35,64,.5)}
+.brdlg::backdrop{background:rgba(27,35,64,.55)}
+.brdlg h3{margin:0 0 4px;font-size:26px}
+.brdlg ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.brdlg li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--cream);border-radius:12px;padding:10px 12px}
+.brdlg li span{display:flex;gap:6px}
+.brdlg .btn.sm{transform:none;min-height:40px;padding:0 14px;font-size:15px}
+.brdlg .x{position:absolute;top:10px;right:14px;border:0;background:none;font-size:30px;line-height:1;cursor:pointer;color:var(--muted)}

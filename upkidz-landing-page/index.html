@@ -15,6 +15,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Lilita+One&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<script>
+// Promo switch: before the deadline the page shows the early-bird promo, after it the regular prices.
+// Preview either version with ?promo=on or ?promo=over at the end of the link.
+(function () {
+  var S = window.SITE || {}, d = (S.PROMO_DEADLINE || '2026-12-31').split('-');
+  var end = new Date(+d[0], d[1] - 1, +d[2], 23, 59, 59), q = new URLSearchParams(location.search).get('promo');
+  window.PROMO_OVER = q ? q === 'over' : new Date() > end;
+  document.documentElement.classList.add(window.PROMO_OVER ? 'promo-over' : 'promo-on');
+})();
+</script>
 </head>
 <body>
 
@@ -26,7 +37,7 @@
   <symbol id="ruler" viewBox="0 0 80 80"><path d="M8 72V8l64 64z" fill="#fdcb3a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M20 60V36l24 24z" fill="none" stroke="#1b2340" stroke-width="3"/></symbol>
 </svg>
 
-<div class="strip">Early Enrollment Promo: <b>₱3,000 off</b> until Dec 31 · <span id="days"></span> <a href="#reserve">Reserve now</a></div>
+<div class="strip"><span class="p-on">Early Enrollment Promo: <b>₱3,000 off</b> until Dec 31 · <span id="days"></span> </span><span class="p-off">Pay in full and <b>save ₱3,000</b> · Classes start February 2027 · </span><a href="#reserve">Reserve now</a></div>
 
 <header class="top">
   <div class="wrap">
@@ -49,16 +60,17 @@
   <svg class="dd" style="right:6%;top:42%;width:110px"><use href="#boat"/></svg>
   <svg class="dd" style="left:4%;bottom:10%;width:86px"><use href="#ruler"/></svg>
   <div class="wrap">
-    <h1 class="o-teal"><span>Early Enrollment</span><span>Promo!</span></h1>
+    <h1 class="o-teal p-on"><span>Early Enrollment</span><span>Promo!</span></h1>
+    <h1 class="o-teal p-off"><span>Enrollment</span><span>is Open!</span></h1>
     <span class="tag">Toddler &amp; Preschool PlayTrack · Term 1</span>
         <div class="duo">
       <figure class="pic tilt-l"><div class="ph">Class photo 1<br>(images/class-1.jpg)<img src="images/class-1.jpg" style="object-position:50% 38%" alt="Smiling girl in bunny ears painting at an easel during theme week" onerror="this.remove()"></div></figure>
       <figure class="pic tilt-r"><div class="ph">Class photo 2<br>(images/class-2.jpg)<img src="images/class-2.jpg" style="object-position:50% 70%" alt="Teacher reading a story to children inside a play tent" onerror="this.remove()"></div></figure>
     </div>
     <div class="offbox"><b>₱3,000 OFF!</b></div>
-    <p class="when">Until December 31 · 6-month programs · Classes start February 2027</p>
+    <p class="when"><span class="p-on">Until December 31</span><span class="p-off">When you pay in full</span> · 6-month programs · Classes start February 2027</p>
     <div class="btns">
-      <a class="btn red" href="#reserve">Reserve for ₱5,700</a>
+      <a class="btn red" href="#reserve"><span class="p-on">Reserve for ₱5,700</span><span class="p-off">Reserve a slot</span></a>
       <a class="btn" href="#" id="msg">Message us now</a>
     </div>
     <div class="free"><span>Free skills assessment</span><span>Free trial class</span><span>Uniform and learning kit</span></div>
@@ -75,7 +87,7 @@
 <section class="proof">
   <div class="wrap">
     <h2 class="proof-h">Why parents feel at ease with UpKidz</h2>
-    <div class="pf"><b>11</b><i>branches</i><strong>A branch near your home</strong><span>Across Pangasinan, so drop-off is easy. <a class="pf-link" href="#branches">Find yours →</a></span></div>
+    <div class="pf"><b>11</b><i>branches</i><strong>A branch near your home</strong><span>Across Pangasinan. <a class="pf-link" href="#branches">Find yours →</a></span></div>
     <div class="pf"><b>~6</b><i>kids per group</i><strong>Your child gets noticed</strong><span>Small groups mean the teacher sees and guides every child.</span></div>
     <div class="pf"><b>2×</b><i>a week</i><strong>Steady, not tiring</strong><span>Two play sessions a week build a routine without overloading your child.</span></div>
     <div class="pf"><b>Same</b><i>classmates</i><strong>Friends come easier</strong><span>The same group every week helps shy kids warm up and feel safe.</span></div>
@@ -156,7 +168,8 @@
             <div><dt>Program</dt><dd>6 months, from Feb 2027</dd></div>
           </dl>
           <div class="fee">
-            <div><span class="num">₱15,700</span><s>₱18,700</s><small>Promo until Dec 31</small></div>
+            <div class="p-on"><span class="num">₱15,700</span><s>₱18,700</s><small>Promo until Dec 31</small></div>
+            <div class="p-off"><span class="num">₱18,700</span><small>or <b>₱15,700</b> if paid in full</small></div>
             <a class="btn orange" href="#reserve" data-program="Toddler PlayTrack">Reserve Toddler</a>
           </div>
         </div>
@@ -182,14 +195,23 @@
             <div><dt>Program</dt><dd>6 months, from Feb 2027</dd></div>
           </dl>
           <div class="fee">
-            <div><span class="num">₱21,700</span><s>₱24,700</s><small>Promo until Dec 31</small></div>
+            <div class="p-on"><span class="num">₱21,700</span><s>₱24,700</s><small>Promo until Dec 31</small></div>
+            <div class="p-off"><span class="num">₱24,700</span><small>or <b>₱21,700</b> if paid in full</small></div>
             <a class="btn" href="#reserve" data-program="Preschool PlayTrack">Reserve Preschool</a>
           </div>
         </div>
       </article>
     </div>
+    <div class="goals">
+      <h3>We want your child to become:</h3>
+      <ol>
+        <li><i>💪</i><b>Confident</b><span>Brave enough to join in, try new things and speak up</span></li>
+        <li><i>🎒</i><b>Independent</b><span>Able to follow routines and do things on their own</span></li>
+        <li><i>🏫</i><b>Ready for school</b><span>Listens, plays well with others and loves learning</span></li>
+      </ol>
+    </div>
     <div class="both">
-      <div class="both-h"><h3>Both levels include</h3><p>The whole child, through purposeful, age-appropriate learning.</p></div>
+      <div class="both-h"><h3>Why UpKidz PlayTrack</h3></div>
       <ul class="inc">
         <li><i>👫</i><b>Small group learning</b><span>Small classes, so every child gets attention</span></li>
         <li><i>🧑‍🏫</i><b>Teacher-guided activities</b><span>Every play has a purpose</span></li>
@@ -266,9 +288,11 @@
   <svg class="dd" style="left:3%;bottom:6%;width:50px;color:var(--orange)"><use href="#spiral"/></svg>
   <svg class="dd" style="right:4%;bottom:5%;width:80px"><use href="#ruler"/></svg>
   <div class="wrap">
-    <h2 class="o-teal">Reserve for only</h2>
-    <div class="price-big">₱5,700</div>
-    <p class="lead" style="margin-top:6px">Deducted from tuition. Register by December 31 to get ₱3,000 off.</p>
+    <h2 class="o-teal p-on">Reserve for only</h2>
+    <div class="price-big p-on">₱5,700</div>
+    <p class="lead p-on" style="margin-top:6px">Deducted from tuition. Register by December 31 to get ₱3,000 off.</p>
+    <h2 class="o-teal p-off">Reserve your slot</h2>
+    <p class="lead p-off" style="margin-top:6px">Pay <b>₱5,700</b> (Toddler) or <b>₱9,700</b> (Preschool) upon registration, deducted from tuition. <b>Pay in full and save ₱3,000.</b></p>
     <div class="ep">
       <div>
         <div class="steps">
@@ -279,15 +303,28 @@
         <div class="prices">
           <div class="pc">
             <h3>Toddler PlayTrack</h3>
+            <div class="p-on">
             <span class="num">₱15,700</span><s>₱18,700</s>
             <ul class="pay">
               <li><span>Reservation</span><b>₱5,700</b></li>
               <li><span>1st week of March</span><b>₱5,000</b></li>
               <li><span>1st week of April</span><b>₱5,000</b></li>
             </ul>
+            </div>
+            <div class="p-off">
+            <div class="full-row">Pay in full <b>₱15,700</b> <s>₱18,700</s></div>
+            <div class="inst">Installments · ₱18,700</div>
+            <ul class="pay">
+              <li><span>Upon registration</span><b>₱5,700</b></li>
+              <li><span>1st week of March</span><b>₱5,000</b></li>
+              <li><span>1st week of April</span><b>₱5,000</b></li>
+              <li><span>1st week of May</span><b>₱3,000</b></li>
+            </ul>
+            </div>
           </div>
           <div class="pc p">
             <h3>Preschool PlayTrack</h3>
+            <div class="p-on">
             <span class="num">₱21,700</span><s>₱24,700</s>
             <ul class="pay">
               <li><span>Reservation</span><b>₱5,700</b></li>
@@ -296,6 +333,17 @@
               <li><span>1st week of April</span><b>₱4,000</b></li>
               <li><span>1st week of May</span><b>₱4,000</b></li>
             </ul>
+            </div>
+            <div class="p-off">
+            <div class="full-row">Pay in full <b>₱21,700</b> <s>₱24,700</s></div>
+            <div class="inst">Installments · ₱24,700</div>
+            <ul class="pay">
+              <li><span>Upon registration</span><b>₱9,700</b></li>
+              <li><span>1st week of March</span><b>₱5,000</b></li>
+              <li><span>1st week of April</span><b>₱5,000</b></li>
+              <li><span>1st week of May</span><b>₱5,000</b></li>
+            </ul>
+            </div>
           </div>
         </div>
         <div class="incl">
@@ -304,7 +352,7 @@
             <li>Free skills assessment</li>
             <li>Free trial class</li>
             <li>Uniform and learning kit</li>
-            <li>Pay in full: an extra uniform set</li>
+            <li>Pay in full: an extra uniform set<span class="p-off"> and ₱3,000 off</span></li>
           </ul>
         </div>
         <div class="paywith"><span>Pay online with</span><i>GCash</i><i>Maya</i><i>Bank transfer</i></div>
@@ -329,6 +377,8 @@
               <input id="age" name="age" readonly tabindex="-1" placeholder="Worked out from birthday"></div>
           </div>
           <p class="hint" id="ageHint"></p>
+          <label for="home_address">Home address *</label>
+          <textarea id="home_address" name="home_address" data-label="your home address" required rows="2" autocomplete="street-address" placeholder="House no., street, barangay / district, city, province"></textarea>
           <div class="two-col">
             <div><label for="branch">Branch *</label>
               <select id="branch" name="branch" data-label="a branch" required>
@@ -345,8 +395,7 @@
                 <option>Preschool PlayTrack</option>
               </select></div>
           </div>
-          <label for="home_address">Home address *</label>
-          <textarea id="home_address" name="home_address" data-label="your home address" required rows="2" autocomplete="street-address" placeholder="House no., street, barangay / district, city, province"></textarea>
+          <p class="hint" id="brHint"></p>
 
           <h4 class="fstep"><i>2</i>Parent / guardian details</h4>
           <label for="parent_name">Name *</label>
@@ -381,7 +430,8 @@
       <details><summary>How many children are in a class?</summary><p>Toddler groups have an average of 6 children, with the same classmates and schedule all program long. Preschool classes are also small groups.</p></details>
       <details><summary>What's included?</summary><p>A free skills assessment, a free trial class, and a uniform and learning kit. If you pay in full, you also get an extra uniform set.</p></details>
       <details><summary>Will I know how my child is doing?</summary><p>Yes. Our teachers keep parents updated on their child's progress.</p></details>
-      <details><summary>How does the ₱5,700 reservation work?</summary><p>Pay ₱5,700 to reserve your child's slot. It's deducted from tuition, not an extra fee. Register by December 31 to get ₱3,000 off. Classes start February 2027.</p></details>
+      <details class="p-on"><summary>How does the ₱5,700 reservation work?</summary><p>Pay ₱5,700 to reserve your child's slot. It's deducted from tuition, not an extra fee. Register by December 31 to get ₱3,000 off. Classes start February 2027.</p></details>
+      <details class="p-off"><summary>How does the payment work?</summary><p>Pay in full and save ₱3,000: ₱15,700 for Toddler PlayTrack or ₱21,700 for Preschool PlayTrack. Or pay in installments: ₱5,700 (Toddler) or ₱9,700 (Preschool) upon registration, then monthly payments in the 1st week of March, April and May. Classes start February 2027.</p></details>
       <!-- ADD once confirmed: parents/yayas in class? missed sessions? potty training? refunds? -->
     </div>
   </div>
@@ -392,7 +442,7 @@
   <svg class="dd" style="left:6%;top:14%;width:56px;color:#fff"><use href="#star"/></svg>
   <div class="wrap center">
     <h2><span class="o-teal">A joyful start</span><span class="o-white">this February</span></h2>
-    <p class="lead">₱3,000 off until December 31. 6-month programs, classes start February 2027.</p>
+    <p class="lead"><span class="p-on">₱3,000 off until December 31.</span><span class="p-off">Pay in full and save ₱3,000.</span> 6-month programs, classes start February 2027.</p>
     <div class="btns" style="justify-content:center">
       <a class="btn red" href="#reserve">Register online</a>
       <a class="btn" href="#" id="msg4">Message us now</a>
@@ -409,9 +459,15 @@
   </div>
 </footer>
 
-<div class="mbar"><a class="btn red" href="#reserve">Reserve ₱5,700</a><a class="btn" href="#" id="msg2">Message us</a></div>
+<dialog class="brdlg" id="brDlg" aria-labelledby="brTitle">
+  <button class="x" type="button" aria-label="Close">×</button>
+  <h3 id="brTitle">Choose your branch</h3>
+  <p class="small">We'll open a chat with that branch on Messenger.</p>
+  <ul id="brList"></ul>
+</dialog>
 
-<script src="config.js"></script>
+<div class="mbar"><a class="btn red" href="#reserve"><span class="p-on">Reserve ₱5,700</span><span class="p-off">Reserve a slot</span></a><a class="btn" href="#" id="msg2">Message us</a></div>
+
 <script src="site.js"></script>
 <script>
 {
@@ -461,7 +517,6 @@
   const [y, m, d] = (S.PROMO_DEADLINE || '2026-12-31').split('-').map(Number);
   const left = Math.ceil((new Date(y, m - 1, d, 23, 59, 59) - new Date()) / 864e5);
   document.getElementById('days').textContent = left > 1 ? left + ' days left ·' : left === 1 ? 'Last day! ·' : '';
-  if (left < 1) document.querySelector('.strip').hidden = true;
 
   // Program buttons pre-select the form; ad links can use ?program=preschool
   const pick = v => { document.getElementById('program').value = v; };
@@ -490,16 +545,42 @@
   };
   [dd, mm, yy].forEach(x => x.addEventListener('change', upd));
 
+  // Pick the branch from the home address (only if the parent hasn't chosen one)
+  const brSel = document.getElementById('branch'), brHint = document.getElementById('brHint');
+  const towns = { 'alaminos': 'Alaminos City', 'lingayen': 'Lingayen', 'mangaldan': 'Mangaldan', 'urdaneta': 'Urdaneta City' };
+  let brAuto = true;
+  brSel.addEventListener('change', () => { brAuto = false; brHint.textContent = ''; });
+  document.getElementById('home_address').addEventListener('input', e => {
+    if (!brAuto) return;
+    const a = e.target.value.toLowerCase();
+    const hit = Object.keys(towns).find(t => a.includes(t));
+    brSel.value = hit ? towns[hit] : '';
+    brHint.textContent = hit ? 'We picked the ' + towns[hit] + ' branch from your address. You can change it.' : '';
+  });
+
   // Remember the program for the payment page
   document.getElementById('enroll').addEventListener('submit', () => {
     try { sessionStorage.setItem('program', document.getElementById('program').value); } catch (x) {}
   });
 
   // Messenger + branch buttons (hidden until the links are set in config.js)
-  const msg = S.MESSENGER_URL, br = S.BRANCHES_URL || msg;
-  document.querySelectorAll('#msg,#msg2,#msg4').forEach(a => msg ? a.href = msg : a.hidden = true);
-  if (msg) document.getElementById('msg3').href = msg; else document.getElementById('ask').hidden = true;
-  document.querySelectorAll('#branches,.pf-link').forEach(a => br ? a.href = br : a.hidden = true);
+  const BRM = S.BRANCH_MESSENGER || {}, BRP = S.BRANCH_PAGES || {};
+  const names = Object.keys(BRM).filter(k => BRM[k]);
+  const dlg = document.getElementById('brDlg');
+  document.getElementById('brList').innerHTML = names.map(n =>
+    `<li><b>${n}</b><span><a class="btn sm" href="${BRM[n]}" target="_blank" rel="noopener">Message</a>` +
+    (BRP[n] ? `<a class="btn sm white" href="${BRP[n]}" target="_blank" rel="noopener">Page</a>` : '') + '</span></li>').join('');
+  const openDlg = e => { e.preventDefault(); dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); };
+  dlg.querySelector('.x').onclick = () => dlg.close ? dlg.close() : dlg.removeAttribute('open');
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  const msg = S.MESSENGER_URL, any = msg || names.length;
+  document.querySelectorAll('#msg,#msg2,#msg3,#msg4').forEach(a => {
+    if (msg) a.href = msg; else if (names.length) a.addEventListener('click', openDlg); else a.hidden = true;
+  });
+  if (!any) document.getElementById('ask').hidden = true;
+  document.querySelectorAll('#branches,.pf-link').forEach(a => {
+    if (S.BRANCHES_URL) a.href = S.BRANCHES_URL; else if (names.length) a.addEventListener('click', openDlg); else a.hidden = true;
+  });
 }
 </script>
 </body>
