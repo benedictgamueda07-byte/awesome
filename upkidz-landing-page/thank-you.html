@@ -36,7 +36,7 @@
       </div>
     </div>
 
-    <div class="paywith"><span>Secure payment with</span><i>GCash</i><i>Maya</i><i>Card</i><i>Bank transfer</i></div>
+    <div class="paywith"><span>Secure payment with</span><i>GCash</i><i>Maya</i><i>Bank transfer</i></div>
 
     <div class="opt" style="margin-top:22px;border-top-color:var(--sun)">
       <h3>Prefer to pay at the branch?</h3>
@@ -58,8 +58,7 @@
   if (pre) {
     document.getElementById('fullNum').textContent = '₱21,700';
     document.getElementById('payFull').textContent = 'Pay ₱21,700 now';
-    // TO CONFIRM: Preschool installment schedule
-    document.getElementById('resNote').textContent = 'Deducted from tuition. We\'ll send the schedule for the ₱16,000 balance.';
+    document.getElementById('resNote').textContent = 'Deducted from tuition. Then ₱4,000 in the 1st week of February, March, April and May.';
   }
   document.getElementById('payRes').href = S.PAY_RESERVATION_URL || '#';
   document.getElementById('payFull').href = (pre ? S.PAY_FULL_PRESCHOOL_URL : S.PAY_FULL_URL) || '#';

@@ -63,10 +63,11 @@
       <a class="btn" href="#" id="msg">Message us now</a>
     </div>
     <div class="free"><span>Free skills assessment</span><span>Free trial class</span><span>Uniform and learning kit</span></div>
-    <div class="hq">
-      <figure><span class="stars" aria-hidden="true">★★★★★</span><blockquote>"She has become more independent, and I no longer need to stay with her inside the classroom."</blockquote><figcaption>Jessy's mom</figcaption></figure>
-      <figure><span class="stars" aria-hidden="true">★★★★★</span><blockquote>"He is now more sociable and no longer shy to approach or interact with other people."</blockquote><figcaption>Jace's mom</figcaption></figure>
-      <figure><span class="stars" aria-hidden="true">★★★★★</span><blockquote>"There is a huge difference for his social skills compared to Day 1. Such a happy place!"</blockquote><figcaption>Gio's dad</figcaption></figure>
+    <div class="hq" aria-label="What parents say">
+      <div class="hq-track" id="hqTrack"></div>
+      <button class="hq-btn prev" type="button" aria-label="Previous review">‹</button>
+      <button class="hq-btn next" type="button" aria-label="Next review">›</button>
+      <div class="hq-dots" id="hqDots"></div>
     </div>
   </div>
 </section>
@@ -291,10 +292,12 @@
           <div class="pc p">
             <h3>Preschool PlayTrack</h3>
             <span class="num">₱21,700</span><s>₱24,700</s>
-            <!-- TO CONFIRM: Preschool installment schedule -->
             <ul class="pay">
               <li><span>Reservation</span><b>₱5,700</b></li>
-              <li><span>Balance</span><b>₱16,000</b></li>
+              <li><span>1st week of February</span><b>₱4,000</b></li>
+              <li><span>1st week of March</span><b>₱4,000</b></li>
+              <li><span>1st week of April</span><b>₱4,000</b></li>
+              <li><span>1st week of May</span><b>₱4,000</b></li>
             </ul>
           </div>
         </div>
@@ -307,7 +310,7 @@
             <li>Pay in full: an extra uniform set</li>
           </ul>
         </div>
-        <div class="paywith"><span>Pay online with</span><i>GCash</i><i>Maya</i><i>Card</i><i>Bank transfer</i></div>
+        <div class="paywith"><span>Pay online with</span><i>GCash</i><i>Maya</i><i>Bank transfer</i></div>
       </div>
 
       <div class="card">
@@ -414,6 +417,23 @@
     ['Even though Gio is not yet open and self-spoken, there is a huge difference for his social skills compared to Day 1. Such a happy place!', "Gio's dad"],
     ['We are very pleased with the program, which is why we have already enrolled him for Term 3.', "Marco's mom"]
   ];
+  // Top carousel: every testimonial used on the page
+  const all = [[document.querySelector('.feat blockquote').textContent, "Sofia Brielle's mom"], ...quotes,
+    ['Stark has become more confident in trying new tasks and has developed greater independence with his daily routines.', "Stark's mom"]];
+  const track = document.getElementById('hqTrack'), dots = document.getElementById('hqDots');
+  track.innerHTML = all.map(q => `<figure><span class="stars" aria-hidden="true">★★★★★</span><blockquote>"${q[0]}"</blockquote><figcaption>${q[1]}</figcaption></figure>`).join('');
+  dots.innerHTML = all.map((_, i) => `<button type="button" aria-label="Review ${i + 1}"></button>`).join('');
+  const cards = [...track.children], dotBtns = [...dots.children];
+  const go = i => track.scrollTo({ left: cards[(i + cards.length) % cards.length].offsetLeft - track.offsetLeft, behavior: 'smooth' });
+  const cur = () => Math.round(track.scrollLeft / (cards[0].offsetWidth + 16));
+  const mark = () => dotBtns.forEach((d, i) => d.classList.toggle('on', i === Math.min(cur(), cards.length - 1)));
+  track.addEventListener('scroll', mark, { passive: true }); mark();
+  document.querySelector('.hq-btn.prev').onclick = () => go(cur() - 1);
+  document.querySelector('.hq-btn.next').onclick = () => go(cur() + 1);
+  dotBtns.forEach((d, i) => d.onclick = () => go(i));
+  let timer = setInterval(() => go(track.scrollLeft + track.clientWidth >= track.scrollWidth - 5 ? 0 : cur() + 1), 5000);
+  ['pointerdown', 'touchstart', 'mouseenter'].forEach(e => track.addEventListener(e, () => clearInterval(timer), { passive: true }));
+
   document.getElementById('quotes').innerHTML = quotes.map(q =>
     `<figure class="q"><span class="stars" aria-hidden="true">★★★★★</span><blockquote>${q[0]}</blockquote><figcaption>${q[1]}</figcaption></figure>`).join('');
 
