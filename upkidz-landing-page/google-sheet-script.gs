@@ -52,7 +52,10 @@ function doPost(e) {
 /* ---------------- DASHBOARD: link + ?key=YOUR_SECRET ---------------- */
 function doGet(e) {
   const key = e && e.parameter && e.parameter.key;
-  if (!keyOk_(key)) return ContentService.createTextOutput('UpKidz registration form is connected.');
+  if (!key) return ContentService.createTextOutput('UpKidz registration form is connected. (v2: add ?key=YOUR-SECRET to open the dashboard)');
+  if (DASHBOARD_KEY === 'CHANGE-ME' || String(DASHBOARD_KEY).length < 12)
+    return ContentService.createTextOutput('Dashboard is off: change DASHBOARD_KEY in Code.gs to your own secret (12+ characters), Save, then Deploy a New version.');
+  if (!keyOk_(key)) return ContentService.createTextOutput('Wrong key. The word after ?key= must match DASHBOARD_KEY in Code.gs exactly (capitals and dashes too).');
   const t = HtmlService.createTemplateFromFile('Index');
   t.key = key;
   return t.evaluate().setTitle('UpKidz Registrations').addMetaTag('viewport', 'width=device-width, initial-scale=1');
