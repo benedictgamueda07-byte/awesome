@@ -109,6 +109,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
+window.onerror = (m) => { const e = document.getElementById('err'); if (e) { e.hidden = false; e.textContent = 'Problem: ' + m; } };
 let DATA = { rows: [], statuses: [], branches: [] }, filterStatus = '';
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -127,7 +128,9 @@ const statusSel = r => `<select class="${stClass(r.status)}" data-row="${r.row}"
 function load() {
   $('count').textContent = 'Loading…';
   $('err').hidden = true;
-  call('getRegistrations').then(d => {
+  const slow = setTimeout(() => showErr('No answer from Google after 25 seconds. If you are logged in to more than one Google account, ' +
+    'open this page in a private / incognito window and log in with only the account that owns the Sheet.'), 25000);
+  call('getRegistrations').finally(() => clearTimeout(slow)).then(d => {
     if (!d || !d.rows) return showErr('The dashboard got no data back. Check that SHEET_ID in Code.gs is your registrations Sheet, then deploy a new version.');
     DATA = d;
     if ($('fBranch').options.length === 1) d.branches.forEach(b => $('fBranch').add(new Option(b, b)));
