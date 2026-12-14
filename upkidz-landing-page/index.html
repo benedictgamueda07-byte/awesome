@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpKidz PlayTrack enrollment</title>
+<meta name="claude:search" content="A bright, playful enrollment landing page for UpKidz Toddler and Preschool PlayTrack, styled like its Facebook ads: orange and yellow curves, teal and orange outlined headlines, red prices in white boxes, framed photos and doodles. It has the early-enrollment promo, program cards, a class flow, real parent testimonials, a ₱5,700 reservation step and a registration form.">
+<meta name="description" content="Early Enrollment Promo: ₱3,000 off UpKidz Toddler and Preschool PlayTrack until December 31. Reserve for only ₱5,700. 6-month programs, classes start February 2027.">
+<!-- How the link looks when shared on Facebook / Messenger -->
+<meta property="og:title" content="UpKidz Early Enrollment Promo: ₱3,000 off until Dec 31">
+<meta property="og:description" content="Toddler & Preschool PlayTrack · Term 1. Reserve for only ₱5,700. Classes start February 2027.">
+<meta property="og:type" content="website">
+<!-- <meta property="og:image" content="https://YOUR-SITE/images/share.jpg">  use one of the ad images, 1200x630 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Lilita+One&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Doodles used around the page (same as the ads) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="spiral" viewBox="0 0 60 60"><path d="M30 30a3 3 0 1 1 6 0a6 6 0 1 1-12 0a9 9 0 1 1 18 0a12 12 0 1 1-24 0a15 15 0 1 1 30 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="star" viewBox="0 0 60 60"><path d="M30 5l7 17h18l-14 11 6 19-17-11-17 11 6-19L5 22h18z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
+  <symbol id="boat" viewBox="0 0 120 80"><path d="M10 44h100L92 70H28z" fill="#5b9bd5" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/><path d="M60 4l26 40H34z" fill="#8cc0ea" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/><path d="M60 4v40" stroke="#1b2340" stroke-width="3"/></symbol>
+  <symbol id="ruler" viewBox="0 0 80 80"><path d="M8 72V8l64 64z" fill="#fdcb3a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M20 60V36l24 24z" fill="none" stroke="#1b2340" stroke-width="3"/></symbol>
+</svg>
+
+<div class="strip">Early Enrollment Promo: <b>₱3,000 off</b> until Dec 31 · <span id="days"></span> <a href="#reserve">Reserve now</a></div>
+
+<header class="top">
+  <div class="wrap">
+    <!-- Replace with the real logo file: <img src="images/logo.png" alt="UpKidz" height="40"> -->
+    <a class="logo o-orange" href="#" aria-label="UpKidz home">UpKidz</a>
+    <nav>
+      <a href="#programs">Programs</a>
+      <a href="#class">Inside a class</a>
+      <a href="#parents">Parents' stories</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn red sm" href="#reserve">Register now</a>
+  </div>
+</header>
+
+<!-- ============ HERO: same as the Early Enrollment Promo ad ============ -->
+<section class="hero band">
+  <svg class="dd" style="left:6%;top:30%;width:56px;color:#fff"><use href="#spiral"/></svg>
+  <svg class="dd" style="right:7%;top:8%;width:60px;color:#fff"><use href="#star"/></svg>
+  <svg class="dd" style="right:6%;top:42%;width:110px"><use href="#boat"/></svg>
+  <svg class="dd" style="left:4%;bottom:10%;width:86px"><use href="#ruler"/></svg>
+  <div class="wrap">
+    <h1 class="o-teal"><span>Early Enrollment</span><span>Promo!</span></h1>
+    <span class="tag">Toddler &amp; Preschool PlayTrack · Term 1</span>
+    <!-- CLASS PHOTOS: save the two photos from your ad as images/class-1.jpg and images/class-2.jpg -->
+    <div class="duo">
+      <figure class="pic tilt-l"><div class="ph">Class photo 1<br>(images/class-1.jpg)<img src="images/class-1.jpg" alt="Teacher leading a lively UpKidz class" onerror="this.remove()"></div></figure>
+      <figure class="pic tilt-r"><div class="ph">Class photo 2<br>(images/class-2.jpg)<img src="images/class-2.jpg" alt="Children tracing letters together" onerror="this.remove()"></div></figure>
+    </div>
+    <div class="offbox"><b>₱3,000 OFF!</b></div>
+    <p class="when">Until December 31 · 6-month programs · Classes start February 2027</p>
+    <div class="btns">
+      <a class="btn red" href="#reserve">Reserve for ₱5,700</a>
+      <a class="btn" href="#" id="msg">Message us now</a>
+    </div>
+    <div class="free"><span>Free skills assessment</span><span>Free trial class</span><span>Uniform and learning kit</span></div>
+  </div>
+</section>
+
+<!-- ============ PROOF STRIP ============ -->
+<section class="proof">
+  <div class="wrap">
+    <div><b>11</b><span>branches across Pangasinan</span></div>
+    <div><b>~6</b><span>kids per toddler group</span></div>
+    <div><b>2×</b><span>sessions every week</span></div>
+    <div><b>Same</b><span>classmates and schedule</span></div>
+  </div>
+</section>
+
+<!-- ============ SHY AT FIRST? (ad 4) ============ -->
+<section class="shy band">
+  <svg class="dd" style="right:40%;top:10%;width:50px;color:#fff"><use href="#spiral"/></svg>
+  <div class="wrap">
+    <div>
+      <h2><span class="o-orange">Shy at first?</span><span class="o-teal">That's okay.</span></h2>
+      <p class="lead">Every child warms up at their own pace. Pero normal lang na mag-alala tayo, lalo na kapag malapit na ang big school.</p>
+      <div class="ft">
+        <div class="from">
+          <h3>"Mahiyain pa siya…"</h3>
+          <ul>
+            <li>"Konti pa lang ang nakakalaro niyang ibang bata."</li>
+            <li>"Kumakapit pa siya sa'kin pag may bagong tao."</li>
+            <li>"Hirap pa siyang sumunod sa routine."</li>
+            <li>"Ready na ba talaga siya sa big school?"</li>
+          </ul>
+        </div>
+        <div class="to">
+          <h3>Ngayon, imagine mo…</h3>
+          <ul>
+            <li>Excited siyang pumasok, may friends na siya</li>
+            <li>Kaya na niyang sabihin ang nararamdaman niya</li>
+            <li>Sumusunod na sa simpleng instructions</li>
+            <li>Confident na siya sa classroom</li>
+          </ul>
+        </div>
+      </div>
+      <p class="after">"She has become more independent, and I no longer need to stay with her inside the classroom." · Jessy's mom</p>
+    </div>
+    <!-- PHOTO: save a real photo of one child as images/child.jpg -->
+    <figure class="pic arch"><div class="ph">Photo of a child at play<br>(images/child.jpg)<img src="images/child.jpg" alt="A child concentrating during sensory play at UpKidz" onerror="this.remove()"></div></figure>
+  </div>
+</section>
+
+<!-- ============ PROGRAMS ============ -->
+<section class="band cream" id="programs">
+  <svg class="dd" style="right:5%;top:6%;width:56px;color:var(--orange)"><use href="#star"/></svg>
+  <div class="wrap">
+    <h2 class="o-orange">Two levels, one approach</h2>
+    <p class="lead">Toddler PlayTrack builds developmental foundations. Preschool PlayTrack strengthens academic foundations and school readiness.</p>
+    <div class="levels">
+      <article class="lvl t" id="toddler">
+        <div class="body">
+          <div><span class="tag teal">Level 1</span></div>
+          <h3 class="o-orange">Toddler PlayTrack</h3>
+          <p class="focus">Socialization, independence and confidence. For younger children beginning to explore beyond home.</p>
+          <ul>
+            <li>Socialization and interaction</li>
+            <li>Communication and self-expression</li>
+            <li>Independence and confidence</li>
+            <li>Following simple routines</li>
+            <li>Guided play and exploration</li>
+          </ul>
+          <p class="lq">"He's becoming more verbal… After just his 3rd session, he gained the confidence to recite numbers 1–5." <b>Liam's mom</b></p>
+          <dl class="facts">
+            <div><dt>Age</dt><dd>2–3 yrs (22 months by Feb 2027)</dd></div>
+            <div><dt>Group size</dt><dd>About 6 kids</dd></div>
+            <div><dt>Sessions</dt><dd>2× a week, 1 hour</dd></div>
+            <div><dt>Program</dt><dd>6 months, from Feb 2027</dd></div>
+          </dl>
+          <div class="fee">
+            <div><span class="num">₱15,700</span><s>₱18,700</s><small>Promo until Dec 31</small></div>
+            <a class="btn orange" href="#reserve" data-program="Toddler PlayTrack">Reserve Toddler</a>
+          </div>
+        </div>
+      </article>
+      <article class="lvl p" id="preschool">
+        <div class="body">
+          <div><span class="tag">Level 2</span></div>
+          <h3 class="o-teal">Preschool PlayTrack</h3>
+          <p class="focus">Ready for more than ABCs? Practice listening, joining in and trying, while building academic foundations for big school.</p>
+          <ul>
+            <li>Early reading and writing</li>
+            <li>Foundational mathematics</li>
+            <li>Science and Filipino</li>
+            <li>Personal development</li>
+            <li>Classroom routines and independence</li>
+          </ul>
+          <p class="lq">"Stark has become more confident in trying new tasks and has developed greater independence with his daily routines." <b>Stark's mom</b></p>
+          <!-- TO CONFIRM: final age cut-off, group size and session length -->
+          <dl class="facts">
+            <div><dt>Age</dt><dd>Around 4 yrs</dd></div>
+            <div><dt>Group size</dt><dd>Small group</dd></div>
+            <div><dt>Sessions</dt><dd>2× a week</dd></div>
+            <div><dt>Program</dt><dd>6 months, from Feb 2027</dd></div>
+          </dl>
+          <div class="fee">
+            <div><span class="num">₱21,700</span><s>₱24,700</s><small>Promo until Dec 31</small></div>
+            <a class="btn" href="#reserve" data-program="Preschool PlayTrack">Reserve Preschool</a>
+          </div>
+        </div>
+      </article>
+    </div>
+    <div class="both">
+      <div><h3>Both levels include</h3><p>The whole child, through purposeful, age-appropriate learning.</p></div>
+      <ul>
+        <li>Small group learning</li>
+        <li>Teacher-guided activities</li>
+        <li>Learning through play</li>
+        <li>Weekly themes</li>
+        <li>Confidence and independence</li>
+        <li>Progress updates for parents</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THERE'S LEARNING BEHIND EVERY PLAY (ad 6) ============ -->
+<section class="play band" id="class">
+  <svg class="dd" style="left:44%;top:12%;width:54px;color:var(--orange)"><use href="#spiral"/></svg>
+  <svg class="dd" style="right:4%;bottom:6%;width:100px"><use href="#boat"/></svg>
+  <div class="wrap">
+    <div class="top2">
+      <div>
+        <h2 class="o-orange">There's Learning Behind Every Play</h2>
+        <p class="lead">Every session follows a familiar rhythm, so children feel safe and know what comes next.</p>
+        <div class="theme"><b>A new theme every week</b>Like Ice Cream Week and our Easter egg hunt.</div>
+      </div>
+      <!-- PHOTO: images/class-3.jpg (e.g. the microphone / toy snake photo) -->
+      <figure class="pic tilt-r"><div class="ph">Class photo 3<br>(images/class-3.jpg)<img src="images/class-3.jpg" alt="Children sharing during circle time" onerror="this.remove()"></div></figure>
+    </div>
+    <ol class="flow" id="flow"></ol>
+  </div>
+</section>
+
+<!-- ============ WHY UPKIDZ ============ -->
+<section class="band">
+  <div class="wrap why">
+    <div>
+      <h2><span class="o-orange">Confidence</span> <span class="o-teal">changes everything</span></h2>
+      <p class="lead">Children deserve to enjoy being children, while developing the confidence and skills they need for life. That's why every UpKidz activity has a purpose behind the fun.</p>
+    </div>
+    <div class="points">
+      <div><h3>Purposeful play</h3><p>Not just free play. Every activity is planned around a skill.</p></div>
+      <div><h3>Patient teachers</h3><p>Teachers guide each child at their own pace.</p></div>
+      <div><h3>Right for their age</h3><p>Two levels, matched to where your child is.</p></div>
+      <div><h3>Progress updates</h3><p>Teachers keep parents updated on how their child is doing.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARENT TESTIMONIALS (real, from the UpKidz Canva file) ============ -->
+<section class="parents band" id="parents">
+  <svg class="dd" style="right:6%;top:6%;width:58px;color:#fff"><use href="#star"/></svg>
+  <div class="wrap">
+    <h2 class="o-teal">What UpKidz parents say</h2>
+    <figure class="feat">
+      <span class="qm" aria-hidden="true">“</span>
+      <blockquote>Akala ko noon playschool "lang", sabi ko baka hindi worth it, pero unti-unti kong nakita kung gaano siya nag-eenjoy at kung paano siya nagbago. Mas naging vocal siya at ang dami niyang natututunan. Marunong na siyang mag-share, mag-sorry at mag-thank you… Super helpful talaga para sa mga bata ang toddler playgroup, lalo na sa mga only child kagaya ni biyey na hindi pa masyadong sanay makihalubilo sa ibang tao.</blockquote>
+      <figcaption>Sofia Brielle's mom <span class="stars" aria-hidden="true">★★★★★</span></figcaption>
+    </figure>
+    <div class="quotes" id="quotes"></div>
+  </div>
+</section>
+
+<!-- ============ 3 WAYS ============ -->
+<section class="band">
+  <div class="wrap">
+    <h2 class="o-orange">3 ways to prepare your child for school</h2>
+    <div class="ways">
+      <div class="way"><span class="k">Option 1</span><h3>Wait and see</h3><p>Hope they adjust when school starts. Their first time in a classroom also becomes their first day of big school, which is a lot at once.</p></div>
+      <div class="way"><span class="k">Option 2</span><h3>Straight to big school</h3><p>Bigger classes and a faster pace. That's a big jump for a child who isn't used to routines and other kids yet.</p></div>
+      <div class="way best"><span class="k">Our recommendation</span><h3>Start with PlayTrack</h3><p>Small groups and the same classmates. Confidence and routines first, through purposeful play, then academic foundations.</p><a class="btn" href="#reserve">Choose PlayTrack</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESERVE FOR ONLY ₱5,700 (ad 7) + FORM ============ -->
+<section class="reserve band" id="reserve">
+  <svg class="dd" style="left:3%;bottom:6%;width:50px;color:var(--orange)"><use href="#spiral"/></svg>
+  <svg class="dd" style="right:4%;bottom:5%;width:80px"><use href="#ruler"/></svg>
+  <div class="wrap">
+    <h2 class="o-teal">Reserve for only</h2>
+    <div class="price-big">₱5,700</div>
+    <p class="lead" style="margin-top:6px">Deducted from tuition. Register by December 31 to get ₱3,000 off.</p>
+    <div class="ep">
+      <div>
+        <div class="steps">
+          <div><i style="background:var(--orange)">1</i>Register online</div>
+          <div><i style="background:var(--teal)">2</i>Pay online</div>
+          <div><i style="background:var(--red)">3</i>Start in February</div>
+        </div>
+        <div class="prices">
+          <div class="pc">
+            <h3>Toddler PlayTrack</h3>
+            <span class="num">₱15,700</span><s>₱18,700</s>
+            <ul class="pay">
+              <li><span>Reservation</span><b>₱5,700</b></li>
+              <li><span>1st week of March</span><b>₱5,000</b></li>
+              <li><span>1st week of April</span><b>₱5,000</b></li>
+            </ul>
+          </div>
+          <div class="pc p">
+            <h3>Preschool PlayTrack</h3>
+            <span class="num">₱21,700</span><s>₱24,700</s>
+            <!-- TO CONFIRM: Preschool installment schedule -->
+            <ul class="pay">
+              <li><span>Reservation</span><b>₱5,700</b></li>
+              <li><span>Balance</span><b>₱16,000</b></li>
+            </ul>
+          </div>
+        </div>
+        <div class="incl">
+          <h3>Included</h3>
+          <ul>
+            <li>Free skills assessment</li>
+            <li>Free trial class</li>
+            <li>Uniform and learning kit</li>
+            <li>Pay in full: an extra uniform set</li>
+          </ul>
+        </div>
+        <div class="paywith"><span>Pay online with</span><i>GCash</i><i>Maya</i><i>Card</i><i>Bank transfer</i></div>
+      </div>
+
+      <div class="card">
+        <h3>Reserve your child's slot</h3>
+        <p class="sub">Step 1 of 2: your details. Next, you pay ₱5,700 online (or at the branch).</p>
+        <form id="enroll" novalidate>
+          <label for="name">Parent's name</label>
+          <input id="name" name="name" autocomplete="name" required placeholder="Maria Santos">
+          <div class="two-col">
+            <div><label for="phone">Mobile number</label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="09XX XXX XXXX"></div>
+            <div><label for="birth">Child's birth month</label>
+              <input id="birth" name="child_birth_month" type="month" required></div>
+          </div>
+          <label>Program</label>
+          <div class="seg">
+            <label class="t"><input type="radio" name="program" value="Toddler PlayTrack" checked><span>Toddler</span></label>
+            <label class="p"><input type="radio" name="program" value="Preschool PlayTrack"><span>Preschool</span></label>
+          </div>
+          <label for="branch">Nearest branch or town</label>
+          <input id="branch" name="branch" required placeholder="e.g. Alaminos City">
+          <label>Payment</label>
+          <div class="seg">
+            <label><input type="radio" name="plan" value="Installments" checked><span>Reserve ₱5,700</span></label>
+            <label><input type="radio" name="plan" value="Full payment"><span>Pay in full + extra uniform</span></label>
+          </div>
+          <label class="check"><input type="checkbox" name="consent" value="yes" required checked>
+            <span>I agree to be contacted about enrollment. See our <a href="privacy.html">privacy policy</a>.</span></label>
+          <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium">
+          <input type="hidden" name="utm_campaign"><input type="hidden" name="utm_content"><input type="hidden" name="fbclid">
+          <button class="btn" type="submit">Continue to payment →</button>
+          <div class="err" id="err" role="alert"></div>
+          <p class="small">Prefer to ask first? <a href="#" id="msg3">Message us</a> or call 0976 160 9724.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2 class="o-orange center">Questions parents ask</h2>
+    <div class="faq">
+      <details open><summary>What age can enroll?</summary><p>Toddler PlayTrack is for children around 2–3 years old who are at least 22 months old by February 2027. Preschool PlayTrack is for children around 4 years old who are preparing for formal schooling.</p></details>
+      <details><summary>Can we try a class first?</summary><p>Yes. Every enrollee gets a free trial class and a free skills assessment, so you can see how your child enjoys it and which level fits.</p></details>
+      <details><summary>My child is shy or has never been in a classroom. Is that okay?</summary><p>Yes, that's okay. Many of our children start out shy. With small groups, simple routines and teacher-guided play, every child warms up at their own pace.</p></details>
+      <details><summary>How many children are in a class?</summary><p>Toddler groups have an average of 6 children, with the same classmates and schedule all program long. Preschool classes are also small groups.</p></details>
+      <details><summary>What's included?</summary><p>A free skills assessment, a free trial class, and a uniform and learning kit. If you pay in full, you also get an extra uniform set.</p></details>
+      <details><summary>Will I know how my child is doing?</summary><p>Yes. Our teachers keep parents updated on their child's progress.</p></details>
+      <details><summary>How does the ₱5,700 reservation work?</summary><p>Pay ₱5,700 to reserve your child's slot. It's deducted from tuition, not an extra fee. Register by December 31 to get ₱3,000 off. Classes start February 2027.</p></details>
+      <!-- ADD once confirmed: parents/yayas in class? missed sessions? potty training? refunds? -->
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINAL CTA ============ -->
+<section class="final band">
+  <svg class="dd" style="left:6%;top:14%;width:56px;color:#fff"><use href="#star"/></svg>
+  <div class="wrap center">
+    <h2><span class="o-teal">A joyful start</span><span class="o-white">this February</span></h2>
+    <p class="lead">₱3,000 off until December 31. 6-month programs, classes start February 2027.</p>
+    <div class="btns" style="justify-content:center">
+      <a class="btn red" href="#reserve">Register online</a>
+      <a class="btn" href="#" id="msg4">Message us now</a>
+      <a class="btn white" href="#" id="branches">Find a branch</a>
+    </div>
+  </div>
+</section>
+
+<div class="navy">6-month programs · Classes start Feb 2027</div>
+<footer>
+  <div class="wrap">
+    <div><b style="color:#fff">UpKidz</b> · 11 branches across Pangasinan<br>
+      <a href="tel:09761609724">0976 160 9724</a> · Celestina Bldg., C.P. Garcia Street, Alaminos City</div>
+    <div><a href="privacy.html">Privacy policy</a> · © 2026 UpKidz</div>
+  </div>
+</footer>
+
+<div class="mbar"><a class="btn red" href="#reserve">Reserve ₱5,700</a><a class="btn" href="#" id="msg2">Message us</a></div>
+
+<script src="config.js"></script>
+<script src="site.js"></script>
+<script>
+{
+  const S = window.SITE || {};
+
+  // Class flow
+  const steps = [
+    ['Free play', 'Kids settle in, choose toys and make friends.', 'var(--orange)'],
+    ['Circle time', 'Songs, greetings and the week\'s theme together.', 'var(--teal)'],
+    ['Exploration', 'Learning stations and teacher-guided activities.', 'var(--red)'],
+    ['Artwork', 'Create something about the theme to take home.', 'var(--orange)'],
+    ['Wrap-up', 'Look back on the day and say goodbye.', 'var(--teal)']
+  ];
+  document.getElementById('flow').innerHTML = steps.map((s, i) =>
+    `<li><div class="n" style="background:${s[2]}">${i + 1}</div><h3>${s[0]}</h3><p>${s[1]}</p></li>`).join('');
+
+  // Parent testimonials (real quotes from the UpKidz Canva file, shortened with "…")
+  const quotes = [
+    ['The environment feels warm, safe, and welcoming, which helped my child adjust quickly despite being shy at first… She has become more independent, and I no longer need to stay with her inside the classroom.', "Jessy's mom"],
+    ['He is now more sociable and no longer shy to approach or interact with other people. He also talks more now.', "Jace's mom"],
+    ['Before we enrolled Zion at Upkidz, he was shy every time he entered the facility. However, as time went by, he became more active, talkative… Every time the classes end, the teachers provide detailed updates about our son\'s progress.', "Zion's mom"],
+    ['Toddler\'s Playgroup has helped my son a lot. He\'s becoming more verbal… What I like about it is that there is no sugarcoating. Teacher always tell me what really happened…', "Liam's mom"],
+    ['Even though Gio is not yet open and self-spoken, there is a huge difference for his social skills compared to Day 1. Such a happy place!', "Gio's dad"],
+    ['We are very pleased with the program, which is why we have already enrolled him for Term 3.', "Marco's mom"]
+  ];
+  document.getElementById('quotes').innerHTML = quotes.map(q =>
+    `<figure class="q"><span class="stars" aria-hidden="true">★★★★★</span><blockquote>${q[0]}</blockquote><figcaption>${q[1]}</figcaption></figure>`).join('');
+
+  // Early-bird countdown (hides itself after the deadline)
+  const [y, m, d] = (S.PROMO_DEADLINE || '2026-12-31').split('-').map(Number);
+  const left = Math.ceil((new Date(y, m - 1, d, 23, 59, 59) - new Date()) / 864e5);
+  document.getElementById('days').textContent = left > 1 ? left + ' days left ·' : left === 1 ? 'Last day! ·' : '';
+  if (left < 1) document.querySelector('.strip').hidden = true;
+
+  // Program buttons pre-select the form; ad links can use ?program=preschool
+  const pick = v => { const r = document.querySelector(`input[name=program][value="${v}"]`); if (r) r.checked = true; };
+  document.querySelectorAll('[data-program]').forEach(b => b.addEventListener('click', () => pick(b.dataset.program)));
+  if (new URLSearchParams(location.search).get('program') === 'preschool') pick('Preschool PlayTrack');
+
+  // Remember the program for the payment page
+  document.getElementById('enroll').addEventListener('submit', () => {
+    try { sessionStorage.setItem('program', document.querySelector('input[name=program]:checked').value); } catch (x) {}
+  });
+
+  // Messenger + branch buttons (fall back to the phone number)
+  const msg = S.MESSENGER_URL || 'tel:09761609724';
+  document.querySelectorAll('#msg,#msg2,#msg3,#msg4').forEach(a => a.href = msg);
+  document.getElementById('branches').href = S.BRANCHES_URL || msg;
+}
+</script>
+</body>
+</html>

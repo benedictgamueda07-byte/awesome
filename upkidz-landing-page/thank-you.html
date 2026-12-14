@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpKidz payment</title>
+<meta name="claude:search" content="The step after registering for UpKidz PlayTrack: a bright cream-and-yellow payment page where a parent pays the ₱5,700 reservation or the full tuition online to lock in the early-enrollment promo, or chooses to pay at a branch.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Lilita+One&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<!-- data-pixel-event: tells Facebook this visitor became a Lead -->
+<body class="paypage" data-pixel-event="Lead">
+<div class="strip">Early Enrollment Promo: <b>₱3,000 off</b> until Dec 31</div>
+<section class="band reserve">
+  <div class="paybox wrap">
+    <p class="chip">✓ Step 1 done: we got your details</p>
+    <h1 class="o-teal" id="hi" style="font-size:clamp(40px,6vw,64px);margin-top:14px">Salamat! One last step</h1>
+    <p class="lead">Pay now to lock in your child's slot and the promo price. <span id="prog">Toddler PlayTrack</span> · classes start February 2027.</p>
+
+    <div class="opts">
+      <div class="opt">
+        <h3>Reserve</h3>
+        <div class="num">₱5,700</div>
+        <p id="resNote">Deducted from tuition. Then ₱5,000 in the 1st week of March and ₱5,000 in the 1st week of April.</p>
+        <a class="btn" id="payRes" href="#">Pay ₱5,700 now</a>
+      </div>
+      <div class="opt best">
+        <span class="tag" style="align-self:flex-start;font-size:16px">Best value</span>
+        <h3>Pay in full</h3>
+        <div class="num" id="fullNum">₱15,700</div>
+        <p>One payment, done. Includes an extra uniform set.</p>
+        <a class="btn red" id="payFull" href="#">Pay ₱15,700 now</a>
+      </div>
+    </div>
+
+    <div class="paywith"><span>Secure payment with</span><i>GCash</i><i>Maya</i><i>Card</i><i>Bank transfer</i></div>
+
+    <div class="opt" style="margin-top:22px;border-top-color:var(--sun)">
+      <h3>Prefer to pay at the branch?</h3>
+      <p>No problem. We'll message you within 24 hours to confirm your branch, schedule and free trial class. Pay at the branch by December 31 to keep the promo price.</p>
+      <div class="btns"><a class="btn" id="msg" href="tel:09761609724" style="width:auto">Message us</a><a class="btn white" id="next" href="#" style="width:auto">Visit our Facebook page</a></div>
+    </div>
+  </div>
+</section>
+<div class="navy">6-month programs · Classes start Feb 2027</div>
+<script src="config.js"></script>
+<script src="site.js"></script>
+<script>
+{
+  const S = window.SITE || {};
+  let program = 'Toddler PlayTrack';
+  try { program = sessionStorage.getItem('program') || program; } catch (x) {}
+  const pre = program === 'Preschool PlayTrack';
+  document.getElementById('prog').textContent = program;
+  if (pre) {
+    document.getElementById('fullNum').textContent = '₱21,700';
+    document.getElementById('payFull').textContent = 'Pay ₱21,700 now';
+    // TO CONFIRM: Preschool installment schedule
+    document.getElementById('resNote').textContent = 'Deducted from tuition. We\'ll send the schedule for the ₱16,000 balance.';
+  }
+  document.getElementById('payRes').href = S.PAY_RESERVATION_URL || '#';
+  document.getElementById('payFull').href = (pre ? S.PAY_FULL_PRESCHOOL_URL : S.PAY_FULL_URL) || '#';
+  const m = document.getElementById('msg');
+  if (S.MESSENGER_URL) m.href = S.MESSENGER_URL; else m.textContent = 'Call 0976 160 9724';
+  const hi = document.getElementById('hi');
+  if (hi.textContent.startsWith('Thank you, ')) hi.textContent = 'Salamat, ' + hi.textContent.slice(11, -1) + '!';
+}
+</script>
+</body>
+</html>

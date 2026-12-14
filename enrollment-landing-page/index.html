@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enrollment landing page</title>
+<meta name="claude:search" content="A one-page course enrollment landing page built for Facebook ads, with a bold blue hero, an enrollment form beside the headline, course modules, batch schedules with slots left, pricing with installments, FAQ and a sticky mobile enroll bar. It works like a sales page or lead-capture page for a school, academy or training center.">
+<meta name="description" content="8-week weekend Digital Marketing Certificate Course. Online, beginner-friendly, with installment options. Reserve your slot.">
+
+<!-- EDIT: how your link looks when shared on Facebook/Messenger -->
+<meta property="og:title" content="Digital Marketing Certificate Course: enroll now">
+<meta property="og:description" content="8 weekends, online, beginner-friendly. Early-bird price until Jan 9.">
+<meta property="og:type" content="website">
+<!-- <meta property="og:image" content="https://YOUR-SITE/share-image.jpg"> 1200x630 image -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===================== TOP BAR ===================== -->
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#ffd23f"/><path d="M8 21 17 8l9 13" fill="none" stroke="#10288a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="24.5" r="2.6" fill="#10288a"/></svg>
+      Bright Path Academy
+    </a>
+    <nav>
+      <a href="#learn">What you'll learn</a>
+      <a href="#batches">Schedule</a>
+      <a href="#pricing">Price</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn" href="#form">Enroll now</a>
+  </div>
+</header>
+
+<!-- ===================== HERO + FORM ===================== -->
+<section class="hero band">
+  <div class="wrap">
+    <div>
+      <span class="badge">Early-bird price until Saturday, Jan 9</span>
+      <h1>Learn digital marketing in 8 weekends and start getting clients</h1>
+      <p class="lead">A beginner-friendly online course with live classes every weekend. You'll learn Facebook ads, content and sales funnels, and finish with a portfolio and a certificate.</p>
+      <dl class="facts">
+        <div><dt>Starts</dt><dd>Jan 16 or 17, 2027</dd></div>
+        <div><dt>Schedule</dt><dd>Sat or Sun, 9 AM–12 NN</dd></div>
+        <div><dt>Format</dt><dd>Live online via Zoom</dd></div>
+        <div><dt>Slots</dt><dd>30 per batch only</dd></div>
+      </dl>
+    </div>
+
+    <div class="card" id="form">
+      <h2>Reserve your slot</h2>
+      <p class="sub">No payment yet. We'll message you within 24 hours with payment options.</p>
+      <div class="price"><b>₱4,990</b><s>₱6,500</s><span>or 2 × ₱2,600</span></div>
+
+      <form id="enroll" novalidate>
+        <label for="name">Full name</label>
+        <input id="name" name="name" autocomplete="name" required placeholder="Juan Dela Cruz">
+
+        <label for="phone">Mobile number</label>
+        <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="0917 555 0123">
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@email.com">
+
+        <label for="batch">Preferred batch</label>
+        <select id="batch" name="batch" required>
+          <option value="Batch A: Saturdays">Batch A: Saturdays, starts Jan 16</option>
+          <option value="Batch B: Sundays">Batch B: Sundays, starts Jan 17</option>
+        </select>
+
+        <label class="check"><input id="consent" type="checkbox" name="consent" value="yes" required checked>
+          <span>I agree to be contacted about my enrollment. See our <a href="privacy.html">privacy policy</a>.</span></label>
+
+        <!-- hidden: remembers which ad the person came from -->
+        <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium">
+        <input type="hidden" name="utm_campaign"><input type="hidden" name="utm_content">
+        <input type="hidden" name="fbclid">
+
+        <button class="btn" type="submit">Reserve my slot</button>
+        <div class="err" id="err" role="alert"></div>
+        <p class="small">Takes 30 seconds. Your details stay private.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== WHAT YOU'LL LEARN ===================== -->
+<section class="band soft" id="learn">
+  <div class="wrap">
+    <h2>What you'll learn, week by week</h2>
+    <p class="lead">Every class is hands-on: you build something for a real or practice business each week.</p>
+    <ol class="steps">
+      <li><span class="wk">Weeks 1–2</span><h3>Marketing basics and your offer</h3><p>Know your customer, write an offer people want, and set up your business page properly.</p></li>
+      <li><span class="wk">Weeks 3–4</span><h3>Content that sells</h3><p>Plan a month of posts, write captions and make simple graphics and short videos on your phone.</p></li>
+      <li><span class="wk">Weeks 5–6</span><h3>Facebook and Instagram ads</h3><p>Set up Ads Manager and the Pixel, choose audiences, set budgets and read your results.</p></li>
+      <li><span class="wk">Weeks 7–8</span><h3>Funnels and getting clients</h3><p>Build a landing page, follow up leads, price your services and pitch your first client.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== WHO IT'S FOR / WHAT YOU GET ===================== -->
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>Who this course is for</h2>
+      <ul class="ticks">
+        <li>Complete beginners: no experience or degree needed</li>
+        <li>Small business owners who want more customers online</li>
+        <li>Employees and students who want a sideline or a new career</li>
+        <li>Stay-at-home parents looking for flexible, work-from-home skills</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What you get</h2>
+      <ul class="ticks">
+        <li>16 live class hours, plus recordings if you miss a session</li>
+        <li>Templates: content calendar, ad checklist, client proposal</li>
+        <li>A portfolio of 4 projects you can show clients</li>
+        <li>Certificate of completion</li>
+        <li>Lifetime access to the students' group for questions</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== BATCHES ===================== -->
+<!-- EDIT: update "taken" numbers and the bar width (%) as people enroll -->
+<section class="band soft" id="batches">
+  <div class="wrap">
+    <h2>Choose your batch</h2>
+    <p class="lead">Small classes so everyone gets feedback. When a batch is full, enrollment for it closes.</p>
+    <div class="batches">
+      <div class="batch hot">
+        <h3>Batch A: Saturdays</h3>
+        <p class="when">Jan 16 – Mar 6, 2027 · 9:00 AM – 12:00 NN</p>
+        <div class="bar"><i style="width:60%"></i></div>
+        <p class="left">18 of 30 slots taken · 12 left</p>
+        <a class="btn alt" href="#form" data-batch="Batch A: Saturdays">Choose Saturdays</a>
+      </div>
+      <div class="batch">
+        <h3>Batch B: Sundays</h3>
+        <p class="when">Jan 17 – Mar 7, 2027 · 9:00 AM – 12:00 NN</p>
+        <div class="bar"><i style="width:30%"></i></div>
+        <p class="left">9 of 30 slots taken · 21 left</p>
+        <a class="btn alt" href="#form" data-batch="Batch B: Sundays">Choose Sundays</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PRICING ===================== -->
+<section class="band" id="pricing">
+  <div class="wrap">
+    <h2>Simple pricing, with installments</h2>
+    <p class="lead">Pay by GCash, Maya, bank transfer or card. We send payment details after you reserve.</p>
+    <div class="pricing">
+      <div class="plan main">
+        <h3>Full payment</h3>
+        <div class="amt">₱4,990</div>
+        <p class="note">Early-bird until Jan 9 · regular price ₱6,500</p>
+        <ul><li>Everything in the course</li><li>Save ₱1,510</li></ul>
+        <a class="btn" href="#form">Reserve at early-bird price</a>
+      </div>
+      <div class="plan">
+        <h3>2 installments</h3>
+        <div class="amt">₱2,600 × 2</div>
+        <p class="note">First payment to reserve, second before Week 4</p>
+        <ul><li>Everything in the course</li><li>Easier on your budget</li></ul>
+        <a class="btn alt" href="#form">Reserve with installments</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TESTIMONIALS =====================
+     Add 2–3 REAL quotes from past students (with permission), then delete the
+     word "hidden" below to show this section. Never use made-up reviews:
+     Facebook can reject your ads for it.
+-->
+<section class="band soft" hidden>
+  <div class="wrap">
+    <h2>What our students say</h2>
+    <div class="quotes">
+      <figure><blockquote>Student's quote here.</blockquote><figcaption>First name, batch or job</figcaption></figure>
+      <figure><blockquote>Student's quote here.</blockquote><figcaption>First name, batch or job</figcaption></figure>
+      <figure><blockquote>Student's quote here.</blockquote><figcaption>First name, batch or job</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FAQ ===================== -->
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2 style="text-align:center">Questions people ask</h2>
+    <div class="faq">
+      <details><summary>Do I need experience or a laptop?</summary><p>No experience needed. A laptop is best, but you can join classes and do most activities on a smartphone with a stable internet connection.</p></details>
+      <details><summary>What if I miss a class?</summary><p>Every class is recorded. You'll get the recording the same day, and you can ask questions in the students' group.</p></details>
+      <details><summary>Is reserving a slot the same as paying?</summary><p>No. Reserving holds your slot for 48 hours. We'll message you with payment options, and your slot is confirmed once you pay.</p></details>
+      <details><summary>Can I get a refund?</summary><p>Yes. You can get a full refund up to 3 days before your batch starts. After that, you can move to the next batch for free.</p></details>
+      <details><summary>Will I get a certificate?</summary><p>Yes. You get a certificate of completion when you attend at least 6 of 8 classes and submit your final project.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FINAL CALL TO ACTION ===================== -->
+<section class="band cta">
+  <div class="wrap">
+    <h2>Slots are limited to 30 per batch</h2>
+    <p class="lead">Reserve now. It's free to reserve, and the early-bird price ends Saturday, January 9.</p>
+    <a class="btn" href="#form">Reserve my slot</a>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="band" style="padding-block:36px">
+  <div class="wrap">
+    <div><b style="color:#fff">Bright Path Academy</b><br>Questions? Call or text 0917 555 0123 · hello@example.com</div>
+    <div><a href="privacy.html">Privacy policy</a> · © 2027 Bright Path Academy</div>
+  </div>
+  <p class="small" style="text-align:left;max-width:1180px;margin:18px auto 0;color:#8f97c2">This site is not part of the Facebook website or Meta Platforms, Inc.</p>
+</footer>
+
+<!-- Mobile sticky enroll button -->
+<div class="mbar"><a class="btn" href="#form">Reserve my slot: ₱4,990</a></div>
+
+<script src="config.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
