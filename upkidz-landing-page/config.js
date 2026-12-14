@@ -9,15 +9,19 @@ window.SITE = {
   // "" while testing (the form just goes to the thank-you page).
   FORM_ENDPOINT: "",
 
-  // Messenger link, e.g. "https://m.me/upkidz". Used by every "Message us" button,
-  // and by the payment page's "Send on Messenger" button (it adds the registration details).
+  // Main Messenger link, e.g. "https://m.me/upkidz". Used by the "Message us" buttons
+  // on the landing page (before a parent picks a branch). "" = those buttons stay hidden.
   MESSENGER_URL: "",
 
-  // Online payment links (GCash/Maya/bank), e.g. from Xendit, PayMongo or Maya Business.
-  // Make one link for each amount. "" = button does nothing yet.
-  PAY_RESERVATION_URL: "",        // ₱5,700 reservation (both programs)
-  PAY_FULL_URL: "",               // ₱15,700 Toddler full payment
-  PAY_FULL_PRESCHOOL_URL: "",     // ₱21,700 Preschool full payment
+  // Each branch's own Messenger link. The payment page sends parents to the branch they chose,
+  // with a message already typed (child, program, and how they want to pay).
+  // If a branch is "", the main MESSENGER_URL above is used instead.
+  BRANCH_MESSENGER: {
+    "Alaminos City": "",
+    "Lingayen": "",
+    "Mangaldan": "",
+    "Urdaneta City": ""
+  },
 
   // Page that lists your 11 branches (Facebook post, Google Maps list…). "" = buttons open Messenger instead.
   BRANCHES_URL: "",

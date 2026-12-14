@@ -18,40 +18,31 @@
   <div class="paybox wrap">
     <p class="chip">✓ Step 1 done: we got your details</p>
     <h1 class="o-teal" id="hi" style="font-size:clamp(40px,6vw,64px);margin-top:14px">Salamat! One last step</h1>
-    <p class="lead">Pay now to lock in your child's slot and the promo price. <span id="prog">Toddler PlayTrack</span> · classes start February 2027.</p>
-
-    <div class="tellus" id="tellus" hidden>
-      <div>
-        <h3>💬 Let us know on Messenger</h3>
-        <p>Send us this message so we can confirm your slot faster:</p>
-        <pre id="msgText"></pre>
-      </div>
-      <a class="btn" id="sendMsg" href="#" target="_blank" rel="noopener">Send on Messenger</a>
-      <p class="small" id="copied">We copy the message for you. If the chat box is empty, just tap and hold, then <b>Paste</b>.</p>
-    </div>
+    <p class="lead">Choose how you want to pay. We'll open a chat with <b id="brName">your branch</b> on Messenger and send you the payment details. <span id="prog">Toddler PlayTrack</span> · classes start February 2027.</p>
 
     <div class="opts">
       <div class="opt">
         <h3>Reserve</h3>
         <div class="num">₱5,700</div>
         <p id="resNote">Deducted from tuition. Then ₱5,000 in the 1st week of March and ₱5,000 in the 1st week of April.</p>
-        <a class="btn" id="payRes" href="#">Pay ₱5,700 now</a>
+        <a class="btn" id="payRes" href="#" target="_blank" rel="noopener">Pay ₱5,700 now</a>
       </div>
       <div class="opt best">
         <span class="tag" style="align-self:flex-start;font-size:16px">Best value</span>
         <h3>Pay in full</h3>
         <div class="num" id="fullNum">₱15,700</div>
         <p>One payment, done. Includes an extra uniform set.</p>
-        <a class="btn red" id="payFull" href="#">Pay ₱15,700 now</a>
+        <a class="btn red" id="payFull" href="#" target="_blank" rel="noopener">Pay ₱15,700 now</a>
       </div>
     </div>
 
-    <div class="paywith"><span>Secure payment with</span><i>GCash</i><i>Maya</i><i>Bank transfer</i></div>
+    <div class="paywith"><span>Pay with</span><i>GCash</i><i>Maya</i><i>Bank transfer</i></div>
+    <p class="small msgnote">Tapping a button opens Messenger with a message already written for you. Just tap <b>Send</b>. If the chat box is empty, tap and hold, then <b>Paste</b> (we copy it for you).</p>
 
     <div class="opt" style="margin-top:22px;border-top-color:var(--sun)">
       <h3>Prefer to pay at the branch?</h3>
       <p>No problem. We'll message you within 24 hours to confirm your branch, schedule and free trial class. Pay at the branch by December 31 to keep the promo price.</p>
-      <div class="btns"><a class="btn" id="msg" href="#" style="width:auto">Message us</a><a class="btn white" id="next" href="#" style="width:auto">Visit our Facebook page</a></div>
+      <div class="btns"><a class="btn" id="msg" href="#" target="_blank" rel="noopener" style="width:auto">Message us</a><a class="btn white" id="next" href="#" style="width:auto">Visit our Facebook page</a></div>
     </div>
   </div>
 </section>
@@ -70,24 +61,25 @@
     document.getElementById('payFull').textContent = 'Pay ₱21,700 now';
     document.getElementById('resNote').textContent = 'Deducted from tuition. Then ₱4,000 in the 1st week of February, March, April and May.';
   }
-  document.getElementById('payRes').href = S.PAY_RESERVATION_URL || '#';
-  document.getElementById('payFull').href = (pre ? S.PAY_FULL_PRESCHOOL_URL : S.PAY_FULL_URL) || '#';
-  // Pre-written Messenger message with the registration details
+  // Every pay button opens the chosen branch's Messenger with a ready message
   let reg = {};
   try { reg = JSON.parse(sessionStorage.getItem('reg') || '{}'); } catch (x) {}
-  const text = ['Hi UpKidz! I just submitted a registration form.',
+  const BR = S.BRANCH_MESSENGER || {};
+  const base = (reg.branch && BR[reg.branch]) || S.MESSENGER_URL || '';
+  if (reg.branch) document.getElementById('brName').textContent = 'UpKidz ' + reg.branch;
+  const full = pre ? '₱21,700' : '₱15,700';
+  const say = how => ['Hi UpKidz' + (reg.branch ? ' ' + reg.branch : '') + '! I just submitted a registration form.',
     reg.child && 'Child: ' + reg.child, 'Program: ' + (reg.program || program),
-    reg.branch && 'Branch: ' + reg.branch, reg.parent && 'Parent: ' + reg.parent].filter(Boolean).join('\n');
-  const m = document.getElementById('msg');
-  if (S.MESSENGER_URL) {
-    const link = S.MESSENGER_URL + (S.MESSENGER_URL.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text);
-    document.getElementById('tellus').hidden = false;
-    document.getElementById('msgText').textContent = text;
-    [document.getElementById('sendMsg'), m].forEach(a => {
-      a.href = link;
-      a.addEventListener('click', () => { try { navigator.clipboard.writeText(text); } catch (x) {} });
-    });
-  } else m.hidden = true;
+    reg.parent && 'Parent: ' + reg.parent, how].filter(Boolean).join('\n');
+  const wire = (id, how) => {
+    const a = document.getElementById(id), text = say(how);
+    if (!base) { a.removeAttribute('target'); a.href = '#'; return; }
+    a.href = base + (base.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text);
+    a.addEventListener('click', () => { try { navigator.clipboard.writeText(text); } catch (x) {} });
+  };
+  wire('payRes', 'I would like to pay the ₱5,700 reservation. Please send the payment details.');
+  wire('payFull', 'I would like to pay in full (' + full + '). Please send the payment details.');
+  wire('msg', 'I would like to pay at the branch.');
   const hi = document.getElementById('hi');
   if (hi.textContent.startsWith('Thank you, ')) hi.textContent = 'Salamat, ' + hi.textContent.slice(11, -1) + '!';
 }

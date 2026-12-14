@@ -103,7 +103,7 @@
       } catch (x) {
         err.textContent = 'Something went wrong. Please check your connection and try again, or message us.';
         btn.disabled = false;
-        btn.textContent = 'Continue to payment →';
+        btn.textContent = 'Reserve a Slot';
       }
     });
   }
