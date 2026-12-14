@@ -100,6 +100,7 @@
     </table>
     <div class="empty" id="empty" hidden>No registrations match.</div>
   </div>
+  <p class="sub" id="info" style="margin-top:12px"></p>
 </div>
 
 <dialog id="dlg"><div class="d-in" id="detail"></div></dialog>
@@ -141,6 +142,9 @@ function render() {
     ['Reserved', 'Reserved', cnt('Reserved')], ['Paid in full', 'Paid in full', cnt('Paid in full')]]
     .map(([k, l, n]) => `<div class="stat${filterStatus === k && !$('fStatus').value ? ' on' : ''}" data-k="${esc(k)}"><small>${l}</small><b>${n}</b></div>`).join('');
   $('count').textContent = rows.length + ' of ' + all.length;
+  const I = DATA.info || {};
+  $('info').innerHTML = I.file ? 'Reading: <b>' + esc(I.file) + '</b> › tab <b>' + esc(I.tab) + '</b> · ' + I.dataRows + ' data rows' +
+    (I.missing && I.missing.length ? ' · <b style="color:#a33">Missing columns in row 1: ' + esc(I.missing.join(', ')) + '</b>' : '') : '';
   $('empty').hidden = rows.length > 0;
   $('rows').innerHTML = rows.map(r => { const [d, t] = when(r); return `<tr>
     <td data-l="Registered">${d}<div class="sub">${t}</div></td>

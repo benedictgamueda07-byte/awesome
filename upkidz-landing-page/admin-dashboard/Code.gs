@@ -26,7 +26,7 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function sheet_() { return SpreadsheetApp.openById(SHEET_ID).getSheets()[0]; }
+function sheet_() { return SpreadsheetApp.openById(String(SHEET_ID).trim()).getSheets()[0]; }
 
 // Adds the dashboard's own columns (status, proof_id) to the Sheet if they're missing
 function headers_(sh) {
@@ -41,7 +41,9 @@ function getRegistrations() {
   const sh = sheet_();
   const h = headers_(sh);
   const n = sh.getLastRow() - 1;
-  if (n < 1) return { rows: [], statuses: STATUSES, branches: BRANCHES };
+  const info = { file: sh.getParent().getName(), tab: sh.getName(), dataRows: Math.max(n, 0),
+    missing: ['student_name', 'parent_name', 'branch', 'program'].filter(function (c) { return h.indexOf(c) < 0; }) };
+  if (n < 1) return { rows: [], statuses: STATUSES, branches: BRANCHES, info: info };
   const range = sh.getRange(2, 1, n, h.length);
   const vals = range.getValues(), disp = range.getDisplayValues();
   const rows = disp.map(function (r, i) {
@@ -54,9 +56,9 @@ function getRegistrations() {
     o.has_proof = !!o.proof_id;
     delete o.proof_id;
     return o;
-  }).filter(function (o) { return o.student_name || o.parent_name; });
+  }).filter(function (o) { return o.received || o.student_name || o.parent_name; });
   rows.reverse();
-  return { rows: rows, statuses: STATUSES, branches: BRANCHES };
+  return { rows: rows, statuses: STATUSES, branches: BRANCHES, info: info };
 }
 
 function updateField(row, field, value) {
