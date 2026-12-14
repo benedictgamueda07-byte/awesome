@@ -85,6 +85,7 @@
   <button class="b teal" id="refresh">↻ Refresh</button>
 </header>
 <div class="wrap">
+  <div id="err" hidden style="background:#fdecec;color:#a33;border-radius:12px;padding:12px 16px;margin-bottom:14px;font-weight:600"></div>
   <div class="stats" id="stats"></div>
   <div class="filters">
     <input id="q" placeholder="Search student, parent, phone or email…">
@@ -112,7 +113,8 @@ let DATA = { rows: [], statuses: [], branches: [] }, filterStatus = '';
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('show'); setTimeout(() => e.classList.remove('show'), 2200); };
-const call = (fn, ...args) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => { toast(e.message || 'Something went wrong'); no(e); })[fn](...args));
+const showErr = m => { $('err').hidden = false; $('err').textContent = 'Problem: ' + m; $('count').textContent = '—'; };
+const call = (fn, ...args) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => { showErr(e && e.message || String(e)); no(e); })[fn](...args));
 const stClass = s => 'st st-' + String(s).split(' ')[0];
 const short = b => String(b || '').replace(' City', '');
 const linkName = r => r.utm_campaign || r.utm_source || 'Direct link';
@@ -124,7 +126,9 @@ const statusSel = r => `<select class="${stClass(r.status)}" data-row="${r.row}"
 
 function load() {
   $('count').textContent = 'Loading…';
+  $('err').hidden = true;
   call('getRegistrations').then(d => {
+    if (!d || !d.rows) return showErr('The dashboard got no data back. Check that SHEET_ID in Code.gs is your registrations Sheet, then deploy a new version.');
     DATA = d;
     if ($('fBranch').options.length === 1) d.branches.forEach(b => $('fBranch').add(new Option(b, b)));
     if ($('fStatus').options.length === 1) d.statuses.forEach(s => $('fStatus').add(new Option(s, s)));

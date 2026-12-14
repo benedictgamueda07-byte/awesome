@@ -26,7 +26,12 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function sheet_() { return SpreadsheetApp.openById(String(SHEET_ID).trim()).getSheets()[0]; }
+function sheet_() {
+  const id = String(SHEET_ID).trim();
+  if (!id || id === 'PASTE_YOUR_SHEET_ID_HERE') throw new Error('SHEET_ID is not set in Code.gs.');
+  if (/docs\.google\.com/.test(id)) throw new Error('SHEET_ID must be only the code between /d/ and /edit, not the whole link.');
+  return SpreadsheetApp.openById(id).getSheets()[0];
+}
 
 // Adds the dashboard's own columns (status, proof_id) to the Sheet if they're missing
 function headers_(sh) {
@@ -58,7 +63,8 @@ function getRegistrations() {
     return o;
   }).filter(function (o) { return o.received || o.student_name || o.parent_name; });
   rows.reverse();
-  return { rows: rows, statuses: STATUSES, branches: BRANCHES, info: info };
+  // Plain JSON so the browser always receives it
+  return JSON.parse(JSON.stringify({ rows: rows, statuses: STATUSES, branches: BRANCHES, info: info }));
 }
 
 function updateField(row, field, value) {
