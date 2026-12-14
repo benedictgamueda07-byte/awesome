@@ -63,6 +63,11 @@
       <a class="btn" href="#" id="msg">Message us now</a>
     </div>
     <div class="free"><span>Free skills assessment</span><span>Free trial class</span><span>Uniform and learning kit</span></div>
+    <div class="hq">
+      <figure><span class="stars" aria-hidden="true">★★★★★</span><blockquote>"She has become more independent, and I no longer need to stay with her inside the classroom."</blockquote><figcaption>Jessy's mom</figcaption></figure>
+      <figure><span class="stars" aria-hidden="true">★★★★★</span><blockquote>"He is now more sociable and no longer shy to approach or interact with other people."</blockquote><figcaption>Jace's mom</figcaption></figure>
+      <figure><span class="stars" aria-hidden="true">★★★★★</span><blockquote>"There is a huge difference for his social skills compared to Day 1. Such a happy place!"</blockquote><figcaption>Gio's dad</figcaption></figure>
+    </div>
   </div>
 </section>
 
@@ -117,6 +122,20 @@
   <div class="wrap">
     <h2 class="o-orange">Two levels, one approach</h2>
     <p class="lead">Toddler PlayTrack builds developmental foundations. Preschool PlayTrack strengthens academic foundations and school readiness.</p>
+    <h3 class="pick-h">Which one is for your child?</h3>
+    <div class="pick">
+      <a class="pk t" href="#toddler" data-program="Toddler PlayTrack">
+        <span class="pk-age">2–3 years old</span>
+        <span class="pk-is">My child is just starting to be around other kids, is still shy or clingy, or doesn't talk much yet.</span>
+        <span class="pk-go">Toddler PlayTrack →</span>
+      </a>
+      <a class="pk p" href="#preschool" data-program="Preschool PlayTrack">
+        <span class="pk-age">Around 4 years old</span>
+        <span class="pk-is">My child is ready for letters, numbers and longer classes, and will start big school soon.</span>
+        <span class="pk-go">Preschool PlayTrack →</span>
+      </a>
+    </div>
+    <p class="pick-note">Not sure? The <b>free skills assessment</b> helps us place your child in the right level.</p>
     <div class="levels">
       <article class="lvl t" id="toddler">
         <div class="body">
@@ -156,11 +175,11 @@
             <li>Classroom routines and independence</li>
           </ul>
           <p class="lq">"Stark has become more confident in trying new tasks and has developed greater independence with his daily routines." <b>Stark's mom</b></p>
-          <!-- TO CONFIRM: final age cut-off, group size and session length -->
+          <!-- TO CONFIRM: final age cut-off and group size -->
           <dl class="facts">
             <div><dt>Age</dt><dd>Around 4 yrs</dd></div>
             <div><dt>Group size</dt><dd>Small group</dd></div>
-            <div><dt>Sessions</dt><dd>2× a week</dd></div>
+            <div><dt>Sessions</dt><dd>2× a week, 2 hours</dd></div>
             <div><dt>Program</dt><dd>6 months, from Feb 2027</dd></div>
           </dl>
           <div class="fee">
@@ -171,14 +190,14 @@
       </article>
     </div>
     <div class="both">
-      <div><h3>Both levels include</h3><p>The whole child, through purposeful, age-appropriate learning.</p></div>
-      <ul>
-        <li>Small group learning</li>
-        <li>Teacher-guided activities</li>
-        <li>Learning through play</li>
-        <li>Weekly themes</li>
-        <li>Confidence and independence</li>
-        <li>Progress updates for parents</li>
+      <div class="both-h"><h3>Both levels include</h3><p>The whole child, through purposeful, age-appropriate learning.</p></div>
+      <ul class="inc">
+        <li><i>👫</i><b>Small group learning</b><span>Small classes, so every child gets attention</span></li>
+        <li><i>🧑‍🏫</i><b>Teacher-guided activities</b><span>Every play has a purpose</span></li>
+        <li><i>🧸</i><b>Learning through play</b><span>Children learn best when they're having fun</span></li>
+        <li><i>📅</i><b>Weekly themes</b><span>A new topic every week, like Ice Cream Week</span></li>
+        <li><i>⭐</i><b>Confidence and independence</b><span>Trying, sharing and doing things on their own</span></li>
+        <li><i>💬</i><b>Progress updates for parents</b><span>You'll see how your child is growing</span></li>
       </ul>
     </div>
   </div>
@@ -321,7 +340,7 @@
           <input type="hidden" name="utm_campaign"><input type="hidden" name="utm_content"><input type="hidden" name="fbclid">
           <button class="btn" type="submit">Continue to payment →</button>
           <div class="err" id="err" role="alert"></div>
-          <p class="small">Prefer to ask first? <a href="#" id="msg3">Message us</a> or call 0976 160 9724.</p>
+          <p class="small" id="ask">Prefer to ask first? <a href="#" id="msg3">Message us</a>.</p>
         </form>
       </div>
     </div>
@@ -362,8 +381,7 @@
 <div class="navy">6-month programs · Classes start Feb 2027</div>
 <footer>
   <div class="wrap">
-    <div><b style="color:#fff">UpKidz</b> · 11 branches across Pangasinan<br>
-      <a href="tel:09761609724">0976 160 9724</a> · Celestina Bldg., C.P. Garcia Street, Alaminos City</div>
+    <div><b style="color:#fff">UpKidz</b> · 11 branches across Pangasinan</div>
     <div><a href="privacy.html">Privacy policy</a> · © 2026 UpKidz</div>
   </div>
 </footer>
@@ -415,10 +433,11 @@
     try { sessionStorage.setItem('program', document.querySelector('input[name=program]:checked').value); } catch (x) {}
   });
 
-  // Messenger + branch buttons (fall back to the phone number)
-  const msg = S.MESSENGER_URL || 'tel:09761609724';
-  document.querySelectorAll('#msg,#msg2,#msg3,#msg4').forEach(a => a.href = msg);
-  document.querySelectorAll('#branches,.pf-link').forEach(a => a.href = S.BRANCHES_URL || msg);
+  // Messenger + branch buttons (hidden until the links are set in config.js)
+  const msg = S.MESSENGER_URL, br = S.BRANCHES_URL || msg;
+  document.querySelectorAll('#msg,#msg2,#msg4').forEach(a => msg ? a.href = msg : a.hidden = true);
+  if (msg) document.getElementById('msg3').href = msg; else document.getElementById('ask').hidden = true;
+  document.querySelectorAll('#branches,.pf-link').forEach(a => br ? a.href = br : a.hidden = true);
 }
 </script>
 </body>

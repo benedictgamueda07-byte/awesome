@@ -20,7 +20,7 @@ A one-page enrollment site for Facebook ads: Toddler and Preschool PlayTrack, th
 1. **Hero photo.** Save a real, bright class photo (landscape, about 1600 px wide, under 400 KB) as `images/hero.jpg`. It replaces the illustration automatically. Get written parent consent for any child shown.
 2. **Registrations to Google Sheets.** Follow the steps at the top of `google-sheet-script.gs`, then paste the Web app URL into `FORM_ENDPOINT` in `config.js`.
 3. **Online payment.** Open a business account with PayMongo, Xendit or Maya Business (needs DTI/SEC registration). Create two payment links, ₱5,700 and ₱15,700, and paste them into `PAY_RESERVATION_URL` and `PAY_FULL_URL`. Until then, parents can choose "pay at the branch".
-4. **Messenger.** Put your page's `https://m.me/...` link in `MESSENGER_URL`. Without it, the buttons call 0976 160 9724.
+4. **Messenger.** Put your page's `https://m.me/...` link in `MESSENGER_URL`. Until you add it, the "Message us" buttons stay hidden.
 5. **Branches.** Put a link to your branch list (Facebook post or Google Maps list) in `BRANCHES_URL`.
 6. **Meta Pixel.** Copy your Pixel ID from Events Manager into `PIXEL_ID`. The page sends PageView, InitiateCheckout (form started), Lead (reached the payment page) and Contact (Messenger click).
 7. **Go live.** Drag this whole folder onto https://app.netlify.com/drop (free). You get a link straight away, and you can connect your own domain later. Set `SHOW_SAMPLE_NOTICE` to `false` first.

@@ -41,7 +41,7 @@
     <div class="opt" style="margin-top:22px;border-top-color:var(--sun)">
       <h3>Prefer to pay at the branch?</h3>
       <p>No problem. We'll message you within 24 hours to confirm your branch, schedule and free trial class. Pay at the branch by December 31 to keep the promo price.</p>
-      <div class="btns"><a class="btn" id="msg" href="tel:09761609724" style="width:auto">Message us</a><a class="btn white" id="next" href="#" style="width:auto">Visit our Facebook page</a></div>
+      <div class="btns"><a class="btn" id="msg" href="#" style="width:auto">Message us</a><a class="btn white" id="next" href="#" style="width:auto">Visit our Facebook page</a></div>
     </div>
   </div>
 </section>
@@ -64,7 +64,7 @@
   document.getElementById('payRes').href = S.PAY_RESERVATION_URL || '#';
   document.getElementById('payFull').href = (pre ? S.PAY_FULL_PRESCHOOL_URL : S.PAY_FULL_URL) || '#';
   const m = document.getElementById('msg');
-  if (S.MESSENGER_URL) m.href = S.MESSENGER_URL; else m.textContent = 'Call 0976 160 9724';
+  if (S.MESSENGER_URL) m.href = S.MESSENGER_URL; else m.hidden = true;
   const hi = document.getElementById('hi');
   if (hi.textContent.startsWith('Thank you, ')) hi.textContent = 'Salamat, ' + hi.textContent.slice(11, -1) + '!';
 }

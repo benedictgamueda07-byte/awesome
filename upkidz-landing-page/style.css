@@ -153,14 +153,18 @@ img{max-width:100%;display:block}
 .fee .num{font:400 44px/1 "Lilita One",sans-serif;color:var(--red)}
 .fee s{color:var(--muted);font:400 22px "Lilita One",sans-serif;margin-left:8px}
 .fee small{display:block;font-size:14px;color:var(--muted);font-weight:600;margin-top:4px}
-.both{margin-top:26px;background:var(--teal);padding:28px 30px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:24px;align-items:center}
-@media(max-width:860px){.both{grid-template-columns:minmax(0,1fr)}}
-.both h3{font-size:30px;color:#fff;-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill}
-.both p{margin:0;font-weight:600}
-.both ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;font-weight:700}
-@media(max-width:520px){.both ul{grid-template-columns:minmax(0,1fr)}}
-.both li{padding-left:22px;position:relative}
-.both li::before{content:"";position:absolute;left:0;top:8px;width:12px;height:12px;border-radius:50%;background:#fff}
+.both{margin-top:30px;background:var(--teal);padding:30px;border-radius:20px;position:relative}
+.both-h{text-align:center;margin-bottom:20px}
+.both h3{font-size:clamp(28px,3vw,36px);color:#fff;-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill;margin:0 0 6px}
+.both-h p{margin:0;font-weight:600}
+.inc{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:860px){.inc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.inc{grid-template-columns:minmax(0,1fr)}}
+.inc li{background:#fff;border-radius:14px;padding:16px 16px 16px 72px;position:relative;box-shadow:0 4px 0 rgba(27,35,64,.18);min-height:84px}
+.inc i{position:absolute;left:14px;top:16px;width:46px;height:46px;border-radius:50%;background:var(--cream);border:3px solid var(--sun);display:grid;place-items:center;font-style:normal;font-size:22px}
+.inc li:nth-child(even) i{border-color:var(--orange)}
+.inc b{display:block;font-size:16px;color:var(--ink)}
+.inc span{display:block;font-size:14px;color:var(--muted);line-height:1.45;margin-top:2px}
 
 /* --- Learning behind every play (ad 6) --- */
 .play{background:var(--teal)}
@@ -303,3 +307,24 @@ footer a{color:#fff}
 .opt p{color:var(--muted);margin:0 0 14px;flex:1;font-size:15px}
 .opt .btn{width:100%;transform:none}
 .chip{display:inline-block;background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14.5px}
+
+/* Hero testimonials */
+.hq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:980px;margin:30px auto 0;text-align:left}
+@media(max-width:860px){.hq{grid-template-columns:minmax(0,1fr);max-width:520px}}
+.hq figure{margin:0;background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 6px 0 rgba(27,35,64,.2)}
+.hq figure:nth-child(2){transform:rotate(1deg)}.hq figure:nth-child(odd){transform:rotate(-1deg)}
+.hq .stars{color:var(--sun);-webkit-text-stroke:1px #d99a00;letter-spacing:2px;font-size:15px}
+.hq blockquote{margin:6px 0 8px;font-weight:600;font-size:15px;line-height:1.5;color:var(--ink)}
+.hq figcaption{font-weight:800;font-size:14px;color:var(--red)}
+/* Which level is for your child? */
+.pick-h{text-align:center;font:400 clamp(24px,2.6vw,30px)/1.1 "Lilita One",sans-serif;color:var(--ink);margin:30px 0 14px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:900px;margin:0 auto}
+@media(max-width:700px){.pick{grid-template-columns:minmax(0,1fr)}}
+.pk{display:flex;flex-direction:column;gap:8px;background:#fff;border:3px solid var(--orange);border-radius:18px;padding:18px 20px;color:var(--ink);text-decoration:none;box-shadow:0 6px 0 var(--orange);transition:transform .15s}
+.pk.p{border-color:var(--teal);box-shadow:0 6px 0 var(--teal)}
+.pk:hover{transform:translateY(-3px)}
+.pk-age{align-self:flex-start;background:var(--orange);color:#fff;font:400 18px/1 "Lilita One",sans-serif;padding:7px 12px;border-radius:999px}
+.pk.p .pk-age{background:var(--teal)}
+.pk-is{font-weight:600;line-height:1.5}
+.pk-go{font:400 20px/1.1 "Lilita One",sans-serif;color:var(--red)}
+.pick-note{text-align:center;margin:16px 0 0;font-weight:600;color:var(--muted)}
