@@ -351,3 +351,10 @@ form input[readonly]{background:var(--cream);color:var(--muted)}
 .dmy select{padding-left:10px;padding-right:26px;background-position:right 9px center}
 .bd-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
 @media(max-width:560px){.bd-row{grid-template-columns:minmax(0,1fr)}}
+/* Thank-you: tell us on Messenger */
+.tellus{background:#fff;border:3px solid var(--teal);border-radius:18px;padding:18px 20px;margin:18px 0 22px;box-shadow:0 6px 0 var(--teal);text-align:left}
+.tellus h3{margin:0 0 4px;font-size:24px}
+.tellus p{margin:0 0 8px}
+.tellus pre{white-space:pre-wrap;font:600 15px/1.5 "Poppins",sans-serif;background:var(--cream);border-radius:10px;padding:10px 14px;margin:0 0 12px;color:var(--ink)}
+.tellus .btn{width:100%;background:#0084ff;color:#fff}
+.tellus .small{margin:10px 0 0;font-size:13.5px}

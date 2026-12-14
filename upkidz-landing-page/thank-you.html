@@ -20,6 +20,16 @@
     <h1 class="o-teal" id="hi" style="font-size:clamp(40px,6vw,64px);margin-top:14px">Salamat! One last step</h1>
     <p class="lead">Pay now to lock in your child's slot and the promo price. <span id="prog">Toddler PlayTrack</span> · classes start February 2027.</p>
 
+    <div class="tellus" id="tellus" hidden>
+      <div>
+        <h3>💬 Let us know on Messenger</h3>
+        <p>Send us this message so we can confirm your slot faster:</p>
+        <pre id="msgText"></pre>
+      </div>
+      <a class="btn" id="sendMsg" href="#" target="_blank" rel="noopener">Send on Messenger</a>
+      <p class="small" id="copied">We copy the message for you. If the chat box is empty, just tap and hold, then <b>Paste</b>.</p>
+    </div>
+
     <div class="opts">
       <div class="opt">
         <h3>Reserve</h3>
@@ -62,8 +72,22 @@
   }
   document.getElementById('payRes').href = S.PAY_RESERVATION_URL || '#';
   document.getElementById('payFull').href = (pre ? S.PAY_FULL_PRESCHOOL_URL : S.PAY_FULL_URL) || '#';
+  // Pre-written Messenger message with the registration details
+  let reg = {};
+  try { reg = JSON.parse(sessionStorage.getItem('reg') || '{}'); } catch (x) {}
+  const text = ['Hi UpKidz! I just submitted a registration form.',
+    reg.child && 'Child: ' + reg.child, 'Program: ' + (reg.program || program),
+    reg.branch && 'Branch: ' + reg.branch, reg.parent && 'Parent: ' + reg.parent].filter(Boolean).join('\n');
   const m = document.getElementById('msg');
-  if (S.MESSENGER_URL) m.href = S.MESSENGER_URL; else m.hidden = true;
+  if (S.MESSENGER_URL) {
+    const link = S.MESSENGER_URL + (S.MESSENGER_URL.includes('?') ? '&' : '?') + 'text=' + encodeURIComponent(text);
+    document.getElementById('tellus').hidden = false;
+    document.getElementById('msgText').textContent = text;
+    [document.getElementById('sendMsg'), m].forEach(a => {
+      a.href = link;
+      a.addEventListener('click', () => { try { navigator.clipboard.writeText(text); } catch (x) {} });
+    });
+  } else m.hidden = true;
   const hi = document.getElementById('hi');
   if (hi.textContent.startsWith('Thank you, ')) hi.textContent = 'Salamat, ' + hi.textContent.slice(11, -1) + '!';
 }

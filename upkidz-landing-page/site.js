@@ -94,7 +94,11 @@
           // no-cors lets this work with Google Apps Script; Formspree also accepts it.
           await fetch(S.FORM_ENDPOINT, { method: 'POST', mode: 'no-cors', body });
         }
-        try { sessionStorage.setItem('enrollee', (form.elements.parent_name || form.elements.name).value.trim().split(' ')[0]); } catch (x) {}
+        try {
+          sessionStorage.setItem('enrollee', (form.elements.parent_name || form.elements.name).value.trim().split(' ')[0]);
+          const v = k => (form.elements[k] ? form.elements[k].value.trim() : '');
+          sessionStorage.setItem('reg', JSON.stringify({ child: v('student_name'), program: v('program'), branch: v('branch'), parent: v('parent_name') }));
+        } catch (x) {}
         location.href = 'thank-you.html';
       } catch (x) {
         err.textContent = 'Something went wrong. Please check your connection and try again, or message us.';

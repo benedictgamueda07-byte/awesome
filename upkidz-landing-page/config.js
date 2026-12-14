@@ -9,10 +9,11 @@ window.SITE = {
   // "" while testing (the form just goes to the thank-you page).
   FORM_ENDPOINT: "",
 
-  // Messenger link, e.g. "https://m.me/upkidz". Used by every "Message us" button.
+  // Messenger link, e.g. "https://m.me/upkidz". Used by every "Message us" button,
+  // and by the payment page's "Send on Messenger" button (it adds the registration details).
   MESSENGER_URL: "",
 
-  // Online payment links (GCash/Maya/card), e.g. from Xendit, PayMongo or Maya Business.
+  // Online payment links (GCash/Maya/bank), e.g. from Xendit, PayMongo or Maya Business.
   // Make one link for each amount. "" = button does nothing yet.
   PAY_RESERVATION_URL: "",        // ₱5,700 reservation (both programs)
   PAY_FULL_URL: "",               // ₱15,700 Toddler full payment
