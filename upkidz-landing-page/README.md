@@ -42,3 +42,6 @@ A one-page enrollment site for Facebook ads: Toddler and Preschool PlayTrack, th
 - [ ] Permission from each parent whose words are used (Jessy's, Jace's, Zion's, Liam's, Gio's, Bryson's, Sofia Brielle's, Stark's, Ayesha's and Marco's parents)
 - [ ] Real UpKidz logo file and class photos
 - [ ] Privacy policy checked
+
+## Registrations dashboard
+`google-sheet-script.gs` + `admin-dashboard/Index.html` go into ONE Apps Script inside the registrations Sheet. The form posts to the web-app link; the private dashboard is the same link + `?key=YOUR_SECRET` (set `DASHBOARD_KEY` in the script). Keep that link private.

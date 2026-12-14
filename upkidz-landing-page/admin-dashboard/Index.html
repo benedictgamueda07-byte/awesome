@@ -79,7 +79,7 @@
   }
 </style>
 </head>
-<body>
+<body data-k="<?= key ?>">
 <header>
   <h1>Up<b>Kidz</b> Registrations</h1>
   <button class="b teal" id="refresh">↻ Refresh</button>
@@ -115,7 +115,7 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('show'); setTimeout(() => e.classList.remove('show'), 2200); };
 const showErr = m => { $('err').hidden = false; $('err').textContent = 'Problem: ' + m; $('count').textContent = '—'; };
-const call = (fn, ...args) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => { showErr(e && e.message || String(e)); no(e); })[fn](...args));
+const call = (fn, ...args) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => { showErr(e && e.message || String(e)); no(e); })[fn](document.body.dataset.k, ...args));
 const stClass = s => 'st st-' + String(s).split(' ')[0];
 const short = b => String(b || '').replace(' City', '');
 const linkName = r => r.utm_campaign || r.utm_source || 'Direct link';
@@ -128,8 +128,7 @@ const statusSel = r => `<select class="${stClass(r.status)}" data-row="${r.row}"
 function load() {
   $('count').textContent = 'Loading…';
   $('err').hidden = true;
-  const slow = setTimeout(() => showErr('No answer from Google after 25 seconds. If you are logged in to more than one Google account, ' +
-    'open this page in a private / incognito window and log in with only the account that owns the Sheet.'), 25000);
+  const slow = setTimeout(() => showErr('No answer from Google after 25 seconds. Check your internet and press Refresh.'), 25000);
   call('getRegistrations').finally(() => clearTimeout(slow)).then(d => {
     if (!d || !d.rows) return showErr('The dashboard got no data back. Check that SHEET_ID in Code.gs is your registrations Sheet, then deploy a new version.');
     DATA = d;
