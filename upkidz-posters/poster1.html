@@ -31,6 +31,16 @@ h1 span{display:block;paint-order:stroke;-webkit-text-stroke:18px #fff;filter:dr
 .logo img{width:308px;display:block}
 .cta{right:54px;top:1186px;width:560px;height:88px;border-radius:44px;background:var(--yellow);display:grid;place-items:center;font:400 54px/1 Lilita;border:6px solid #fff}
 .small{right:54px;width:560px;top:1284px;text-align:center;font-size:24px;line-height:1.2}
+/* Square version: open with ?square=1 */
+.sq,.sq #poster{height:1080px}
+.sq svg.layer:not(#back),.sq .logo,.sq .cta,.sq .small{margin-top:-270px}
+.sq h1{top:112px;font-size:98px;line-height:104px}
+.sq h1 span{-webkit-text-stroke-width:15px}
+.sq .support{top:326px;font-size:35px;line-height:1.2}
+.sq .girl{height:476px;top:382px;left:74px}
+.sq .badge{left:436px;top:384px;width:590px;height:154px;border-radius:34px;border-width:9px}
+.sq .badge em{font-size:80px;line-height:84px}
+.sq .badge i{height:50px;line-height:50px;font-size:31px}
 </style>
 </head>
 <body>
@@ -55,6 +65,7 @@ h1 span{display:block;paint-order:stroke;-webkit-text-stroke:18px #fff;filter:dr
       <g fill="#b9793f" id="ties"></g>
       <rect x="0" y="1106" width="1080" height="11" fill="#14213d"/>
     </g>
+    <g id="train">
     <g filter="url(#stk)">
       <!-- wagon with gift -->
       <rect x="640" y="1040" width="60" height="14" fill="#14213d"/>
@@ -85,6 +96,7 @@ h1 span{display:block;paint-order:stroke;-webkit-text-stroke:18px #fff;filter:dr
     </g>
     <path d="M396 968H656L638 1066H414Z" fill="url(#ht)"/>
     <rect x="696" y="858" width="150" height="184" fill="url(#ht)"/>
+    </g>
   </svg>
 
   <img class="girl" src="assets/girl_happy.png" alt="">
@@ -95,6 +107,11 @@ h1 span{display:block;paint-order:stroke;-webkit-text-stroke:18px #fff;filter:dr
   <p class="small">PlayTrack Programs, ages 2 to 4<br>Classes start in February 2027</p>
 </div>
 <script>
+if(new URLSearchParams(location.search).get('square')){
+  document.body.classList.add('sq');
+  document.querySelector('h1').innerHTML='<span>A <b>GIFT</b> THAT GROWS</span><span>WITH YOUR CHILD</span>';
+  document.querySelector('#train').setAttribute('transform','translate(1040 1106) scale(.84) translate(-1040 -1106)');
+}
 const $=s=>document.querySelector(s),C=['#FF6410','#ffc926','#139fd4','#14213d'];
 // bunting
 let b='';const y=x=>6+46*(1-((x-540)/540)**2);
