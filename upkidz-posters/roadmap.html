@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UpKidz Roadmap Reel</title><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="shared.css">
+<style>
+/* 1080 x 1920. Words and the button stay between y 260 and 1250, clear of the Reels buttons and caption. */
+body,#poster,svg.layer{height:1920px}
+#poster{background:linear-gradient(#bfe6f7,#e6f6fc 55%,#fff6dc 75%)}
+svg.layer{overflow:visible}
+.c{left:0;width:1080px;text-align:center}
+.c>*{display:inline-block}
+.pill{font:400 88px/1 Lilita;background:var(--navy);color:var(--yellow);padding:24px 48px;border-radius:60px;white-space:nowrap;box-shadow:0 7px 12px #14213d33}
+.logo{left:368px;top:254px;width:344px;height:108px}
+.logo img{width:286px}
+#world{left:0;top:0;width:1080px;height:1920px}
+#world>*{position:absolute}
+.stop{left:80px;top:424px;width:920px;height:236px;border-radius:44px;background:#fff;box-shadow:0 10px 18px #14213d33;padding:34px 30px 0 232px}
+.stop b{display:block;font:400 92px/1 Lilita;white-space:nowrap}
+.stop i{display:block;font:700 46px/1.2 Pop;margin-top:16px;white-space:nowrap}
+.stop u{position:absolute;left:34px;top:38px;width:160px;height:160px;border-radius:50%;color:#fff;font:400 116px/156px Lilita;text-align:center;text-decoration:none}
+</style></head><body><div id="poster">
+<svg class="layer" id="sky"></svg><svg class="layer" id="far"></svg><svg class="layer" id="near"></svg>
+<div id="world"></div>
+<svg class="layer" id="ground"></svg><svg class="layer" id="train"></svg><svg class="layer" id="front"></svg><svg class="layer" id="back"></svg>
+<svg class="layer" id="path"></svg>
+<div class="logo"><img src="assets/upkidz_logo.png" alt="UpKidz"></div>
+<div class="c" style="top:412px"><span class="h t0" style="font-size:82px">WHY TODDLER PLAYTRACK?</span></div>
+<div class="c" style="top:538px"><span class="h o t0" style="font-size:118px;line-height:118px">EVERY STEP<br>BUILDS THE NEXT</span></div>
+<div class="stop"><u style="background:#FF6410">1</u><b style="color:#FF6410;font-size:92px;line-height:92px">SAFE &amp; SECURE</b><i style="font-size:43px">A steady routine</i></div>
+<div class="stop"><u style="background:#139fd4">2</u><b style="color:#139fd4;font-size:92px;line-height:92px">CONFIDENCE</b><i style="font-size:43px">Safe kids feel brave</i></div>
+<div class="stop"><u style="background:#FF6410">3</u><b style="color:#FF6410;font-size:80px;line-height:92px">COMMUNICATION</b><i style="font-size:43px">Brave kids speak up</i></div>
+<div class="stop"><u style="background:#139fd4">4</u><b style="color:#139fd4;font-size:92px;line-height:92px">SOCIAL SKILLS</b><i style="font-size:43px">Words build friendships</i></div>
+<div class="stop"><u style="background:#FF6410">5</u><b style="color:#FF6410;font-size:88px;line-height:92px">INDEPENDENCE</b><i style="font-size:43px">Routine builds independence</i></div>
+<div class="stop"><u style="background:#139fd4">6</u><b style="color:#139fd4;font-size:69px;line-height:92px">LOVE FOR LEARNING</b><i style="font-size:43px">Capable kids love to learn</i></div>
+<div class="stop"><u style="background:#FF6410">7</u><b style="color:#FF6410;font-size:78px;line-height:92px">BRIGHTER FUTURE</b><i style="font-size:43px">Learning opens doors</i></div>
+<div class="c" style="top:404px"><span class="h t6" style="font-size:78px">AND IT ALL STARTS WITH</span></div>
+<div class="c" style="top:500px"><span class="h o t6" style="font-size:148px;line-height:140px">TODDLER<br>PLAYTRACK</span></div>
+<div class="c" style="top:812px"><span class="pill" id="cta">MESSAGE US NOW</span></div>
+</div><script src="shared.js"></script><script>
+const q=s=>document.querySelector(s),GAP=1300,BASE=1345;
+q('#back').innerHTML=defs+`<g id="bunt">${bunting()}</g>`;
+document.querySelectorAll('#bunt path[stroke-linejoin]').forEach((p,i)=>p.setAttribute('fill',['#FF6410','#139fd4','#ffc926','#56b947','#ff5fa2'][i%5]));
+const cloud=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#fff"><circle cx="-70" r="46"/><circle cy="-26" r="66"/><circle cx="76" cy="-4" r="50"/><rect x="-112" y="-4" width="236" height="50" rx="25"/></g>`;
+let s='<circle cx="900" cy="250" r="120" fill="#ffd95e" opacity=".55"/><circle cx="900" cy="250" r="84" fill="#ffc926"/>';for(let i=0;i<9;i++)s+=cloud(i*430+60,[300,820,170,900][i%4],[1,.7,.8,.9][i%4]);q('#sky').innerHTML='<g id="cl">'+s.slice(s.indexOf('<g'))+'</g>';q('#sky').innerHTML=s.slice(0,s.indexOf('<g'))+q('#sky').innerHTML;
+const hills=(y,a,w,n,f)=>{let d=`M-400 1920V${y}`;for(let x=-400;x<n;x+=20)d+=`L${x} ${y-a*Math.sin(x/w)-a*.4*Math.sin(x/w*2.3+1)}`;return`<path d="${d}V1920Z" fill="${f}" stroke="#fff" stroke-width="9"/>`};
+q('#far').innerHTML='<g>'+hills(1130,70,190,6400,'#a9dfc0')+'</g>';
+const tree=(x,y,s,f)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-10" y="-70" width="20" height="74" fill="#a86c38"/><circle cy="-120" r="66" fill="${f}" stroke="#fff" stroke-width="9"/><circle cx="-20" cy="-136" r="16" fill="#fff" opacity=".28"/></g>`;
+let trees='';for(let i=0;i<10;i++){trees+=tree(i*GAP-150,BASE+10,1.1,'#56b947')+tree(i*GAP-40+(i%2)*10,BASE+34,.8,'#8bd06a')}
+q('#near').innerHTML='<g>'+hills(BASE+6,12,240,12400,'#7ecb7f')+trees+'</g>';
+// the places, each standing on y=0 around x=0
+const star=(f='#ffc926',k=1)=>`<path transform="scale(${k})" fill="${f}" d="M0-46L12-14L42-12L19 8L27 38L0 21L-27 38L-19 8L-42-12L-12-14Z"/>`;
+const heart=(f,k)=>`<path transform="scale(${k})" fill="${f}" d="M0 40C-60 2-48-40-22-40C-9-40-2-31 0-22C2-31 9-40 22-40C48-40 60 2 0 40Z"/>`;
+const block=(x,y,f,l,r=0,z=120)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-z/2}" y="${-z}" width="${z}" height="${z}" rx="16" fill="${f}"/><rect x="${-z/2+13}" y="${-z+13}" width="${z-26}" height="${z-26}" rx="9" fill="#fff" opacity=".22"/><text y="${-z*.23}" text-anchor="middle" font-family="Lilita" font-size="${z*.72}" fill="#fff">${l}</text></g>`;
+const bubble=(x,y,w,f,t,d)=>`<g class="bub"><g transform="translate(${x} ${y})"><path d="M${d*w*.2} 50L${d*w*.42} 122L${d*w*.42-d*74} 56Z" fill="${f}"/><rect x="${-w/2}" y="-72" width="${w}" height="140" rx="56" fill="${f}"/><text y="26" text-anchor="middle" font-family="Lilita" font-size="80" fill="#fff">${t}</text></g></g>`;
+const ART=[
+ block(-66,0,'#139fd4','B')+block(66,0,'#ffc926','C')+block(0,-122,'#FF6410','A',-5),
+ `<rect x="70" y="-400" width="58" height="120" fill="#c9480a"/><rect x="-170" y="-250" width="340" height="250" fill="#fff3dc"/><path d="M-220-236L0-430L220-236Z" fill="#FF6410"/><rect x="-46" y="-150" width="92" height="150" rx="46" fill="#139fd4"/><circle cx="26" cy="-68" r="8" fill="#ffc926"/><g id="hh" transform="translate(0 -300)">${heart('#ff5fa2',1.05)}</g><rect x="-140" y="-190" width="66" height="66" rx="8" fill="#9bdcf5"/><rect x="74" y="-190" width="66" height="66" rx="8" fill="#9bdcf5"/><path d="M-107-190V-124M-140-157H-74M107-190V-124M74-157H140" stroke="#fff" stroke-width="7"/>`,
+ `<path d="M-190 0V-250M-100 0V-250M-190-60H-100M-190-120H-100M-190-180H-100" stroke="#139fd4" stroke-width="20" stroke-linecap="round"/><path d="M70-6V-250" stroke="#139fd4" stroke-width="20"/><path d="M70-262C150-250 170-60 330-36V0C140-8 110-190 60-226Z" fill="#ffc926"/><rect x="-206" y="-270" width="292" height="30" rx="15" fill="#FF6410"/><path d="M-196-262V-590" stroke="#14213d" stroke-width="13" stroke-linecap="round"/><path d="M-190-588H-60L-92-544L-60-500H-190Z" fill="#ff5fa2"/><g transform="translate(-142 -545)">${star('#fff',.7)}</g>`,
+ bubble(-250,-330,280,'#139fd4','Hello!',1)+bubble(270,-400,340,'#FF6410','My turn!',-1),
+ block(-64,0,'#FF6410','A')+block(64,0,'#56b947','B')+block(0,-122,'#139fd4','C',3)+`<g transform="translate(0 -306)">${heart('#ff5fa2',1.1)}</g>`,
+ `<rect x="-300" y="-250" width="600" height="26" rx="13" fill="#a86c38"/><rect x="-280" y="-250" width="22" height="250" fill="#a86c38"/><rect x="258" y="-250" width="22" height="250" fill="#a86c38"/><g transform="translate(-150 -262) scale(1.5)"><path d="M-70 0V-66Q-46-52-30-70Q-10-34 34-28Q62-24 62 0Z" fill="#FF6410"/><rect x="-74" y="-6" width="140" height="18" rx="8" fill="#14213d"/><path d="M-22-54L-2-62M-8-42L12-50" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g><path d="M-190-224V-190M20-224V-190" stroke="#14213d" stroke-width="10"/><path d="M-30-190H70L88-50Q20-30-48-50Z" fill="#139fd4"/><rect x="0" y="-120" width="40" height="40" rx="8" fill="#ffc926"/>`,
+ `<path d="M0-60C-70-130-190-130-290-96V-340C-190-376-70-372 0-300Z" fill="#139fd4"/><path d="M0-60C70-130 190-130 290-96V-340C190-376 70-372 0-300Z" fill="#0e7fab"/><path d="M0-86C-70-150-180-150-264-124V-350C-180-380-70-376 0-316ZM0-86C70-150 180-150 264-124V-350C180-380 70-376 0-316Z" fill="#fff"/><path d="M0-86V-316" stroke="#c9d6de" stroke-width="6"/><g transform="translate(-134 -245)">${star('#ffc926',1.3)}</g><text x="134" y="-208" text-anchor="middle" font-family="Lilita" font-size="116" fill="#FF6410">Aa</text><path d="M-60-30H60V0H-60Z" fill="#a86c38"/>`,
+ [['#FF6410',330],['#ffc926',280],['#56b947',230],['#139fd4',180]].map(([c,r])=>`<path d="M${-r-20} 0A${r+20} ${r+20} 0 0 1 ${r+20} 0H${r-32}A${r-32} ${r-32} 0 0 0 ${32-r} 0Z" fill="${c}"/>`).join(''),
+ `<path d="M-300 0V-250M300 0V-250" stroke="#14213d" stroke-width="0"/>`];
+const kid=(f,x,h,y=BASE,c='')=>`<img class="kid ${c}" src="assets/${f}.png" alt="" style="left:${x}px;top:${y-h}px;height:${h}px">`;
+const P=(i,x)=>i*GAP+x;
+q('#world').innerHTML=`<svg class="layer">${ART.map((a,i)=>`<g transform="translate(${P(i,[540,390,440,540,540,380,540,540,540][i])} ${BASE}) scale(${[1.15,1.15,.95,1.1,1.15,1.05,1.25,1.15,1][i]})"><g class="art" filter="url(#stk)">${a}</g></g>`).join('')}</svg>`
+ +kid('boy_cheer',P(0,96),400)+kid('girl_happy',P(0,780),400)
+ +kid('girl_happy',P(1,700),420)
+ +kid('boy_cheer',P(2,310),290,BASE-252)
+ +kid('girl_happy',P(3,440),400)
+ +kid('boy_cheer',P(4,106),430)+kid('girl_happy',P(4,770),430)
+ +kid('boy_walk',P(5,740),430)
+ +kid('boy_walk',P(7,440),340)
+ +kid('boy_cheer',P(8,250),370)+kid('girl_happy',P(8,620),370);
+q('#ground').innerHTML='<g transform="translate(0 724)"><rect y="720" width="1080" height="200" y2="0" fill="#5fb968" style="display:none"/>'+'<g id="tie">'+[...Array(24)].map((_,i)=>`<rect x="${i*58-116}" y="842" width="34" height="18" rx="4" fill="#b9793f"/>`).join('')+'</g><rect y="836" width="1080" height="11" fill="#14213d"/></g>';
+q('#front').innerHTML='<g transform="translate(0 724)">'+footer()+'<rect y="1000" width="1080" height="220" fill="#139fd4"/></g>';
+// what the wagon collects: a heart for safe, a star for brave, a bubble for words, a block for friends
+const ITEM=[heart('#ff5fa2',1.25),star('#ffc926',1.35),`<path d="M-54-40H54A16 16 0 0 1 70-24V20A16 16 0 0 1 54 36H-8L-36 62V36H-54A16 16 0 0 1-70 20V-24A16 16 0 0 1-54-40Z" fill="#139fd4"/><circle cx="-32" cy="-2" r="9" fill="#fff"/><circle cy="-2" r="9" fill="#fff"/><circle cx="32" cy="-2" r="9" fill="#fff"/>`,block(0,54,'#56b947','A',0,108),`<g transform="translate(0 30) scale(1.05)"><path d="M-70 0V-66Q-46-52-30-70Q-10-34 34-28Q62-24 62 0Z" fill="#FF6410"/><rect x="-74" y="-6" width="140" height="18" rx="8" fill="#14213d"/></g>`,`<path d="M0 44C-24 24-54 22-78 32V-40C-54-52-24-48 0-28C24-48 54-52 78-40V32C54 22 24 24 0 44Z" fill="#139fd4"/><path d="M0 28C-22 12-46 10-66 16V-40C-46-48-22-42 0-26C22-42 46-48 66-40V16C46 10 22 12 0 28Z" fill="#fff"/>`,`<circle r="46" fill="#ffc926"/><path d="M0-74V-58M52-52L41-41M74 0H58M-52-52L-41-41M-74 0H-58" stroke="#ffc926" stroke-width="13" stroke-linecap="round"/>`];
+q('#train').innerHTML='<g transform="translate(0 724)"><g id="smoke" fill="#fff"></g><g id="tr">'+ITEM.map(i=>`<g class="item"><g filter="url(#stk)">${i}</g></g>`).join('')+'<g filter="url(#stk)">'+wagon(214,1.15)+engine(578,1.15)+'</g></g></g>';
+q('#path').innerHTML=`<g id="prog"><path d="M270 722H810" stroke="#fff" stroke-width="22" stroke-linecap="round"/><path id="fill" d="M270 722H810" stroke="#ffc926" stroke-width="12" stroke-linecap="round" stroke-dasharray="540" /><g>${[0,1,2,3,4,5,6].map(i=>`<g class="dot" transform="translate(${270+i*90} 722)"><circle r="25" fill="#fff"/><circle class="dc" r="17" fill="#c9d6de"/></g>`).join('')}</g></g>`;
+</script><script src="reel.js"></script><script>
+window.H=1920;
+// Draft timing until the voice is recorded: when each of the seven scenes begins.
+const VO=.25,DUR=43,AUDIO='',A=[0,4,10.5,15,20.5,25.5,30,35,39],T0=$$('.t0'),ST=$$('.stop'),T6=$$('.t6'),IT=$$('.item'),kids=$$('#world .kid'),SEAT=[[272,660],[376,662],[480,660],[300,580],[410,574],[470,500],[345,492]],FROM=[[390,240],[310,60],[260,240],[540,260],[230,300],[540,250],[540,200]];
+const ez=p=>p<.5?4*p**3:1-(2-2*p)**3/2,cam=t=>A.slice(1).reduce((m,a)=>m+GAP*ez(prog(t,a-.55,1.1)),0);
+window.seek=t=>{
+  swing(t);const x=cam(t),v=(cam(t+.03)-cam(t-.03))/.06,mv=Math.min(1,v/400);
+  $('#cl').setAttribute('transform',`translate(${-x*.12-t*8} 0)`);$('#far').firstChild.setAttribute('transform',`translate(${-x*.4} 0)`);$('#near').firstChild.setAttribute('transform',`translate(${-x} 0)`);
+  $('#world').style.transform=`translateX(${-x}px)`;$('#tie').setAttribute('transform',`translate(${-(x%58)} 0)`);
+  const ti=-1250*(1-out(prog(t,.2,1.5))),jig=(mv>.05||ti<-2)?Math.sin(t*38)*1.8:0;
+  $('#tr').setAttribute('transform',`translate(${ti} ${jig})`);spin((x+ti)/1.15);smoke(t,874,530,b=>-(cam(t)-cam(b))*.6-1250*(1-out(prog(b,.2,1.5))),1.1,.2,.4);
+  kids.forEach((k,i)=>{k.style.transformOrigin='50% 100%';k.style.transform=`translateY(${-Math.abs(Math.sin(t*4+i*1.3))*18}px) rotate(${Math.sin(t*4+i*1.3)*1.8}deg)`});
+  $$('.bub').forEach((b,i)=>{const s=back(prog(t,A[3]+.5+i*.9,.4));b.style.transformBox='fill-box';b.style.transformOrigin='50% 100%';b.style.transform=`scale(${s})`});
+  T0.forEach((e,i)=>pop(e,t,[-.4,1.4][i],A[1]-.45));
+  ST.forEach((e,i)=>pop(e,t,A[i+1]+.15,A[i+2]-.45));
+  // each place gives one item, and the wagon keeps them all
+  IT.forEach((e,i)=>{const p=prog(t,A[i+1]+1.5,.8),k=ez(p),[sx,sy]=SEAT[i],[fx,fy]=FROM[i];e.style.opacity=p>0?1:0;
+    e.setAttribute('transform',`translate(${fx+(sx-fx)*k} ${fy+(sy-fy)*k-Math.sin(Math.PI*p)*130}) rotate(${(1-k)*200+[-8,8,-6,5,-6,6,0][i]}) scale(${(p>0?1:0)*(1+Math.sin(Math.PI*p)*.35)*(t>A[8]+2?1+.1*Math.max(0,Math.sin((t-A[8])*5-i*.7)):.84)})`)});
+  const pr=$('#prog');pr.style.opacity=prog(t,A[1]+.1,.3)*(1-prog(t,A[8]-.45,.2));
+  const n=A.slice(1,8).filter(a=>t>a+.2).length;$('#fill').style.strokeDashoffset=540*(1-cl(A.slice(2,8).reduce((m,a)=>m+ez(prog(t,a-.4,.9)),0)/6));
+  $$('.dc').forEach((d,i)=>d.setAttribute('fill',i<n?['#FF6410','#139fd4'][i%2]:'#c9d6de'));$$('.dot').forEach((d,i)=>d.setAttribute('transform',`translate(${270+i*90} 722) scale(${i==n-1?1.3:1})`));
+  T6.forEach((e,i)=>pop(e,t,A[8]+[.05,.6][i]));
+  pop($('#cta'),t,A[8]+1.6);if(t>A[8]+2.1)$('#cta').style.transform=`scale(${beat(t,A[8]+2.1)})`;
+};
+if(new URLSearchParams(location.search).has('t'))start();
+</script></body></html>
