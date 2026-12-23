@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UpKidz Early Bird Reel 3</title><link rel="stylesheet" href="shared.css">
+<style>
+.c{left:0;width:1080px;text-align:center}
+.cal{left:432px;top:436px;width:290px;height:262px;border-radius:30px;background:#fff;border:10px solid #fff;box-shadow:0 8px 14px #14213d40;text-align:center;overflow:hidden}
+.cal i{display:block;font:400 48px/76px Lilita;background:var(--orange);color:#fff;border-radius:20px 20px 0 0}
+.cal b{display:block;font:400 176px/164px Lilita}
+.ring{width:20px;height:46px;border-radius:10px;background:var(--navy);top:416px;border:4px solid #fff}
+</style><style>.hook{left:0;width:1080px;text-align:center}</style><style>.support u{display:inline-block;text-decoration:none;margin:0 5px}</style></head><body><div id="poster">
+<div class="dots"></div><svg class="layer" id="back"></svg>
+<div class="h hook" id="h1" style="top:130px;font-size:104px;line-height:112px">THE TRAIN IS<br><span class="o">ALMOST LEAVING!</span></div>
+<div class="h c" id="a" style="top:112px;font-size:98px">LAST DAYS TO</div>
+<div class="h c o" id="b" style="top:206px;font-size:148px">SAVE <span class="peso">P</span>3,000</div>
+<p class="support c" style="top:366px"><u>Sign up by December 31.</u><u>Start class in February.</u></p>
+<p class="support c ben" style="top:362px;font-size:39px"><u>New friends.</u><u>New routines.</u><u>More confidence.</u></p>
+<svg class="layer" id="train"></svg>
+<div id="cw" style="left:0;top:0;width:1080px;height:1080px"><div class="cal" style="position:absolute"><i>DECEMBER</i><b>31</b></div><div class="ring" style="position:absolute;left:498px"></div><div class="ring" style="position:absolute;left:636px"></div></div>
+<img class="kid" src="assets/boy_cheer.png" alt="" style="left:70px;top:424px;height:432px">
+<svg class="layer" id="front"></svg>
+<div class="logo"><img src="assets/upkidz_logo.png" alt="UpKidz"></div><div class="cta">MESSAGE US NOW</div>
+<p class="small" style="top:1006px;font-size:32px">PlayTrack Programs, ages 2 to 4</p>
+</div><script src="shared.js"></script><script>
+document.querySelector('#train').innerHTML='<g id="smoke" fill="#fff"></g><g id="tr"><g filter="url(#stk)">'+wagon(424,1.1)+engine(772,1.1)+'</g><g id="dash" stroke="#fff" stroke-width="10" stroke-linecap="round"><path d="M352 700H402M330 738H396M352 776H402"/></g></g>';
+</script><script src="reel.js"></script><script>
+const VO=.25,DUR=18,AUDIO='audio/reel3_vo.mp3',L=$$('.support:not(.ben) u'),B=$$('.ben u'),num=$('.cal b'),FLIP=[5.4,5.8,6.2];
+// the train strains to leave: small tugs forward while it waits
+const X=t=>14*Math.max(0,Math.sin(t*2.6))**3;
+window.seek=t=>{
+  swing(t);const x=X(t),sh=t<2||t>15.5?Math.sin(t*40)*2:Math.sin(t*40)*.6;
+  $('#tr').setAttribute('transform',`translate(${x} ${sh})`);spin(x);smoke(t,1055,548,X,1.1,-1.2,.34);$('#dash').style.opacity=.35+.65*(x/14);
+  const up=t>VO+3.3&&t<VO+5.2?46:t>VO+9&&t<VO+12.6?30:12;
+  $('.kid').style.transformOrigin='50% 100%';$('.kid').style.transform=`translateY(${-Math.abs(Math.sin((t-VO-3.3)*4.6))*up}px) rotate(${Math.sin(t*4.6)*1.6}deg)`;
+  pop($('#h1'),t,-.05,VO+1.72);pop($('#a'),t,VO+2.3);
+  const p=prog(t,VO+3.26,.3);$('#b').style.opacity=p>0?1:0;$('#b').style.transform=`scale(${(1.3-.3*out(p))*beat(t,16.2,.02)})`;
+  // the calendar lands on the wagon, then its pages flip to 31
+  const c=prog(t,VO+4.75,.42);$('#cw').style.opacity=c>0?1:0;$('#cw').style.transform=`translate(${x}px,${-50*(1-out(c))+sh}px) scale(${back(c)})`;$("#cw").style.transformOrigin="577px 700px";
+  const n=FLIP.filter(f=>t>=VO+f).length,f=n?prog(t,VO+FLIP[n-1],.22):1;num.textContent=28+n;num.style.transformOrigin='50% 0';num.style.transform=`scaleY(${out(f)}) scale(${n==3?1+.16*Math.sin(Math.PI*prog(t,VO+6.3,.45)):1})`;
+  const swap=VO+9.02,end=VO+12.5;
+  L.forEach((l,i)=>t<end?pop(l,t,VO+[5.22,7.15][i],swap):pop(l,t,end+.2+i*.12));
+  B.forEach((l,i)=>pop(l,t,[swap+.12,VO+9.95,VO+11.15][i],end));
+  $('.small').style.transform=`scale(${1+.09*Math.sin(Math.PI*prog(t,VO+12.55,.7))})`;
+  $('.cta').style.transform=`scale(${1+.12*Math.sin(Math.PI*prog(t,VO+15.3,.4))+beat(t,16.2)-1})`;
+};start();
+</script></body></html>

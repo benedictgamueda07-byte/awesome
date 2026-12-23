@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UpKidz Early Bird Reel 2</title><link rel="stylesheet" href="shared.css">
+<style>
+.price{font-size:222px}
+.save{left:802px;top:122px;width:244px;height:244px;border-radius:50%;background:var(--navy);border:11px solid #fff;color:#fff;text-align:center;box-shadow:0 8px 14px #14213d40;transform:rotate(4deg);font-size:26px;line-height:1.15;padding-top:56px}
+.save b{display:block;font:400 52px/1 Lilita;white-space:nowrap;color:var(--yellow);margin-bottom:6px}
+.card{width:196px;height:146px;top:578px;border-radius:24px;background:#fff;border:7px solid #fff;box-shadow:0 7px 10px #14213d33;text-align:center;overflow:hidden}
+.card i{display:block;font-style:normal;font-size:29px;line-height:52px;background:var(--navy);color:#fff;border-radius:16px 16px 0 0}
+.card b{display:block;font:400 49px/80px Lilita;white-space:nowrap}
+.first{background:var(--yellow)}
+</style><style>.hook{left:0;width:1080px;text-align:center}</style></head><body><div id="poster">
+<div class="dots"></div><svg class="layer" id="back"></svg>
+<div class="h hook" id="h1" style="top:150px;font-size:112px">PAY IT ALL TODAY?</div><div class="h o hook" id="h2" style="top:270px;font-size:200px">NOPE!</div>
+<div class="h" id="a" style="left:52px;top:118px;font-size:92px">START WITH ONLY</div>
+<div class="h o price" style="left:44px;top:200px"><span class="peso">P</span>5,700</div>
+<div class="save"><b><span class="peso">P</span>3,000</b>off until<br>December 31</div>
+<p class="support" style="left:0;width:1080px;top:430px;text-align:center;font-size:39px"><span id="l1" style="display:inline-block">Save your child’s spot today.</span><br><span id="l2" style="display:inline-block">Pay the rest in March and April.</span></p>
+<svg class="layer" id="train"></svg>
+<div class="card first" style="left:201px"><i>Sign up</i><b><span class="peso">P</span>5,700</b></div>
+<div class="card" style="left:421px"><i>March</i><b><span class="peso">P</span>5,000</b></div>
+<div class="card" style="left:641px"><i>April</i><b><span class="peso">P</span>5,000</b></div>
+<img class="kid" src="assets/boy_walk.png" alt="" style="left:14px;top:536px;height:320px">
+<svg class="layer" id="front"></svg>
+<div class="logo"><img src="assets/upkidz_logo.png" alt="UpKidz"></div><div class="cta">MESSAGE US NOW</div>
+<p class="small">Toddler PlayTrack, 6 months<br>Total <span class="peso">P</span>15,700, from <span class="peso">P</span>18,700</p>
+</div><script src="shared.js"></script><script>
+document.querySelector('#train').innerHTML='<g id="smoke" fill="#fff"></g><g id="tr"><g filter="url(#stk)">'+[196,416,636].map(x=>wagon(x,.75,275)).join('')+engine(850,.58)+'</g></g>';
+</script><script src="reel.js"></script><script>
+const VO=.25,DUR=16.5,AUDIO='audio/reel2_vo.mp3',X=t=>-1100*(1-out(prog(t,-.1,1.7))),cards=$$('.card');
+window.seek=t=>{
+  swing(t);const x=X(t),go=t>11.2&&t<13.8?Math.sin(t*38)*1.5:0;
+  $('#tr').setAttribute('transform',`translate(${x} ${t<1.5?Math.sin(t*38)*1.5:go})`);spin(x/.7);smoke(t,999,684,X,.7);
+  $('.kid').style.transformOrigin='50% 100%';$('.kid').style.transform=`translateY(${-Math.abs(Math.sin(t*4))*10}px) rotate(${Math.sin(t*4)*2}deg)`;
+  pop($('#h1'),t,VO+.05,2.6);pop($('#h2'),t,VO+1.7,2.6);
+  pop($('#a'),t,VO+2.52);
+  const p=prog(t,VO+3.3,.3),q=out(p);$('.price').style.opacity=p>0?1:0;$('.price').style.transform=`scale(${1.35-.35*q})`;
+  // each payment drops into its own wagon as it is named
+  [3.75,8.05,9.6].forEach((a,i)=>{const p=prog(t,VO+a,.45),b=back(p),j=t-VO-a-.45,k=j>0?Math.exp(-j*5)*Math.sin(j*20)*8:0,w=t>VO+11?Math.abs(Math.sin((t-VO-11)*3+i*.7))*7:0;
+    cards[i].style.opacity=p>0?1:0;cards[i].style.transform=`translateY(${-190*(1-out(p))+k-w}px) scale(${b})`});
+  pop($('#l1'),t,VO+5.58);pop($('#l2'),t,VO+7.55);
+  pop($('.save'),t,VO+10.5,0,4);
+  $('.small').style.transform=`scale(${1+.09*Math.sin(Math.PI*prog(t,VO+12.2,.7))})`;
+  $('.cta').style.transform=`scale(${1+.12*Math.sin(Math.PI*prog(t,VO+13.55,.4))+beat(t,14.4)-1})`;
+};start();
+</script></body></html>
