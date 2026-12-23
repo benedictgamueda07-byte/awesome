@@ -5,8 +5,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const NAME = process.argv[2] || 'reel1', FPS = 30, DUR = { reel1: 16, reel2: 16.5, reel3: 18, gift: 21, roadmap: 42.5 }[NAME], TALL = NAME === 'gift' || NAME === 'roadmap', VO = 0.25, WORKERS = 4, N = FPS * DUR;
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-'));
-  const browser = await chromium.launch();
   await Promise.all([...Array(WORKERS)].map(async (_, w) => {
+    const browser = await chromium.launch(); // one browser each: pages in a shared browser wait for each other
     const page = await browser.newPage({ viewport: { width: 1080, height: TALL ? 1920 : 1080 } });
     await page.goto('file://' + path.join(__dirname, NAME + '.html') + '?t=0');
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]));
@@ -14,8 +14,8 @@ const NAME = process.argv[2] || 'reel1', FPS = 30, DUR = { reel1: 16, reel2: 16.
       await page.evaluate(t => window.seek(t), f / FPS);
       await page.screenshot({ path: path.join(dir, String(f).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 97 });
     }
+    await browser.close();
   }));
-  await browser.close();
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', FPS, '-i', dir + '/%04d.jpg', '-i', path.join(__dirname, `audio/${NAME}_${TALL ? 'mix' : 'vo'}.mp3`),
     '-af', `loudnorm=I=-16:TP=-1.5,adelay=${VO * 1000}:all=1,apad`, '-t', DUR, '-c:v', 'libx264', '-crf', '17', '-preset', 'medium',
     '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
