@@ -31,27 +31,33 @@ h1 span{display:block;paint-order:stroke;-webkit-text-stroke:18px #fff;filter:dr
 .logo img{width:308px;display:block}
 .cta{right:54px;top:1186px;width:560px;height:88px;border-radius:44px;background:var(--yellow);display:grid;place-items:center;font:400 54px/1 Lilita;border:6px solid #fff}
 .small{right:54px;width:560px;top:1284px;text-align:center;font-size:24px;line-height:1.2}
-/* Reel 9:16. Every frame is a pure function of time: window.seek(seconds) */
+/* Reel 1:1 (1080 x 1080). Every frame is a pure function of time: window.seek(seconds) */
 html,body{background:#0e1628}
 body{width:auto;height:100vh}
-#poster{height:1920px;transform-origin:0 0}
+#poster{height:1080px;transform-origin:0 0}
 #poster .in{position:absolute;inset:0}
-#scene{position:absolute;left:0;top:224px;width:1080px;height:1350px}
+#scene{position:absolute;left:0;top:-270px;width:1080px;height:1350px}
 #scene>*,#foot>*{position:absolute}
-#foot{position:absolute;left:0;top:224px;width:1080px;height:1700px}
+#foot{position:absolute;left:0;top:-270px;width:1080px;height:1700px}
 svg.layer{overflow:visible}
-h1{top:262px;font-size:134px;line-height:126px;white-space:nowrap}
+h1{top:112px;font-size:98px;line-height:104px;white-space:nowrap}
 h1 span{filter:none;-webkit-text-stroke:0}
-h1 u{display:inline-block;text-decoration:none;paint-order:stroke;-webkit-text-stroke:18px #fff;filter:drop-shadow(0 5px 0 #14213d22)}
-.support{top:664px;font-size:37px}.support u{display:inline-block;text-decoration:none;margin:0 5px}
-.small{font-size:31px}
+h1 u{display:inline-block;text-decoration:none;paint-order:stroke;-webkit-text-stroke:15px #fff;filter:drop-shadow(0 5px 0 #14213d22)}
+.support{top:326px;font-size:35px;line-height:1.2}.support u{display:inline-block;text-decoration:none;margin:0 5px}
+.small{font-size:27px;top:1271px}
+.cta{top:1177px;height:84px}
+.logo{top:1184px}
+.girl{height:476px;top:652px;left:74px}
+.badge{left:436px;top:654px;width:590px;height:154px;border-radius:34px;border-width:9px}
+.badge em{font-size:80px;line-height:84px}
+.badge i{height:50px;line-height:50px;font-size:31px}
 </style>
 </head>
 <body>
 <div id="poster">
   <div class="dots"></div>
   <svg class="layer" viewBox="0 0 1080 1350" id="back"></svg>
-  <h1><span><u>A</u> <u><b>GIFT</b></u> <u>THAT</u></span><span><u>GROWS</u> <u>WITH</u></span><span><u>YOUR</u> <u>CHILD</u></span></h1>
+  <h1><span><u>A</u> <u><b>GIFT</b></u> <u>THAT</u> <u>GROWS</u></span><span><u>WITH</u> <u>YOUR</u> <u>CHILD</u></span></h1>
   <p class="support"><u>More confidence.</u><u>New friends.</u><u>Happy learning.</u></p>
   <div id="scene">
 
@@ -149,11 +155,11 @@ window.seek=t=>{
   // train rolls in from the left and stops
   const x=-1080*(1-out(prog(t,GO,STOP-GO)));
   const moving=t>GO&&t<STOP;
-  train.setAttribute('transform',`translate(${x} ${moving?Math.sin(t*38)*1.6:0})`);
-  wheels.forEach((w,i)=>w.setAttribute('transform',`rotate(${x/W[i][1]*57.3} ${W[i][0]} ${1106-W[i][1]})`));
+  train.setAttribute('transform',`translate(${x} ${moving?Math.sin(t*38)*1.6:0}) translate(1040 1106) scale(.84) translate(-1040 -1106)`);
+  wheels.forEach((w,i)=>w.setAttribute('transform',`rotate(${x/.84/W[i][1]*57.3} ${W[i][0]} ${1106-W[i][1]})`));
   const j=t-STOP,k=j>0?Math.exp(-j*3)*Math.sin(j*14):0,idle=t>8?Math.sin((t-8)*9)*Math.max(0,Math.sin((t-8)*2.1))*2.2:0;
   gift.setAttribute('transform',`rotate(${k*9+idle} 526 1008) translate(0 ${-Math.abs(k)*26})`);
-  smoke.innerHTML=[...Array(22)].map((_,i)=>{const b=GO+i*.55,a=t-b;if(a<0||a>1.5)return'';const bx=-1080*(1-out(prog(b,GO,STOP-GO)))-x;return`<circle cx="${935+bx-a*34}" cy="${838-a*62}" r="${10+a*20}" opacity="${.95*(1-a/1.5)}"/>`}).join('');
+  smoke.innerHTML=[...Array(22)].map((_,i)=>{const b=GO+i*.55,a=t-b;if(a<0||a>1.5)return'';const bx=-1080*(1-out(prog(b,GO,STOP-GO)))-x;return`<circle cx="${935+bx/.84-a*34}" cy="${838-a*62}" r="${10+a*20}" opacity="${.95*(1-a/1.5)}"/>`}).join('');
   // offer lands like a stamp
   const b=prog(t,VO+OFFER-.06,.32);badge.style.opacity=b>0?cl(b*4):0;
   const beat=t>7.2?1+.022*Math.max(0,Math.sin((t-7.2)*3.4)):1;
@@ -166,7 +172,7 @@ window.seek=t=>{
 };
 const q=new URLSearchParams(location.search);
 if(q.has('t')){window.seek(+q.get('t'))}else{
-  const fit=()=>{const k=Math.min(innerWidth/1080,innerHeight/1920);$('#poster').style.cssText=`transform:scale(${k});margin-left:${(innerWidth-1080*k)/2}px`};
+  const fit=()=>{const k=Math.min(innerWidth/1080,innerHeight/1080);$('#poster').style.cssText=`transform:scale(${k});margin-left:${(innerWidth-1080*k)/2}px`};
   fit();addEventListener('resize',fit);
   const au=new Audio('audio/reel1_vo.mp3'),hint=document.createElement('div');
   hint.textContent='TAP TO PLAY WITH SOUND';hint.style.cssText='position:fixed;left:50%;bottom:7%;transform:translateX(-50%);background:#14213d;color:#fff;font:700 16px Pop;padding:12px 20px;border-radius:30px;white-space:nowrap;pointer-events:none';
