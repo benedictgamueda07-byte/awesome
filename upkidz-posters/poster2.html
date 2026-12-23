@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UpKidz Early Bird Poster 2</title><link rel="stylesheet" href="shared.css">
+<style>
+.price{font-size:222px}
+.save{left:802px;top:122px;width:244px;height:244px;border-radius:50%;background:var(--navy);border:11px solid #fff;color:#fff;text-align:center;box-shadow:0 8px 14px #14213d40;transform:rotate(4deg);font-size:26px;line-height:1.15;padding-top:56px}
+.save b{display:block;font:400 52px/1 Lilita;white-space:nowrap;color:var(--yellow);margin-bottom:6px}
+.card{width:196px;height:146px;top:578px;border-radius:24px;background:#fff;border:7px solid #fff;box-shadow:0 7px 10px #14213d33;text-align:center;overflow:hidden}
+.card i{display:block;font-style:normal;font-size:29px;line-height:52px;background:var(--navy);color:#fff;border-radius:16px 16px 0 0}
+.card b{display:block;font:400 49px/80px Lilita;white-space:nowrap}
+.first{background:var(--yellow)}
+</style></head><body><div id="poster">
+<div class="dots"></div><svg class="layer" id="back"></svg>
+<div class="h" style="left:52px;top:118px;font-size:92px">START WITH ONLY</div>
+<div class="h o price" style="left:44px;top:200px"><span class="peso">P</span>5,700</div>
+<div class="save"><b><span class="peso">P</span>3,000</b>off until<br>December 31</div>
+<p class="support" style="left:0;width:1080px;top:430px;text-align:center;font-size:39px">Save your child’s spot today.<br>Pay the rest in March and April.</p>
+<svg class="layer" id="train"></svg>
+<div class="card first" style="left:201px"><i>Sign up</i><b><span class="peso">P</span>5,700</b></div>
+<div class="card" style="left:421px"><i>March</i><b><span class="peso">P</span>5,000</b></div>
+<div class="card" style="left:641px"><i>April</i><b><span class="peso">P</span>5,000</b></div>
+<img class="kid" src="assets/boy_walk.png" alt="" style="left:14px;top:536px;height:320px">
+<svg class="layer" id="front"></svg>
+<div class="logo"><img src="assets/upkidz_logo.png" alt="UpKidz"></div><div class="cta">MESSAGE US NOW</div>
+<p class="small">Toddler PlayTrack, 6 months<br>Total <span class="peso">P</span>15,700, from <span class="peso">P</span>18,700</p>
+</div><script src="shared.js"></script><script>
+document.querySelector('#train').innerHTML='<g filter="url(#stk)">'+[196,416,636].map(x=>wagon(x,.75,275)).join('')+engine(850,.58)+'</g>';
+</script></body></html>

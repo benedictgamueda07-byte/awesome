@@ -1,0 +1,22 @@
+/* Shared look for the square posters (1080 x 1080) */
+@font-face{font-family:Lilita;src:url(fonts/lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Pop;font-weight:700;src:url(fonts/poppins-latin-700-normal.woff2)}
+:root{--orange:#FF6410;--blue:#139fd4;--navy:#14213d;--yellow:#ffc926;--paper:#d9f0fa}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1080px;overflow:hidden}
+#poster{position:relative;width:1080px;height:1080px;overflow:hidden;background:var(--paper);font-family:Pop;font-weight:700;color:var(--navy)}
+#poster>*{position:absolute}
+.dots{inset:0;background:radial-gradient(#139fd426 3px,transparent 3.5px) 0 0/26px 26px}
+svg.layer{left:0;top:0;width:1080px;height:1080px}
+.h{font:400 98px/1 Lilita;white-space:nowrap;paint-order:stroke;-webkit-text-stroke:15px #fff;filter:drop-shadow(0 5px 0 #14213d22)}
+.o{color:var(--orange)}
+.support{font-size:35px;line-height:1.25}
+.kid{filter:drop-shadow(0 8px 6px #14213d40)}
+/* Neither brand font has a peso sign, so it is drawn from the letter P. */
+.peso{line-height:1;position:relative;display:inline-block;margin:0 .07em 0 .06em}
+.peso::before,.peso::after{content:"";position:absolute;left:-.05em;right:-.05em;height:.055em;background:currentColor}
+.peso::before{top:.38em}.peso::after{top:.5em}
+.logo{left:46px;top:914px;width:364px;height:122px;border-radius:30px;display:grid;place-items:center;background:#fff;box-shadow:0 6px 10px #14213d33}
+.logo img{width:308px;display:block}
+.cta{right:54px;top:907px;width:560px;height:84px;border-radius:44px;background:var(--yellow);display:grid;place-items:center;font:400 54px/1 Lilita;border:6px solid #fff}
+.small{right:34px;width:600px;top:1000px;text-align:center;font-size:27px;line-height:1.2}
