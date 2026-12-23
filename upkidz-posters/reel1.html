@@ -43,8 +43,10 @@ svg.layer{overflow:visible}
 h1{top:112px;font-size:98px;line-height:104px;white-space:nowrap}
 h1 span{filter:none;-webkit-text-stroke:0}
 h1 u{display:inline-block;text-decoration:none;paint-order:stroke;-webkit-text-stroke:15px #fff;filter:drop-shadow(0 5px 0 #14213d22)}
-.support{top:326px;font-size:35px;line-height:1.2}.support u{display:inline-block;text-decoration:none;margin:0 5px}
+.support{top:326px;font-size:35px;line-height:1.2}.support u{display:inline-block;paint-order:stroke;-webkit-text-stroke:9px #fff;text-decoration:none;margin:0 5px}
 .small{font-size:27px;top:1271px}
+#icons>*{stroke:#fff;stroke-width:20px;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 6px 5px #14213d40)}
+#poster .support{z-index:3}
 .cta{top:1177px;height:84px}
 .logo{top:1184px}
 .girl{height:476px;top:652px;left:74px}
@@ -76,6 +78,11 @@ h1 u{display:inline-block;text-decoration:none;paint-order:stroke;-webkit-text-s
       <g fill="#b9793f" id="ties"></g>
       <rect x="0" y="1106" width="1080" height="11" fill="#14213d"/>
     </g>
+    <g id="icons">
+      <path fill="#ffc926" d="M0-46L12-14L42-12L19 8L27 38L0 21L-27 38L-19 8L-42-12L-12-14Z"/>
+      <path fill="#FF6410" d="M0 40C-60 2-48-40-22-40C-9-40-2-31 0-22C2-31 9-40 22-40C48-40 60 2 0 40Z"/>
+      <g><path d="M0-24C-14-36-36-36-50-30V28C-36 22-14 22 0 34Z" fill="#139fd4"/><path d="M0-24C14-36 36-36 50-30V28C36 22 14 22 0 34Z" fill="#0e7fab"/><path d="M-38-14C-28-17-20-16-12-12M-38 2C-28-1-20 0-12 4M12-12C20-16 28-17 38-14M12 4C20 0 28-1 38 2" style="stroke:#fff;stroke-width:5px" stroke-linecap="round" fill="none"/></g>
+    </g>
     <g id="train">
     <g id="smoke" fill="#fff"></g>
     <g filter="url(#stk)">
@@ -83,11 +90,15 @@ h1 u{display:inline-block;text-decoration:none;paint-order:stroke;-webkit-text-s
       <rect x="640" y="1040" width="60" height="14" fill="#14213d"/>
       <g id="gift">
         <rect x="428" y="858" width="196" height="150" rx="12" fill="#ffc926"/>
-        <rect x="414" y="836" width="224" height="50" rx="12" fill="#ffd95e"/>
-        <rect x="504" y="836" width="44" height="172" fill="#FF6410"/>
-        <path d="M526 836C470 836 440 800 462 776C486 752 522 796 526 836C530 796 566 752 590 776C612 800 582 836 526 836Z" fill="#FF6410"/>
-        <path d="M518 822C490 818 472 800 480 792C490 784 510 802 518 822ZM534 822C562 818 580 800 572 792C562 784 542 802 534 822Z" fill="#c9480a"/>
-        <circle cx="526" cy="830" r="15" fill="#ff8a47"/>
+        <rect x="438" y="858" width="176" height="24" rx="8" fill="#c9480a"/>
+        <rect x="504" y="882" width="44" height="126" fill="#FF6410"/>
+        <g id="lid">
+          <rect x="414" y="836" width="224" height="50" rx="12" fill="#ffd95e"/>
+          <rect x="504" y="836" width="44" height="50" fill="#FF6410"/>
+          <path d="M526 836C470 836 440 800 462 776C486 752 522 796 526 836C530 796 566 752 590 776C612 800 582 836 526 836Z" fill="#FF6410"/>
+          <path d="M518 822C490 818 472 800 480 792C490 784 510 802 518 822ZM534 822C562 818 580 800 572 792C562 784 542 802 534 822Z" fill="#c9480a"/>
+          <circle cx="526" cy="830" r="15" fill="#ff8a47"/>
+        </g>
       </g>
       <path d="M396 968H656L638 1066H414Z" fill="#139fd4"/>
       <rect x="386" y="956" width="280" height="24" rx="12" fill="#0e7fab"/>
@@ -139,7 +150,7 @@ $('#front').innerHTML=`<path d="M-20 1790L-20 1146${edge(1146,.047)}L1100 1146L1
 
 // ---------- animation ----------
 // Cue times come from the VO word timings; the VO starts at VO seconds.
-const VO=.25,WT=[.36,.48,.8,1.04,1.52,1.68,2.04],LT=[2.84,3.92,4.96],GO=-.1,STOP=1.5,OFFER=6.45,DATE=8.52,FOOT=9.95,PROG=10.37,CTA=13.04,DUR=16, cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), prog=(t,a,d)=>cl((t-a)/d);
+const VO=.25,WT=[.36,.48,.8,1.04,1.52,1.68,2.04],LT=[2.84,3.92,4.96],GO=-.1,STOP=1.5,OFFER=6.45,DATE=7.8,FOOT=9.95,PROG=10.37,CTA=13.04,DUR=16,CLOSE=7.35,MOUTH=[608,625],ICON=[[690,742],[820,706],[950,742]],lid=document.querySelector('#lid'),icons=[...document.querySelector('#icons').children], cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), prog=(t,a,d)=>cl((t-a)/d);
 const out=p=>1-(1-p)**3, back=p=>p<=0?0:p>=1?1:1+2.7*(p-1)**3+1.7*(p-1)**2;
 const el=q=>[...document.querySelectorAll(q)];
 const words=el('h1 u'),lines=el('.support u'),girl=$('.girl'),badge=$('.badge'),date=$('.badge i'),train=$('#train'),gift=$('#gift'),wheels=el('#wheels g'),foot=$('#foot'),logo=$('.logo'),cta=$('.cta'),small=$('.small'),smoke=$('#smoke'),bunt=$('#back');
@@ -151,7 +162,15 @@ window.seek=t=>{
   // girl pops in, then a small happy hop
   const g=prog(t,-.2,.45),hop=t>.4?Math.abs(Math.sin((t-.4)*3.1))*14*(t>STOP&&t<STOP+1.1?2:1):0;
   girl.style.opacity=g>0?1:0;girl.style.transform=`translateY(${-hop}px) scale(${back(g)}) rotate(${Math.sin(t*3.1)*1.6}deg)`;
-  lines.forEach((l,i)=>pop(l,t,VO+LT[i]-.06,.34));
+  // the box opens, each phrase and its icon fly out of it, then the lid shuts
+  const open=back(prog(t,VO+LT[0]-.42,.4))*(1-out(prog(t,CLOSE,.3)));
+  lid.setAttribute('transform',`rotate(${-72*open} 420 884)`);
+  lines.forEach((l,i)=>{const p=prog(t,VO+LT[i]-.08,.75),e=out(p),up=Math.sin(Math.PI*p);
+    const dx=MOUTH[0]-(l.offsetLeft+l.offsetWidth/2),dy=MOUTH[1]-(326+l.offsetHeight/2);
+    l.style.opacity=p>0?1:0;l.style.transform=`translate(${dx*(1-e)}px,${dy*(1-e)+up*26}px) scale(${.15+.85*e+up*.7})`});
+  icons.forEach((c,i)=>{const p=prog(t,VO+LT[i]+.22,.5),e=out(p),gone=out(prog(t,6.2+i*.06,.28)),sx=608;
+    const X=sx+(ICON[i][0]-sx)*e,Y=898+(ICON[i][1]-898)*e-Math.sin(Math.PI*p)*70+Math.sin(t*3+i*2)*7*e;
+    c.setAttribute('transform',`translate(${X} ${Y}) rotate(${Math.sin(t*2.4+i)*8}) scale(${p>0?Math.max(0,e*(1-gone)):0})`)});
   // train rolls in from the left and stops
   const x=-1080*(1-out(prog(t,GO,STOP-GO)));
   const moving=t>GO&&t<STOP;
@@ -161,9 +180,10 @@ window.seek=t=>{
   gift.setAttribute('transform',`rotate(${k*9+idle} 526 1008) translate(0 ${-Math.abs(k)*26-LT.reduce((m,c)=>{const p=prog(t,VO+c,.4);return m+Math.sin(p*Math.PI)*24},0)})`);
   smoke.innerHTML=[...Array(30)].map((_,i)=>{const b=GO+i*.55,a=t-b;if(a<0||a>1.5)return'';const bx=-1080*(1-out(prog(b,GO,STOP-GO)))-x;return`<circle cx="${935+bx/.84-a*34}" cy="${838-a*62}" r="${10+a*20}" opacity="${.95*(1-a/1.5)}"/>`}).join('');
   // offer lands like a stamp
-  const b=prog(t,VO+OFFER-.06,.32);badge.style.opacity=b>0?cl(b*4):0;
-  const beat=t>7.2?1+.022*Math.max(0,Math.sin((t-7.2)*3.4)):1;
-  badge.style.transform=`rotate(${2-8*(1-out(b))}deg) scale(${(1.4-.4*out(b))*beat})`;
+  // the offer is the last thing out of the box
+  const b=prog(t,VO+OFFER-.1,.6),be=out(b);badge.style.opacity=b>0?1:0;
+  const beat=t>7.9?1+.022*Math.max(0,Math.sin((t-7.9)*3.4)):1;
+  badge.style.transform=`translate(${(MOUTH[0]-731)*(1-be)}px,${(MOUTH[1]-461)*(1-be)}px) rotate(${2-14*(1-be)}deg) scale(${(.08+.92*be+Math.sin(Math.PI*b)*.14)*beat})`;
   date.style.transform=`translateY(${60*(1-out(prog(t,VO+DATE-.1,.35)))}px)`;
   foot.style.transform=`translateY(${640*(1-out(prog(t,FOOT,.5)))}px)`;
   pop(logo,t,FOOT+.35);
