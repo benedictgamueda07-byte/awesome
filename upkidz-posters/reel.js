@@ -11,7 +11,7 @@ const smoke=(t,cx,cy,trainX,k=1,from=-.4,every=.5)=>{let s='';for(let b=from;b<t
 const swing=t=>$('#bunt').setAttribute('transform',`rotate(${Math.sin(t*2)*.5} 540 0)`);
 window.start=()=>{const q=new URLSearchParams(location.search);if(q.has('t'))return seek(+q.get('t'));
   document.documentElement.style.background='#0e1628';document.body.style.cssText='width:auto;height:100vh';
-  const fit=()=>{const k=Math.min(innerWidth,innerHeight)/1080;$('#poster').style.cssText=`transform-origin:0 0;transform:scale(${k});margin-left:${(innerWidth-1080*k)/2}px`};fit();addEventListener('resize',fit);
+  const fit=()=>{const k=Math.min(innerWidth/1080,innerHeight/(window.H||1080));$('#poster').style.cssText=`transform-origin:0 0;transform:scale(${k});margin-left:${(innerWidth-1080*k)/2}px`};fit();addEventListener('resize',fit);
   const au=new Audio(AUDIO),h=document.createElement('div');h.textContent='TAP TO PLAY WITH SOUND';h.style.cssText='position:fixed;left:50%;top:45%;transform:translateX(-50%);background:#14213d;color:#fff;font:700 16px Pop;padding:14px 22px;border-radius:30px;white-space:nowrap;pointer-events:none';document.body.append(h);
   let s0=null;document.onclick=()=>{h.remove();au.pause();au.currentTime=0;s0=performance.now();setTimeout(()=>au.play(),VO*1000)};
   (function f(n){let t=s0===null?DUR:Math.min((n-s0)/1000,DUR);if(s0!==null&&!au.paused&&au.currentTime>0)t=au.currentTime+VO;seek(t);requestAnimationFrame(f)})(performance.now())};
