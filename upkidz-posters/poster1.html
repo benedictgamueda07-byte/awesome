@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UpKidz Early Bird Poster 1</title>
+<style>
+@font-face{font-family:Lilita;src:url(fonts/lilita-one-latin-400-normal.woff2)}
+@font-face{font-family:Pop;font-weight:700;src:url(fonts/poppins-latin-700-normal.woff2)}
+@font-face{font-family:Pop;font-weight:600;src:url(fonts/poppins-latin-600-normal.woff2)}
+:root{--orange:#FF6410;--blue:#139fd4;--navy:#14213d;--yellow:#ffc926;--paper:#d9f0fa}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1350px;overflow:hidden}
+#poster{position:relative;width:1080px;height:1350px;overflow:hidden;background:var(--paper);font-family:Pop;font-weight:700;color:var(--navy)}
+#poster>*{position:absolute}
+.dots{inset:0;background:radial-gradient(#139fd426 3px,transparent 3.5px) 0 0/26px 26px}
+svg.layer{left:0;top:0;width:1080px;height:1350px}
+h1{left:0;width:1080px;top:138px;text-align:center;font:400 126px/116px Lilita;color:var(--navy)}
+h1 b{font-weight:400;color:var(--orange)}
+h1 span{display:block;paint-order:stroke;-webkit-text-stroke:18px #fff;filter:drop-shadow(0 5px 0 #14213d22)}
+.support{left:0;width:1080px;top:499px;text-align:center;font-size:36px;line-height:1.3}
+.girl{left:62px;top:596px;height:530px;filter:drop-shadow(0 8px 6px #14213d40)}
+.badge{left:424px;top:566px;width:606px;height:182px;border-radius:40px;background:var(--orange);border:11px solid #fff;color:#fff;text-align:center;transform:rotate(2deg);box-shadow:0 8px 14px #14213d40;overflow:hidden}
+.badge em{display:block;font:400 90px/100px Lilita;white-space:nowrap;padding-top:2px}
+.badge i{position:absolute;left:0;right:0;bottom:0;height:58px;background:var(--yellow);color:var(--navy);font:700 34px/58px Pop}
+/* Neither brand font has a peso sign, so it is drawn from the letter P. */
+.peso{position:relative;display:inline-block;margin:0 .07em 0 .06em}
+.peso::before,.peso::after{content:"";position:absolute;left:-.05em;right:-.05em;height:.055em;background:currentColor}
+.peso::before{top:.38em}.peso::after{top:.5em}
+.foot{left:0;width:1080px;top:1168px;height:182px}
+.logo{left:54px;top:1194px;width:330px;height:118px;border:4px dashed var(--navy);border-radius:22px;display:grid;place-items:center;font-size:26px;background:#ffffffb0}
+.cta{right:54px;top:1186px;width:560px;height:88px;border-radius:44px;background:var(--yellow);display:grid;place-items:center;font:400 54px/1 Lilita;border:6px solid #fff}
+.small{right:54px;width:560px;top:1284px;text-align:center;font-size:24px;line-height:1.2}
+</style>
+</head>
+<body>
+<div id="poster">
+  <div class="dots"></div>
+  <svg class="layer" viewBox="0 0 1080 1350" id="back"></svg>
+  <h1><span>A <b>GIFT</b> THAT</span><span>GROWS WITH</span><span>YOUR CHILD</span></h1>
+  <p class="support">More confidence. New friends. Happy learning.</p>
+
+  <svg class="layer" viewBox="0 0 1080 1350">
+    <defs>
+      <pattern id="ht" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.4" fill="#14213d" opacity=".12"/></pattern>
+      <filter id="stk" x="-10%" y="-10%" width="120%" height="125%">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="10" result="d"/>
+        <feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="w"/>
+        <feDropShadow in="w" dx="0" dy="7" stdDeviation="5" flood-color="#14213d" flood-opacity=".28" result="ws"/>
+        <feMerge><feMergeNode in="ws"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <!-- rails -->
+    <g>
+      <g fill="#b9793f" id="ties"></g>
+      <rect x="0" y="1106" width="1080" height="11" fill="#14213d"/>
+    </g>
+    <g filter="url(#stk)">
+      <!-- wagon with gift -->
+      <rect x="640" y="1040" width="60" height="14" fill="#14213d"/>
+      <g>
+        <rect x="428" y="858" width="196" height="150" rx="12" fill="#ffc926"/>
+        <rect x="414" y="836" width="224" height="50" rx="12" fill="#ffd95e"/>
+        <rect x="504" y="836" width="44" height="172" fill="#FF6410"/>
+        <path d="M526 836C470 836 440 800 462 776C486 752 522 796 526 836C530 796 566 752 590 776C612 800 582 836 526 836Z" fill="#FF6410"/>
+        <path d="M518 822C490 818 472 800 480 792C490 784 510 802 518 822ZM534 822C562 818 580 800 572 792C562 784 542 802 534 822Z" fill="#c9480a"/>
+        <circle cx="526" cy="830" r="15" fill="#ff8a47"/>
+      </g>
+      <path d="M396 968H656L638 1066H414Z" fill="#139fd4"/>
+      <rect x="386" y="956" width="280" height="24" rx="12" fill="#0e7fab"/>
+      <!-- engine -->
+      <rect x="696" y="842" width="150" height="216" rx="16" fill="#FF6410"/>
+      <rect x="678" y="826" width="186" height="32" rx="16" fill="#14213d"/>
+      <rect x="720" y="882" width="100" height="78" rx="14" fill="#d9f0fa"/>
+      <path d="M730 950L770 890H790L750 950Z" fill="#fff"/>
+      <rect x="830" y="924" width="164" height="134" rx="40" fill="#FF6410"/>
+      <rect x="830" y="924" width="80" height="134" fill="#FF6410"/>
+      <rect x="884" y="924" width="18" height="134" fill="#ffc926"/>
+      <path d="M912 926L904 866H966L958 926Z" fill="#14213d"/>
+      <rect x="894" y="850" width="82" height="24" rx="12" fill="#ffc926"/>
+      <circle cx="990" cy="972" r="21" fill="#ffc926"/><circle cx="990" cy="972" r="11" fill="#fff"/>
+      <path d="M984 1032H1008L1038 1092H984Z" fill="#14213d"/>
+      <rect x="690" y="1042" width="306" height="28" rx="10" fill="#14213d"/>
+      <g id="wheels"></g>
+    </g>
+    <path d="M396 968H656L638 1066H414Z" fill="url(#ht)"/>
+    <rect x="696" y="858" width="150" height="184" fill="url(#ht)"/>
+  </svg>
+
+  <img class="girl" src="assets/girl_happy.png" alt="">
+  <div class="badge"><em>SAVE <span class="peso">P</span>3,000</em><i>Sign up by December 31</i></div>
+  <svg class="layer" viewBox="0 0 1080 1350" id="front"></svg>
+  <div class="logo">UPKIDZ LOGO HERE</div>
+  <div class="cta">MESSAGE US NOW</div>
+  <p class="small">PlayTrack Programs, ages 2 to 4<br>Classes start in February 2027</p>
+</div>
+<script>
+const $=s=>document.querySelector(s),C=['#FF6410','#ffc926','#139fd4','#14213d'];
+// bunting
+let b='';const y=x=>6+46*(1-((x-540)/540)**2);
+for(let i=0;i<14;i++){const x=i*80-14,m=x+34;b+=`<path d="M${x} ${y(x)}L${x+68} ${y(x+68)}L${m} ${y(m)+52}Z" fill="${C[i%4]}" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`}
+let p='M-20 '+y(-20);for(let x=0;x<=1100;x+=20)p+=`L${x} ${y(x)}`;
+b+=`<path d="${p}" fill="none" stroke="#14213d" stroke-width="5"/>`;
+$('#back').innerHTML=b;
+let t='';for(let x=-10;x<1080;x+=58)t+=`<rect x="${x}" y="1112" width="34" height="18" rx="4"/>`;$('#ties').innerHTML=t;
+$('#wheels').innerHTML=[[456,28],[596,28],[738,34],[828,34],[922,28]].map(([x,r])=>`<circle cx="${x}" cy="${1106-r}" r="${r}" fill="#14213d"/><circle cx="${x}" cy="${1106-r}" r="${r*.55}" fill="#ffc926"/><circle cx="${x}" cy="${1106-r}" r="${r*.2}" fill="#14213d"/>`).join('');
+// torn footer, fixed pseudo-random edge
+const edge=(o,k)=>{let d='';for(let x=0;x<=1080;x+=18)d+=`L${x} ${o+Math.sin(x*k)*5+Math.sin(x*.21+k*90)*5}`;return d};
+$('#front').innerHTML=`<path d="M0 1350${edge(1146,.047)}L1080 1350Z" fill="#fff"/><path d="M0 1350${edge(1160,.061)}L1080 1350Z" fill="#139fd4"/>
+<g transform="translate(716 822) rotate(0)"></g>`;
+</script>
+</body>
+</html>
