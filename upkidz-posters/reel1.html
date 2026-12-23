@@ -139,7 +139,7 @@ $('#front').innerHTML=`<path d="M-20 1790L-20 1146${edge(1146,.047)}L1100 1146L1
 
 // ---------- animation ----------
 // Cue times come from the VO word timings; the VO starts at VO seconds.
-const VO=.25,WT=[.36,.48,.8,1.04,1.52,1.68,2.04],LT=[2.84,3.92,4.96],GO=3.9,STOP=6.2,OFFER=6.45,DATE=8.52,FOOT=9.95,PROG=10.37,CTA=13.04,DUR=16, cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), prog=(t,a,d)=>cl((t-a)/d);
+const VO=.25,WT=[.36,.48,.8,1.04,1.52,1.68,2.04],LT=[2.84,3.92,4.96],GO=-.1,STOP=1.5,OFFER=6.45,DATE=8.52,FOOT=9.95,PROG=10.37,CTA=13.04,DUR=16, cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), prog=(t,a,d)=>cl((t-a)/d);
 const out=p=>1-(1-p)**3, back=p=>p<=0?0:p>=1?1:1+2.7*(p-1)**3+1.7*(p-1)**2;
 const el=q=>[...document.querySelectorAll(q)];
 const words=el('h1 u'),lines=el('.support u'),girl=$('.girl'),badge=$('.badge'),date=$('.badge i'),train=$('#train'),gift=$('#gift'),wheels=el('#wheels g'),foot=$('#foot'),logo=$('.logo'),cta=$('.cta'),small=$('.small'),smoke=$('#smoke'),bunt=$('#back');
@@ -158,8 +158,8 @@ window.seek=t=>{
   train.setAttribute('transform',`translate(${x} ${moving?Math.sin(t*38)*1.6:0}) translate(1040 1106) scale(.84) translate(-1040 -1106)`);
   wheels.forEach((w,i)=>w.setAttribute('transform',`rotate(${x/.84/W[i][1]*57.3} ${W[i][0]} ${1106-W[i][1]})`));
   const j=t-STOP,k=j>0?Math.exp(-j*3)*Math.sin(j*14):0,idle=t>8?Math.sin((t-8)*9)*Math.max(0,Math.sin((t-8)*2.1))*2.2:0;
-  gift.setAttribute('transform',`rotate(${k*9+idle} 526 1008) translate(0 ${-Math.abs(k)*26})`);
-  smoke.innerHTML=[...Array(22)].map((_,i)=>{const b=GO+i*.55,a=t-b;if(a<0||a>1.5)return'';const bx=-1080*(1-out(prog(b,GO,STOP-GO)))-x;return`<circle cx="${935+bx/.84-a*34}" cy="${838-a*62}" r="${10+a*20}" opacity="${.95*(1-a/1.5)}"/>`}).join('');
+  gift.setAttribute('transform',`rotate(${k*9+idle} 526 1008) translate(0 ${-Math.abs(k)*26-LT.reduce((m,c)=>{const p=prog(t,VO+c,.4);return m+Math.sin(p*Math.PI)*24},0)})`);
+  smoke.innerHTML=[...Array(30)].map((_,i)=>{const b=GO+i*.55,a=t-b;if(a<0||a>1.5)return'';const bx=-1080*(1-out(prog(b,GO,STOP-GO)))-x;return`<circle cx="${935+bx/.84-a*34}" cy="${838-a*62}" r="${10+a*20}" opacity="${.95*(1-a/1.5)}"/>`}).join('');
   // offer lands like a stamp
   const b=prog(t,VO+OFFER-.06,.32);badge.style.opacity=b>0?cl(b*4):0;
   const beat=t>7.2?1+.022*Math.max(0,Math.sin((t-7.2)*3.4)):1;
