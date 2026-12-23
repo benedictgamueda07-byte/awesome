@@ -132,44 +132,47 @@ $('#front').innerHTML=`<path d="M-20 1790L-20 1146${edge(1146,.047)}L1100 1146L1
 <g transform="translate(716 822) rotate(0)"></g>`;
 
 // ---------- animation ----------
-const DUR=10, cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), prog=(t,a,d)=>cl((t-a)/d);
+// Cue times come from the VO word timings; the VO starts at VO seconds.
+const VO=.25,WT=[.36,.48,.8,1.04,1.52,1.68,2.04],LT=[2.84,3.92,4.96],GO=3.9,STOP=6.2,OFFER=6.45,DATE=8.52,FOOT=9.95,PROG=10.37,CTA=13.04,DUR=16, cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), prog=(t,a,d)=>cl((t-a)/d);
 const out=p=>1-(1-p)**3, back=p=>p<=0?0:p>=1?1:1+2.7*(p-1)**3+1.7*(p-1)**2;
 const el=q=>[...document.querySelectorAll(q)];
 const words=el('h1 u'),lines=el('.support u'),girl=$('.girl'),badge=$('.badge'),date=$('.badge i'),train=$('#train'),gift=$('#gift'),wheels=el('#wheels g'),foot=$('#foot'),logo=$('.logo'),cta=$('.cta'),small=$('.small'),smoke=$('#smoke'),bunt=$('#back');
 bunt.style.transformOrigin='540px 0';girl.style.transformOrigin='58% 100%';
 const pop=(e,t,a,d=.4,extra='')=>{const p=prog(t,a,d);e.style.opacity=p>0?1:0;e.style.transform=`scale(${back(p)}) ${extra}`};
-const STOP=4.7;
 window.seek=t=>{
   bunt.style.transform=`translateY(${-150*(1-out(prog(t,-.25,.6)))}px) rotate(${Math.sin(t*2)*.5}deg)`;
-  words.forEach((w,i)=>pop(w,t,-.08+i*.17,.34));
+  words.forEach((w,i)=>pop(w,t,VO+WT[i]-.06,.3));
   // girl pops in, then a small happy hop
-  const g=prog(t,1.35,.45),hop=t>1.9?Math.abs(Math.sin((t-1.9)*3.1))*14*(t>STOP&&t<STOP+1.1?2:1):0;
+  const g=prog(t,-.2,.45),hop=t>.4?Math.abs(Math.sin((t-.4)*3.1))*14*(t>STOP&&t<STOP+1.1?2:1):0;
   girl.style.opacity=g>0?1:0;girl.style.transform=`translateY(${-hop}px) scale(${back(g)}) rotate(${Math.sin(t*3.1)*1.6}deg)`;
-  lines.forEach((l,i)=>pop(l,t,1.9+i*.42,.36));
+  lines.forEach((l,i)=>pop(l,t,VO+LT[i]-.06,.34));
   // train rolls in from the left and stops
-  const x=-1080*(1-out(prog(t,3,STOP-3)));
-  const moving=t>3&&t<STOP;
+  const x=-1080*(1-out(prog(t,GO,STOP-GO)));
+  const moving=t>GO&&t<STOP;
   train.setAttribute('transform',`translate(${x} ${moving?Math.sin(t*38)*1.6:0})`);
   wheels.forEach((w,i)=>w.setAttribute('transform',`rotate(${x/W[i][1]*57.3} ${W[i][0]} ${1106-W[i][1]})`));
-  const j=t-STOP,k=j>0?Math.exp(-j*3)*Math.sin(j*14):0,idle=t>7?Math.sin((t-7)*9)*Math.max(0,Math.sin((t-7)*2.1))*2.2:0;
+  const j=t-STOP,k=j>0?Math.exp(-j*3)*Math.sin(j*14):0,idle=t>8?Math.sin((t-8)*9)*Math.max(0,Math.sin((t-8)*2.1))*2.2:0;
   gift.setAttribute('transform',`rotate(${k*9+idle} 526 1008) translate(0 ${-Math.abs(k)*26})`);
-  smoke.innerHTML=[...Array(12)].map((_,i)=>{const b=3+i*.55,a=t-b;if(a<0||a>1.5)return'';const bx=-1080*(1-out(prog(b,3,STOP-3)))-x;return`<circle cx="${935+bx-a*34}" cy="${838-a*62}" r="${10+a*20}" opacity="${.95*(1-a/1.5)}"/>`}).join('');
+  smoke.innerHTML=[...Array(22)].map((_,i)=>{const b=GO+i*.55,a=t-b;if(a<0||a>1.5)return'';const bx=-1080*(1-out(prog(b,GO,STOP-GO)))-x;return`<circle cx="${935+bx-a*34}" cy="${838-a*62}" r="${10+a*20}" opacity="${.95*(1-a/1.5)}"/>`}).join('');
   // offer lands like a stamp
-  const b=prog(t,5,.32);badge.style.opacity=b>0?cl(b*4):0;
-  const beat=t>5.6?1+.022*Math.max(0,Math.sin((t-5.6)*3.4)):1;
-  badge.style.transform=`rotate(${2-8*(1-out(b))}deg) scale(${(2.1-1.1*out(b))*beat})`;
-  date.style.transform=`translateY(${60*(1-out(prog(t,5.5,.35)))}px)`;
-  foot.style.transform=`translateY(${640*(1-out(prog(t,6.1,.55)))}px)`;
-  pop(logo,t,6.5);
-  pop(cta,t,6.85,.4,t>7.4?`scale(${1+.045*Math.max(0,Math.sin((t-7.4)*5))})`:'');
-  small.style.opacity=prog(t,7.2,.4);
+  const b=prog(t,VO+OFFER-.06,.32);badge.style.opacity=b>0?cl(b*4):0;
+  const beat=t>7.2?1+.022*Math.max(0,Math.sin((t-7.2)*3.4)):1;
+  badge.style.transform=`rotate(${2-8*(1-out(b))}deg) scale(${(1.4-.4*out(b))*beat})`;
+  date.style.transform=`translateY(${60*(1-out(prog(t,VO+DATE-.1,.35)))}px)`;
+  foot.style.transform=`translateY(${640*(1-out(prog(t,FOOT,.5)))}px)`;
+  pop(logo,t,FOOT+.35);
+  pop(cta,t,VO+CTA-.1,.36,t>13.7?`scale(${1+.05*Math.max(0,Math.sin((t-13.7)*5))})`:'');
+  small.style.opacity=prog(t,VO+PROG,.35);
 };
 const q=new URLSearchParams(location.search);
 if(q.has('t')){window.seek(+q.get('t'))}else{
   const fit=()=>{const k=Math.min(innerWidth/1080,innerHeight/1920);$('#poster').style.cssText=`transform:scale(${k});margin-left:${(innerWidth-1080*k)/2}px`};
-  fit();addEventListener('resize',fit);let s0=performance.now();
-  $('#poster').onclick=()=>s0=performance.now();
-  (function f(n){window.seek(((n-s0)/1000%DUR+DUR)%DUR);requestAnimationFrame(f)})(s0);
+  fit();addEventListener('resize',fit);
+  const au=new Audio('audio/reel1_vo.mp3'),hint=document.createElement('div');
+  hint.textContent='TAP TO PLAY WITH SOUND';hint.style.cssText='position:fixed;left:50%;bottom:7%;transform:translateX(-50%);background:#14213d;color:#fff;font:700 16px Pop;padding:12px 20px;border-radius:30px;white-space:nowrap;pointer-events:none';
+  document.body.append(hint);let s0=null;
+  document.onclick=()=>{hint.remove();au.pause();au.currentTime=0;s0=performance.now();setTimeout(()=>au.play(),VO*1000)};
+  (function f(n){let t=s0===null?DUR-.5:Math.min((n-s0)/1000,DUR);if(s0!==null&&!au.paused&&au.currentTime>0)t=au.currentTime+VO;window.seek(t);requestAnimationFrame(f)})(performance.now());
 }
 </script>
 </body>
