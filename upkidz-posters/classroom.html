@@ -14,8 +14,8 @@ body,#poster{height:1920px}
 .logo img{width:286px}
 #card{inset:0;background:linear-gradient(#bfe6f7,#e6f6fc 60%,#fff6dc)}
 #card svg{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible}
-.ph{width:380px;height:510px;border:14px solid #fff;border-radius:34px;box-shadow:0 12px 20px #14213d44;overflow:hidden;background:#fff}
-.ph canvas{display:block;border-radius:20px}
+.kid{height:900px;top:760px;transform-origin:50% 100%}
+#boy{left:60px}#girl{right:60px}
 .pill{font:400 70px/1 Lilita;background:var(--navy);color:var(--yellow);padding:24px 40px;border-radius:60px;white-space:nowrap;box-shadow:0 7px 12px #14213d33}
 #who{font:700 52px/1 Pop;color:#fff}
 #cta{background:var(--orange);color:#fff;font-size:100px;padding:30px 52px;border-radius:80px;border:8px solid #fff}
@@ -23,15 +23,14 @@ body,#poster{height:1920px}
 </style></head><body><div id="poster">
 <canvas id="v" width="1080" height="1920"></canvas><div id="shade"></div>
 <div id="card"><svg id="back"></svg><svg id="front"></svg></div>
-<div class="ph"><canvas width="352" height="482"></canvas></div>
-<div class="ph"><canvas width="352" height="482"></canvas></div>
-<div class="ph"><canvas width="352" height="482"></canvas></div>
+<img class="kid" id="boy" src="assets/boy_cheer.png" alt="">
+<img class="kid" id="girl" src="assets/girl_happy.png" alt="">
 <div class="c" style="top:280px"><span class="h cap" style="font-size:128px;line-height:122px">STILL THINKING<b>ABOUT IT?</b></span></div>
 <div class="c" style="top:280px"><span class="h cap" style="font-size:134px;line-height:128px">COME<b>LOOK INSIDE!</b></span></div>
 <div class="c" style="top:280px"><span class="h cap">A TEACHER WHO<b>PLAYS WITH THEM</b></span></div>
 <div class="c" style="top:280px"><span class="h cap">A TEACHER WHO<b>CHEERS THEM ON</b></span></div>
 <div class="c" style="top:1080px"><span class="h cap" style="font-size:150px;line-height:130px">NEW FRIENDS</span></div>
-<div class="c" style="top:290px"><span class="h cap o" style="font-size:140px;line-height:130px;color:var(--orange)">TO LAUGH WITH</span></div>
+<div class="c" style="top:1080px"><span class="h cap o" style="font-size:128px;line-height:130px;color:var(--orange)">TO LAUGH WITH</span></div>
 <div class="c" style="top:930px"><span class="h cap" style="font-size:130px;line-height:122px">LITTLE HANDS<b>NEW THINGS</b></span></div>
 <div class="c" style="top:280px"><span class="h cap" style="font-size:134px;line-height:126px">IT LOOKS<b>LIKE PLAY</b></span></div>
 <div class="c" style="top:280px"><span class="h cap" style="font-size:120px;line-height:116px">THERE’S<b>LEARNING IN IT</b></span></div>
@@ -45,16 +44,14 @@ body,#poster{height:1920px}
 window.H=1920;$('#back').innerHTML=defs+`<g id="bunt">${bunting()}</g>`;$('#front').innerHTML='';
 const VO=.25,DUR=22.5,AUDIO='audio/classroom_mix.mp3',STEP=window.MEDIA?2:1,CARD=15.3,END=VO+17.75;
 // clip: [start, end, speed]; frame counts in LEN. Cue times come from the VO word timings.
-const LEN={a2:45,b:45,c:60,d:48,e:32,f:32,g2:48,h:30,i:28,j:57,k2:43};
-const CUT=[['a2',0,1.85,.78],['b',1.85,3.28,1],['c',3.28,4.85,1],['d',4.85,6.32,1],['e',6.32,7.3,1],['f',7.3,8.18,1],['g2',8.18,10.42,.68],['h',10.42,11.2,1],['i',11.2,11.95,1],['j',11.95,13.68,1],['k2',13.68,15.5,.8]];
+const LEN={a2:45,b:45,c:60,d:48,e2:50,g2:48,h:30,i:28,j:57,k2:43};
+const CUT=[['a2',0,1.85,.78],['b',1.85,3.28,1],['c',3.28,4.85,1],['d',4.85,6.32,1],['e2',6.32,8.18,.9],['g2',8.18,10.42,.68],['h',10.42,11.2,1],['i',11.2,11.95,1],['j',11.95,13.68,1],['k2',13.68,15.5,.8]];
 const cache={},load=(c,f)=>{f=1+Math.floor(cl(f,0,LEN[c]-1)/STEP)*STEP;const k=c+'/'+String(f).padStart(3,'0');
   return cache[k]||(cache[k]=new Promise(r=>{const i=new Image();i.onload=()=>{cache[k].img=i;r(i)};i.src=window.MEDIA?MEDIA[k]:'media/'+k+'.jpg'}))};
 if(window.MEDIA)Object.keys(LEN).forEach(c=>{for(let f=0;f<LEN[c];f+=STEP)load(c,f)});
 const draw=async(cv,c,f,z,oy=.45)=>{const p=load(c,f),i=p.img||await p,x=cv.getContext('2d'),k=Math.max(cv.width/i.width,cv.height/i.height)*z,w=i.width*k,h=i.height*k;x.drawImage(i,(cv.width-w)/2,(cv.height-h)*oy,w,h)};
 const cap=$$('.cap'),T=[[-.4,1.75],[1.88,3.2],[3.34,4.75],[4.88,6.25],[6.42,7.22],[7.32,8.1],[8.26,10.35],[10.5,11.85],[12.05,13.6]];
 const WIPE=[[3.28,'#FF6410'],[6.32,'#139fd4'],[8.18,'#ffc926'],[10.42,'#FF6410'],[11.95,'#139fd4'],[13.68,'#ffc926'],[CARD,'#FF6410']];
-const ping=(f,n)=>{f%=2*n-2;return f<n?f:2*n-2-f};
-const PH=[['c',40,820,-7],['k2',350,770,3],['h',660,830,8]];
 window.seek=async t=>{
   swing(t);const jobs=[],s=CUT.find(c=>t<c[2])||CUT[10],on=t>=CARD;
   if(!on)jobs.push(draw($('#v'),s[0],(t-s[1])*30*s[3],1.02+.05*prog(t,s[1],s[2]-s[1])));
@@ -63,10 +60,10 @@ window.seek=async t=>{
   // the discount lands on the last classroom shot and stays for the card
   pop($('#off'),t,VO+13.75);if(t>VO+14.2)$('#off').style.transform=`rotate(-1.5deg) scale(${beat(t,VO+14.2,.03)})`;
   pop($('#who'),t,VO+15.15);
+  // the two kids bounce in big, then step down to make room for the date and the button
   const d=out(prog(t,END-.1,.5));
-  $$('.ph').forEach((e,i)=>{const [c,x,y,r]=PH[i],p=back(prog(t,CARD+.12+i*.12,.4));e.style.opacity=p>0?1:0;
-    e.style.left=x+'px';e.style.top=y+'px';e.style.transform=`translateY(${520*d+Math.sin(t*2.4+i*2)*7}px) rotate(${r+Math.sin(t*1.7+i)*1.2}deg) scale(${p})`;
-    if(p>0)jobs.push(draw(e.firstChild,c,ping(Math.floor((t-CARD)*24),Math.min(LEN[c],42)),1.02,.4))});
+  [['#boy',0],['#girl',1.5]].forEach(([q,f],i)=>{const e=$(q),p=back(prog(t,CARD+.15+i*.15,.4));e.style.opacity=p>0?1:0;
+    e.style.transform=`translateY(${240*d-Math.abs(Math.sin(t*4+f))*22}px) rotate(${Math.sin(t*4+f)*1.8}deg) scale(${p*(1-.28*d)})`});
   pop($('#by'),t,END,0,-1);pop($('#cta'),t,VO+19.72);if(t>VO+20.2)$('#cta').style.transform=`scale(${beat(t,VO+20.2)})`;
   // a coloured band sweeps across and hides each change of topic
   const w=WIPE.find(w=>Math.abs(t-w[0])<.18);
