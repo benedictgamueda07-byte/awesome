@@ -28,7 +28,7 @@ const row=(l,v,y,o,a,b)=>txt(`<div class="lab" style="top:${y}px">${l}</div><div
 txt=(h,a,b=99)=>`<div class="tx" data-a="${a}" data-b="${b}" style="left:0;top:0;width:1080px">${h}</div>`,P=[[3.6,5.05,7],[8.4,10.5,12.5],[12.55,13.8,15.35]];
 poster.innerHTML='<div class="ph" id="p0"><canvas width="1080" height="1920"></canvas></div><div class="ph" id="p1"><canvas width="1080" height="1920"></canvas></div><div id="shade" style="inset:0;background:linear-gradient(#14213dcc,#14213d99 34%,#14213d00 56%)"></div><img class="logo2" src="assets/upkidz_logo.png" alt="">'
 +txt('<div class="big" style="top:270px;color:#fff;font-size:150px;line-height:150px;letter-spacing:-7px">They’re<br>just<br>playing.</div>',-9,TURN)
-+txt('<div class="big" style="top:290px;line-height:170px">Look<br><span class="or" style="position:static">again.</span></div>',2.2,3.55)
++txt('<div class="big" style="top:290px;line-height:170px">Look<br><span class="or" style="position:static">again.</span></div>',2.32,3.55)
 +[['Play dough','Strong fingers'],['One box','Taking turns'],['Scissors','Focus']].map(([a,b],i)=>row('You see',a,260,'',P[i][0],P[i][2])+row('They’re practicing',b,452,'or',P[i][1],P[i][2])).join('')
 +row('What comes next','Holding',260,'',7.05,8.35)+txt('<div class="val or" style="top:436px">a pencil</div>',7.2,8.35)
 +'<div class="track" id="tr" style="top:672px"><i></i>'+[1.9,33.3,66.6,98.1].map(x=>`<b style="left:${x}%"></b>`).join('')+'</div>'
@@ -39,7 +39,7 @@ const draw=async(el,s,t,top,off,z,x,shift,rad)=>{const i=await load(s[0],Math.ro
   g.drawImage(i,-(1080*z-1080)*x,-off*1920*z,1080*z,1920*z);el.style.display='';el.style.height=1920-top+'px';el.style.transform=`translateY(${top+shift}px)`;el.style.borderRadius=`${rad}px ${rad}px 0 0`};
 window.seek=async t=>{
   const k=Math.max(0,SC.findIndex(s=>t<s[2])<0?5:SC.findIndex(s=>t<s[2])),s=SC[k],p=ease((t-s[1])/.55),jobs=[];
-  if(k===0){const q=ease((t-TURN)/.6);$('#p0').style.display='none';jobs.push(draw($('#p1'),s,t,740*q,.44*q,mix(1,1.12,q),mix(.5,.3,q),0,64*q));$('#shade').style.cssText+=`;opacity:${1-q};top:${740*q}px;border-radius:${64*q}px ${64*q}px 0 0`;$('.logo2').style.opacity=q}
+  if(k===0){const q=ease((t-TURN)/.6);$('#p0').style.display='none';jobs.push(draw($('#p1'),s,t,740*q,.44*q,mix(1,1.12,q),mix(.5,.3,q),0,64*q));$('#shade').style.cssText+=`;opacity:${1-q};top:${740*q}px;border-radius:${64*q}px ${64*q}px 0 0`;$('.logo2').style.opacity=cl((q-.45)*3)}
   else{$('#shade').style.opacity=0;$('.logo2').style.opacity=1;const o=SC[k-1];
     // the next photo slides up over the last one; the last scene lowers the old photo to make room
     if(p<1)jobs.push(draw($('#p0'),o,t,o[4],o[5],o[6],o[7],k===5?1180*p:0,64));else $('#p0').style.display='none';
