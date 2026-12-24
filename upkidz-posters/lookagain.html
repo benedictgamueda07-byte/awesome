@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>UpKidz Look Again scenes</title><link rel="stylesheet" href="shared.css">
+<html lang="en"><head><meta charset="utf-8"><title>UpKidz Look Again Reel</title><link rel="stylesheet" href="shared.css">
 <style>
-/* 1080 x 1920 stills, one per ?s=1..7. Words stay above y 1200; the app covers the bottom fifth. Photos live in media/, which is never committed: they show children. */
+/* 1080 x 1920. window.seek(t) draws any moment. Words stay above y 1200; the app covers the bottom fifth. Photos live in media/, which is never committed: they show children. */
 @font-face{font-family:Pop;font-weight:600;src:url(fonts/poppins-latin-600-normal.woff2)}
 body,#poster{height:1920px}
 #poster{background:linear-gradient(#fff,#eef8fd)}
 #poster *{position:absolute}
-.ph{left:0;width:1080px;bottom:0;background-repeat:no-repeat;box-shadow:0 -10px 40px #14213d22}
-.ph.r{border-radius:64px 64px 0 0}
+.ph{left:0;top:0;width:1080px;height:1920px;overflow:hidden;box-shadow:0 -10px 40px #14213d22}
+.ph canvas{left:0;top:0}
 .logo2{left:72px;top:128px;width:250px}
 .lab{left:76px;font:600 38px/1 Pop;color:#5b6b85}
 .val{left:72px;font:700 104px/1 Pop;letter-spacing:-4px;white-space:nowrap}
@@ -20,18 +20,34 @@ body,#poster{height:1920px}
 .btn{left:72px;width:620px;height:128px;border-radius:64px;background:var(--orange);color:#fff;font:700 58px/128px Pop;letter-spacing:-1px;text-align:center;box-shadow:0 12px 26px #FF641055}
 </style></head><body><div id="poster"></div>
 <script>
-const W=1080,ph=(n,top,off,z=1,x=.5)=>`<div class="ph ${top?'r':''}" style="height:${1920-top}px;background-image:url(media/look/${n}.jpg);background-size:${W*z}px auto;background-position:${-(W*z-W)*x}px ${-off*1920*z}px"></div>`,
-logo='<img class="logo2" src="assets/upkidz_logo.png" alt="">',
-track=(n,y)=>`<div class="track" style="top:${y}px"><i style="width:${[0,33.3,66.6,100][n]}%"></i>${[0,1,2,3].map(k=>`<b class="${k<n?'on':k==n?'now':''}" style="left:${[1.9,33.3,66.6,98.1][k]}%"></b>`).join('')}</div>`,
-row=(l,v,y,o='')=>`<div class="lab" style="top:${y}px">${l}</div><div class="val ${o}" style="top:${y+56}px">${v}</div>`,
-scene=(see,does,n,photo)=>photo+logo+row('You see',see,260)+row('They’re practicing',does,452,'or')+track(n,672);
-const S={
-1:ph(1,0,0)+'<div style="inset:0;background:linear-gradient(#14213dcc,#14213d99 34%,#14213d00 56%)"></div><div class="big" style="top:270px;color:#fff;font-size:150px;line-height:150px;letter-spacing:-7px">They’re<br>just<br>playing.</div>',
-2:ph(2,740,.44,1.12,.3)+logo+'<div class="big" style="top:290px;line-height:170px">Look<br><span class="or" style="position:static">again.</span></div>',
-3:scene('Play dough','Strong fingers',0,ph(3,740,.3)),
-4:ph(4,740,.07)+logo+row('What comes next','Holding',260)+'<div class="val or" style="top:436px">a pencil</div>'+track(1,672),
-5:scene('One box','Taking turns',2,ph(5,740,.37)),
-6:scene('Scissors','Focus',3,ph(6,740,.3)),
-7:ph(7,1060,.36,1.1,.6)+logo+'<div class="val" style="top:270px;font-size:128px;line-height:136px;letter-spacing:-6px">Every play<br>leads<br><span class="or" style="position:static">somewhere.</span></div><div class="lab" style="top:716px;font-size:42px;color:var(--navy)">PlayTrack Programs, ages 2 to 4</div><div class="btn" style="top:820px">MESSAGE US NOW</div>'};
-poster.innerHTML=S[+new URLSearchParams(location.search).get('s')||1];
+const $=q=>document.querySelector(q),DUR=21,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>1-Math.pow(1-cl(x),4),mix=(a,b,p)=>a+(b-a)*p;
+// Cue times come from the voice-over word timings plus its .25 s delay.
+// clip, start, end, frames, photo top, how far down the clip the crop starts, zoom, left-right position
+const SC=[['c1',0,3.55,126,740,.44,1.12,.3],['c2',3.55,7,147,740,.3,1,.5],['c3',7,8.35,66,740,.07,1,.5],['c4',8.35,12.5,133,740,.37,1,.5,8],['c5',12.5,15.35,93,740,.3,1,.5],['c6',15.35,21,167,1060,.36,1.1,.6]],TURN=2.1;
+const row=(l,v,y,o,a,b)=>txt(`<div class="lab" style="top:${y}px">${l}</div><div class="val ${o}" style="top:${y+56}px">${v}</div>`,a,b),
+txt=(h,a,b=99)=>`<div class="tx" data-a="${a}" data-b="${b}" style="left:0;top:0;width:1080px">${h}</div>`,P=[[3.6,5.05,7],[8.4,10.5,12.5],[12.55,13.8,15.35]];
+poster.innerHTML='<div class="ph" id="p0"><canvas width="1080" height="1920"></canvas></div><div class="ph" id="p1"><canvas width="1080" height="1920"></canvas></div><div id="shade" style="inset:0;background:linear-gradient(#14213dcc,#14213d99 34%,#14213d00 56%)"></div><img class="logo2" src="assets/upkidz_logo.png" alt="">'
++txt('<div class="big" style="top:270px;color:#fff;font-size:150px;line-height:150px;letter-spacing:-7px">They’re<br>just<br>playing.</div>',-9,TURN)
++txt('<div class="big" style="top:290px;line-height:170px">Look<br><span class="or" style="position:static">again.</span></div>',2.2,3.55)
++[['Play dough','Strong fingers'],['One box','Taking turns'],['Scissors','Focus']].map(([a,b],i)=>row('You see',a,260,'',P[i][0],P[i][2])+row('They’re practicing',b,452,'or',P[i][1],P[i][2])).join('')
++row('What comes next','Holding',260,'',7.05,8.35)+txt('<div class="val or" style="top:436px">a pencil</div>',7.2,8.35)
++'<div class="track" id="tr" style="top:672px"><i></i>'+[1.9,33.3,66.6,98.1].map(x=>`<b style="left:${x}%"></b>`).join('')+'</div>'
++txt('<div class="val" style="top:270px;font-size:128px;line-height:136px;letter-spacing:-6px">Every play<br>leads<br><span class="or" style="position:static">somewhere.</span></div>',15.4)
++txt('<div class="lab" style="top:716px;font-size:42px;color:var(--navy)">PlayTrack Programs, ages 2 to 4</div>',16.6)+txt('<div class="btn" id="cta" style="top:820px">MESSAGE US NOW</div>',18.2);
+const cache={},load=(c,f)=>{const k=c+'/'+String(f+1).padStart(3,'0');return cache[k]||(cache[k]=new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(Error(k));i.src='media/look/'+k+'.jpg'}))};
+const draw=async(el,s,t,top,off,z,x,shift,rad)=>{const i=await load(s[0],Math.round(cl((t-s[1])*30+(s[8]||0),0,s[3]-1))),g=el.firstChild.getContext('2d');z*=1+.03*cl((t-s[1])/(s[2]-s[1]));
+  g.drawImage(i,-(1080*z-1080)*x,-off*1920*z,1080*z,1920*z);el.style.display='';el.style.height=1920-top+'px';el.style.transform=`translateY(${top+shift}px)`;el.style.borderRadius=`${rad}px ${rad}px 0 0`};
+window.seek=async t=>{
+  const k=Math.max(0,SC.findIndex(s=>t<s[2])<0?5:SC.findIndex(s=>t<s[2])),s=SC[k],p=ease((t-s[1])/.55),jobs=[];
+  if(k===0){const q=ease((t-TURN)/.6);$('#p0').style.display='none';jobs.push(draw($('#p1'),s,t,740*q,.44*q,mix(1,1.12,q),mix(.5,.3,q),0,64*q));$('#shade').style.cssText+=`;opacity:${1-q};top:${740*q}px;border-radius:${64*q}px ${64*q}px 0 0`;$('.logo2').style.opacity=q}
+  else{$('#shade').style.opacity=0;$('.logo2').style.opacity=1;const o=SC[k-1];
+    // the next photo slides up over the last one; the last scene lowers the old photo to make room
+    if(p<1)jobs.push(draw($('#p0'),o,t,o[4],o[5],o[6],o[7],k===5?1180*p:0,64));else $('#p0').style.display='none';
+    jobs.push(draw($('#p1'),s,t,s[4],s[5],s[6],s[7],(1-p)*(1920-s[4]),64))}
+  document.querySelectorAll('.tx').forEach(e=>{const a=+e.dataset.a,b=+e.dataset.b,i=ease((t-a)/.45),o=cl((b-t)/.12);e.style.opacity=Math.min(i,o);e.style.transform=`translateY(${(1-i)*46}px)`});
+  const T=[3.6,7.05,8.4,12.55],n=T.filter(x=>t>=x).length-1,f=n<1?0:mix(n-1,n,ease((t-T[n])/.6));
+  $('#tr').style.opacity=Math.min(cl((t-3.6)/.3),cl((15.4-t)/.15));$('#tr i').style.width=f*33.33+'%';document.querySelectorAll('#tr b').forEach((b,i)=>b.className=i<f-.02&&i<n?'on':i<=f+.02?'now':'');
+  if(t>18.8)$('#cta').style.transform=`scale(${1+.025*Math.sin((t-18.8)*5)**2})`;
+  await Promise.all(jobs)};
+seek(+new URLSearchParams(location.search).get('t')||0);
 </script></body></html>

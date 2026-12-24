@@ -1,8 +1,8 @@
-// Usage: node render_reel.js reel2   ->  out/reel2_square.mp4 (1080 x 1080, 30 fps, with VO); gift, roadmap and classroom are 1080 x 1920
+// Usage: node render_reel.js reel2   ->  out/reel2_square.mp4 (1080 x 1080, 30 fps, with VO); gift, roadmap, classroom and lookagain are 1080 x 1920
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
-const NAME = process.argv[2] || 'reel1', FPS = 30, DUR = { reel1: 16, reel2: 16.5, reel3: 18, gift: 21, roadmap: 42.5, classroom: 22.5 }[NAME], TALL = ['gift', 'roadmap', 'classroom'].includes(NAME), VO = 0.25, WORKERS = 4, N = FPS * DUR;
+const NAME = process.argv[2] || 'reel1', FPS = 30, DUR = { reel1: 16, reel2: 16.5, reel3: 18, gift: 21, roadmap: 42.5, classroom: 22.5, lookagain: 21 }[NAME], TALL = ['gift', 'roadmap', 'classroom', 'lookagain'].includes(NAME), VO = 0.25, WORKERS = 4, N = FPS * DUR;
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-'));
   await Promise.all([...Array(WORKERS)].map(async (_, w) => {
