@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UpKidz Retargeting Poster</title><link rel="stylesheet" href="shared.css">
+<style>
+/* The classroom photo is read from media/, which is never committed. */
+#poster{background:linear-gradient(135deg,#d9f0fa,#eef9fd)}
+.sun{left:560px;top:-190px;width:760px;height:760px;border-radius:50%;background:var(--yellow)}
+.photo{left:574px;top:80px;width:470px;height:570px;border:16px solid #fff;border-radius:22px;transform:rotate(3deg);box-shadow:0 14px 26px #14213d40;overflow:hidden;background:#fff}
+.photo img{position:absolute;width:560px;left:-62px;top:-210px}
+.get{left:52px;top:392px;font:400 34px/1 Lilita;color:#fff;background:var(--navy);border-radius:30px;padding:13px 24px}
+.it{left:52px;width:478px;height:66px;border-radius:33px;background:#fff;box-shadow:0 5px 10px #14213d26;font-size:29px;line-height:66px;padding-left:80px;white-space:nowrap}
+.it svg{position:absolute;left:7px;top:7px;width:52px;height:52px}
+.price{left:34px;top:706px;width:1012px;height:150px;border-radius:30px;background:var(--orange);border:9px solid #fff;box-shadow:0 10px 18px #14213d33;transform:rotate(-1.2deg);color:#fff;font:400 114px/132px Lilita;white-space:nowrap;padding-left:24px}
+.price small{position:absolute;left:676px;top:20px;font:400 45px/46px Lilita;color:#fff;text-align:left}
+.price small b{font-weight:400;display:block;color:var(--yellow);font-size:50px}
+</style></head><body><div id="poster">
+<div class="sun"></div><div class="dots"></div><svg class="layer" id="back"></svg><svg class="layer" id="front"></svg>
+<div class="photo"><img src="media/c/013.jpg" alt=""></div>
+<div class="h o" style="left:48px;top:66px;font-size:104px">SAVE NOW</div>
+<div class="h" style="left:48px;top:172px;font-size:104px">START IN</div>
+<div class="h" style="left:48px;top:272px;font-size:104px">FEBRUARY</div>
+<div class="get">WHEN YOU SIGN UP, YOU GET</div>
+<div class="it" style="top:466px"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="26" fill="#139fd4"/><path d="M13 20L26 13L39 20L26 27Z" fill="#fff"/><path d="M18 25V33C22 37 30 37 34 33V25L26 29.500Z" fill="#fff"/></svg>Free trial class</div>
+<div class="it" style="top:544px"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="26" fill="#139fd4"/><rect x="15" y="13" width="22" height="27" rx="4" fill="#fff"/><path d="M20 27L24.500 31.500L32.500 22" stroke="#139fd4" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Free skills assessment</div>
+<div class="it" style="top:622px"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="26" fill="#139fd4"/><path d="M20 13L10 19L14 27L17 25V39H35V25L38 27L42 19L32 13C30 17 22 17 20 13Z" fill="#fff"/></svg>Uniform and learning kit</div>
+<div class="price"><span class="peso">P</span>3,000 OFF<small>until<b>December 31</b></small></div>
+<div class="logo"><img src="assets/upkidz_logo.png" alt="UpKidz"></div><div class="cta">MESSAGE US NOW</div>
+<p class="small" style="top:1002px;font-size:28px">6-month PlayTrack Programs, ages 2 to 4<br>Classes start February 2027</p>
+</div><script src="shared.js"></script><script>document.querySelector('#back').innerHTML=defs+`<g>${bunting()}</g>`;</script></body></html>

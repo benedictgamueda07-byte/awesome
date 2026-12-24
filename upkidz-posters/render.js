@@ -1,6 +1,6 @@
 // Usage: node render.js [names...]   (default: every poster)
 //   poster1         -> out/poster1.png         (4:5, 2160 x 2700)
-//   poster1_square, poster2, poster3 -> square (2160 x 2160)
+//   poster1_square, poster2, poster3, poster4 -> square (2160 x 2160)
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
