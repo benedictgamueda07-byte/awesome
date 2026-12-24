@@ -1,43 +1,37 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>UpKidz Look Again scenes</title><link rel="stylesheet" href="shared.css">
 <style>
-/* 1080 x 1920 stills, one per ?s=1..7. Words stay between y 250 and 1500. Photos live in media/, which is never committed: they show children. */
+/* 1080 x 1920 stills, one per ?s=1..7. Words stay above y 1200; the app covers the bottom fifth. Photos live in media/, which is never committed: they show children. */
+@font-face{font-family:Pop;font-weight:600;src:url(fonts/poppins-latin-600-normal.woff2)}
 body,#poster{height:1920px}
-svg.a{left:0;top:0;width:1080px;height:1920px;overflow:visible}
-.t{left:0;width:1080px;text-align:center;top:300px;font:400 150px/138px Lilita;paint-order:stroke;-webkit-text-stroke:30px #fff;filter:drop-shadow(0 6px 0 #14213d22)}
-.t b{font-weight:400;color:var(--orange);display:block}
-.lg{left:380px;top:150px;width:320px;background:#fff;border-radius:26px;padding:14px 20px;box-shadow:0 6px 10px #14213d33}
-.lg img{width:100%;display:block}
-.pol{background:#fff;padding:28px 28px 0;box-shadow:0 20px 36px #14213d44}
-.pol i{display:block;background-size:cover}
-.pol p{font:400 58px/104px Lilita;text-align:center}
-.tag{font:400 66px/1 Lilita;background:#fff;padding:24px 38px;border-radius:60px;box-shadow:0 8px 16px #14213d33;white-space:nowrap}
-.y{background:var(--yellow)}.bl{background:var(--blue);color:#fff}
-.cta{left:190px;right:auto;top:1330px;width:700px;height:140px;border-radius:80px;background:var(--orange);color:#fff;font-size:80px;border:9px solid #fff;box-shadow:0 8px 16px #14213d33}
-</style></head><body><div id="poster"><div class="dots"></div><svg class="a" id="bg" viewBox="0 0 1080 1920"></svg><div class="lg"><img src="assets/upkidz_logo.png" alt=""></div><div id="s" style="inset:0"></div></div>
+#poster{background:linear-gradient(#fff,#eef8fd)}
+#poster *{position:absolute}
+.ph{left:0;width:1080px;bottom:0;background-repeat:no-repeat;box-shadow:0 -10px 40px #14213d22}
+.ph.r{border-radius:64px 64px 0 0}
+.logo2{left:72px;top:128px;width:250px}
+.lab{left:76px;font:600 38px/1 Pop;color:#5b6b85}
+.val{left:72px;font:700 104px/1 Pop;letter-spacing:-4px;white-space:nowrap}
+.big{left:72px;font:700 168px/1 Pop;letter-spacing:-8px;white-space:nowrap}
+.or{color:var(--orange)}
+.track{left:76px;width:928px;height:10px;border-radius:5px;background:#d5e3ec}
+.track i{left:0;top:0;height:10px;border-radius:5px;background:var(--orange)}
+.track b{top:-13px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:#fff;border:8px solid #d5e3ec}
+.track b.on{border-color:var(--orange);background:var(--orange)}.track b.now{border-color:var(--orange)}
+.btn{left:72px;width:620px;height:128px;border-radius:64px;background:var(--orange);color:#fff;font:700 58px/128px Pop;letter-spacing:-1px;text-align:center;box-shadow:0 12px 26px #FF641055}
+</style></head><body><div id="poster"></div>
 <script>
-const C=['#FF6410','#ffc926','#139fd4','#fff'];let b='<path d="M-20 20Q540 170 1100 20" fill="none" stroke="#14213d" stroke-width="6"/>';
-for(let i=0;i<11;i++){const x=20+i*100,q=(x+20)/1120,y=20+2*q*(1-q)*150;b+=`<path d="M${x} ${y}h70l-35 82z" fill="${C[i%4]}"/>`}
-b+='<path d="M0 1920v-270l90-26 110 20 130-34 140 30 130-26 150 34 130-28 200 34v266z" fill="#fff"/><path d="M0 1920v-244l90-26 110 20 130-34 140 30 130-26 150 34 130-28 200 34v240z" fill="#139fd4"/>';
-bg.innerHTML=b;
-const T=(a,c,z='')=>`<div class="t" style="position:absolute;${z}">${a}<b>${c}</b></div>`,
-P=(n,x,y,w,h,r,cap,pos='50% 50%',size='cover')=>`<div class="pol" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;transform:rotate(${r}deg)"><i style="height:${h}px;background-image:url(media/look/${n}.jpg);background-position:${pos};background-size:${size}"></i><p>${cap}</p></div>`,
-G=(t,x,y,r,k='')=>`<div class="tag ${k}" style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${r}deg)">${t}</div>`,
-V=s=>`<svg class="a" style="position:absolute" viewBox="0 0 1080 1920">${s}</svg>`,
-tape=(x,y,r,c='#ffc926')=>`<rect x="${x}" y="${y}" width="230" height="66" fill="${c}" opacity=".88" transform="rotate(${r} ${x+115} ${y+33})"/>`,
-arr=(d,c='#FF6410')=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`,
-pencil=(x,y,r,k=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})" stroke="#fff" stroke-width="16" paint-order="stroke" stroke-linejoin="round"><path d="M0 0h70v250l-35 66-35-66z" fill="#ffc926"/><g stroke="none"><path d="M0 250h70l-35 66z" fill="#ffe3b8"/><path d="M23 294h24l-12 22z" fill="#14213d"/><path d="M0 0h70v42H0z" fill="#FF6410"/><path d="M35 46v200" stroke="#e6a800" stroke-width="7"/></g></g>`,
-dough=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M10 100Q-15 45 45 40Q80-15 135 25Q205 15 205 75Q215 95 200 110H20z" fill="#5fc34a" stroke="#fff" stroke-width="16" paint-order="stroke" stroke-linejoin="round"/><path d="M70 45q30-20 58 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="9" stroke-linecap="round"/></g>`,
-scis=(x,y,r,k=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})" stroke-linecap="round"><g stroke="#fff" stroke-width="44"><path d="M-12 0L165-46M-12-52L165-6"/></g><circle cx="-34" cy="12" r="30" fill="none" stroke="#fff" stroke-width="38"/><circle cx="-34" cy="-64" r="30" fill="none" stroke="#fff" stroke-width="38"/><g stroke="#7d8aa5" stroke-width="20"><path d="M-12 0L165-46M-12-52L165-6"/></g><circle cx="-34" cy="12" r="30" fill="none" stroke="#FF6410" stroke-width="18"/><circle cx="-34" cy="-64" r="30" fill="none" stroke="#FF6410" stroke-width="18"/></g>`,
-heart=(x,y,k,c)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M50 90C-30 35 10-15 50 20C90-15 130 35 50 90z" fill="${c}" stroke="#fff" stroke-width="14" paint-order="stroke"/>`;
+const W=1080,ph=(n,top,off,z=1,x=.5)=>`<div class="ph ${top?'r':''}" style="height:${1920-top}px;background-image:url(media/look/${n}.jpg);background-size:${W*z}px auto;background-position:${-(W*z-W)*x}px ${-off*1920*z}px"></div>`,
+logo='<img class="logo2" src="assets/upkidz_logo.png" alt="">',
+track=(n,y)=>`<div class="track" style="top:${y}px"><i style="width:${[0,33.3,66.6,100][n]}%"></i>${[0,1,2,3].map(k=>`<b class="${k<n?'on':k==n?'now':''}" style="left:${[1.9,33.3,66.6,98.1][k]}%"></b>`).join('')}</div>`,
+row=(l,v,y,o='')=>`<div class="lab" style="top:${y}px">${l}</div><div class="val ${o}" style="top:${y+56}px">${v}</div>`,
+scene=(see,does,n,photo)=>photo+logo+row('You see',see,260)+row('They’re practicing',does,452,'or')+track(n,672);
 const S={
-1:T('THEY’RE JUST','PLAYING')+P(1,140,640,800,800,-4,'Just a box of paper?','50% 88%')+V(tape(430,600,-6)),
-2:T('LOOK','AGAIN','font-size:190px;line-height:168px')+P(2,140,690,800,760,3,'Look closer','42% 96%')+V(tape(430,655,4,'#FF6410')+arr('M300 1130C240 1300 420 1420 620 1390C850 1350 860 1130 690 1070C540 1020 350 1040 290 1170')),
-3:T('PRESSING','PLAY DOUGH')+P(3,190,640,700,700,-3,'','62% 100%','150%')+V(tape(430,605,-5)+arr('M250 1440C250 1360 330 1290 440 1240M372 1246l70-8-22 66')+dough(780,560,1.05))+G('Strong fingers',90,1430,-3)+G('Focus',720,1420,4,'y'),
-4:T('READY FOR','A PENCIL')+P(4,190,640,700,700,3,'','40% 55%','125%')+V(tape(420,605,4,'#139fd4')+dough(90,1390,1.15)+arr('M390 1470C470 1410 590 1410 670 1460M612 1410l62 52-76 24')+pencil(870,1280,24,.85)),
-5:T('ONE BOX','MANY HANDS')+P(5,150,640,780,720,-3,'','55% 70%')+V(tape(430,605,-4)+heart(870,570,1.5,'#FF6410'))+G('Waiting',90,1420,-4)+G('Taking turns',500,1425,3,'y'),
-6:T('SNIP SNIP','FOCUS')+P(6,190,640,700,700,3,'','30% 75%','130%')+V(tape(430,605,5)+'<path d="M560 1470H740" stroke="#14213d" stroke-width="12" stroke-dasharray="34 26" stroke-linecap="round"/>'+scis(950,1440,180,1.05))+G('Careful hands',70,1415,-3,'y'),
-7:T('EVERY PLAY','LEADS SOMEWHERE','font-size:106px;line-height:116px')+V('<path d="M170 760C330 620 420 900 560 780S800 620 910 740" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/><path d="M170 760C330 620 420 900 560 780S800 620 910 740" fill="none" stroke="#14213d" stroke-width="12" stroke-dasharray="30 26" stroke-linecap="round"/>'+dough(70,680,.95)+heart(370,690,1.35,'#FF6410')+scis(660,735,-20,.9)+pencil(910,600,20,.7))+`<div style="position:absolute;left:0;top:860px;width:1080px;height:520px;overflow:hidden"><img class="kid" src="assets/boy_cheer.png" style="position:absolute;height:700px;left:140px;top:20px"><img class="kid" src="assets/girl_happy.png" style="position:absolute;height:700px;right:140px;top:20px"></div>`+`<div class="cta" style="position:absolute">MESSAGE US NOW</div>`+G('PlayTrack Programs, ages 2 to 4',170,1510,0,'')};
-s.innerHTML=S[+new URLSearchParams(location.search).get('s')||1];
-if(location.search.includes('s=7')){const g=s.querySelector('.tag');g.style.cssText+=';font-size:44px;left:180px;width:720px;text-align:center;background:var(--navy);color:var(--yellow)'}
+1:ph(1,0,0)+'<div style="inset:0;background:linear-gradient(#14213dcc,#14213d99 34%,#14213d00 56%)"></div><div class="big" style="top:270px;color:#fff;font-size:150px;line-height:150px;letter-spacing:-7px">They’re<br>just<br>playing.</div>',
+2:ph(2,740,.44,1.12,.3)+logo+'<div class="big" style="top:290px;line-height:170px">Look<br><span class="or" style="position:static">again.</span></div>',
+3:scene('Play dough','Strong fingers',0,ph(3,740,.3)),
+4:ph(4,740,.07)+logo+row('What comes next','Holding',260)+'<div class="val or" style="top:436px">a pencil</div>'+track(1,672),
+5:scene('One box','Taking turns',2,ph(5,740,.37)),
+6:scene('Scissors','Focus',3,ph(6,740,.3)),
+7:ph(7,1060,.36,1.1,.6)+logo+'<div class="val" style="top:270px;font-size:128px;line-height:136px;letter-spacing:-6px">Every play<br>leads<br><span class="or" style="position:static">somewhere.</span></div><div class="lab" style="top:716px;font-size:42px;color:var(--navy)">PlayTrack Programs, ages 2 to 4</div><div class="btn" style="top:820px">MESSAGE US NOW</div>'};
+poster.innerHTML=S[+new URLSearchParams(location.search).get('s')||1];
 </script></body></html>
