@@ -15,4 +15,5 @@ for name in sys.argv[1:]:
             jpg = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-vf', 'scale=486:-1', '-q:v', '7', '-f', 'mjpeg', '-'], capture_output=True, check=True).stdout
             js.append(f'"{f[6:-4]}":"data:image/jpeg;base64,{base64.b64encode(jpg).decode()}"')
         s = s.replace('</head>', '<script>window.MEDIA={' + ','.join(js) + '}</script></head>', 1)
+    s = s.replace('PREVIEW=false', 'PREVIEW=true')
     open(f'out/{name}_preview.html', 'w').write(s)
