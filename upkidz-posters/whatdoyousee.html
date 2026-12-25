@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>UpKidz What do you see? series</title><link rel="stylesheet" href="shared.css">
+<style>
+/* 1080 x 1920 storyboard stills: ?e=1..3 (episode) &f=1..4 (still). Drawn objects only, no children. */
+@font-face{font-family:Round;font-weight:800;src:url(fonts/baloo-2-latin-800-normal.woff2)}
+@font-face{font-family:Round;font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2)}
+body,#poster{width:1080px;height:1920px}
+#poster{position:relative;overflow:hidden;font-family:Round;color:#14213d}
+#poster>*{position:absolute}
+.logo{left:64px;top:120px;width:300px;height:112px;border-radius:56px;background:#fff}
+.logo img{position:absolute;left:40px;top:26px;width:220px}
+.t{left:64px;top:290px;font:800 176px/160px Round;letter-spacing:-4px;white-space:nowrap}
+.k{left:70px;top:290px;font:700 60px/1 Round}
+.a{left:64px;top:366px;font:800 150px/140px Round;letter-spacing:-3px;white-space:nowrap}
+svg{left:0;top:0}
+.btn{left:64px;top:1440px;width:952px;height:128px;border-radius:64px;background:#FF6410;color:#fff;font:800 68px/136px Round;text-align:center}
+</style></head><body><div id="poster"></div>
+<script>
+const q=new URLSearchParams(location.search),e=+(q.get('e')||1),f=+(q.get('f')||1),O='#FF6410',B='#139fd4',N='#14213d',Y='#ffc926',W='#fff';
+const cup=(x,y,c,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-82 -186Q-80 -198 -68 -198H68Q80 -198 82 -186L106 -30H-106Z" fill="${c}"/><rect x="-118" y="-40" width="236" height="40" rx="20" fill="${c}"/><rect x="-118" y="-40" width="236" height="40" rx="20" fill="#fff" opacity=".28"/><path d="M-52 -168L-66 -66" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity=".45"/></g>`;
+const glass=(x,y,lvl,r=0)=>{const w=h=>92+h*.1;return `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M${-w(0)} 0L${-w(300)} -300H${w(300)}L${w(0)} 0Z" fill="#fff" opacity=".6"/>${lvl?`<path d="M${-w(0)} 0L${-w(lvl)} ${-lvl}H${w(lvl)}L${w(0)} 0Z" fill="${B}"/><ellipse cx="0" cy="${-lvl}" rx="${w(lvl)}" ry="12" fill="#6cc9ea"/>`:''}<path d="M${-w(300)} -300L${-w(0)} -14Q-90 0 -76 0H76Q90 0 ${w(0)} -14L${w(300)} -300" fill="none" stroke="${N}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></g>`};
+const jug=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M128 -96H176Q214 -96 214 -58V52Q214 90 176 90H132" fill="none" stroke="${O}" stroke-width="36" stroke-linecap="round"/><path d="M-176 -172L-120 -134V130Q-120 172 -78 172H96Q138 172 138 130V-172Z" fill="${O}" stroke="${O}" stroke-width="12" stroke-linejoin="round"/><path d="M-74 -96V96" stroke="#fff" stroke-width="20" stroke-linecap="round" opacity=".45"/></g>`;
+const lens=(x,y,r)=>`<g><path d="M${x+r*.74} ${y+r*.74}L${x+r*1.28} ${y+r*1.28}" stroke="${N}" stroke-width="58" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".2"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${N}" stroke-width="30"/><path d="M${x-r*.62} ${y-r*.3}A${r*.7} ${r*.7} 0 0 1 ${x-r*.2} ${y-r*.66}" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/></g>`;
+const lines=(x,y,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r})" stroke="${N}" stroke-width="14" stroke-linecap="round"><path d="M-50 0L-70 -44M0 -12V-62M50 0L70 -44"/></g>`;
+const sp=(...a)=>a.map(([x,y,r,s=1])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*s}" fill="${B}"/>`).join('');
+const paper=`<g transform="rotate(-3 540 1050)"><rect x="110" y="726" width="860" height="640" rx="36" fill="${N}" opacity=".14" transform="translate(0 20)"/><rect x="110" y="726" width="860" height="640" rx="36" fill="#fff"/></g>`;
+const crayon=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0L-30 -76H30Z" fill="${B}"/><path d="M0 0L-13 -33H13Z" fill="#0c7ba6"/><rect x="-50" y="-404" width="100" height="332" rx="18" fill="${B}"/><rect x="-50" y="-344" width="100" height="212" fill="#0c7ba6"/><path d="M-50 -312Q-25 -290 0 -312T50 -312M-50 -164Q-25 -186 0 -164T50 -164" stroke="#fff" stroke-width="10" fill="none" opacity=".8"/></g>`;
+const ln=(d,c=O,w=20)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const S1='M220 940C300 800 380 1060 300 1090S230 900 400 880S520 1120 420 1130S360 900 540 870S690 1100 590 1130S480 920 660 890',S2='M660 890C800 850 860 1010 760 1060S620 960 780 930S880 1180 740 1210S520 1120 380 1210S240 1190 260 1130',loops=y=>{let d=`M200 ${y}`;for(let i=0;i<7;i++){const x=200+i*92;d+=`C${x+90} ${y} ${x+100} ${y-120} ${x+52} ${y-120}S${x+20} ${y} ${x+92} ${y}`}return d};
+const EP=[null,
+ {bg:['#7fd0ee','#c9ecf9'],floor:'#fff3cf',t:['What do<br>you see?','Cups<br>everywhere.','Look<br>again.','trying<br>again.'],art:[
+  cup(304,1360,Y)+cup(540,1360,O)+cup(776,1360,Y)+cup(422,1162,O)+cup(658,1162,W)+cup(540,964,B,5)+lines(690,850,38),
+  cup(250,1330,Y,-96)+cup(540,1360,O)+cup(850,1290,Y,74)+cup(420,1120,W,-28)+cup(790,1090,B,42)+cup(610,1500,O,100)+lines(570,900,8),
+  cup(304,1360,Y)+cup(540,1360,O)+cup(776,1360,Y)+cup(422,1162,O)+cup(690,1060,W,12)+lens(620,1040,250),
+  cup(304,1360,Y)+cup(540,1360,O)+cup(776,1360,Y)+cup(422,1162,O)+cup(658,1162,W)+cup(540,964,B)+lines(360,850,-38)+lines(720,850,38)]},
+ {bg:['#ffd451','#ffeeb5'],floor:'#fff',t:['What do<br>you see?','A little<br>spill.','Look<br>again.','careful<br>hands.'],art:[
+  ln('M494 940Q400 960 396 1130V1330',B,34)+glass(390,1400,110)+jug(690,920,-48),
+  sp([560,1440,360,.2],[250,1452,90,.3],[900,1400,70,.3])+glass(400,1350,0,-78)+sp([470,1240,22,1.2],[560,1190,16,1.2])+jug(780,1230,0),
+  ln('M494 940Q400 960 396 1130V1240',B,34)+glass(390,1400,180)+jug(690,920,-48)+lens(400,1140,230),
+  glass(330,1390,262)+jug(720,1220,0)+lines(330,1040)]},
+ {bg:['#ff8a4a','#ffc3a0'],floor:'#ffe9dc',t:['What do<br>you see?','Just<br>scribbles.','Look<br>again.','getting ready<br>to write.'],art:[
+  paper+ln(S1)+crayon(660,890,34),
+  paper+ln(S1)+ln(S2)+crayon(260,1130,-20).replace(/^/,''),
+  paper+ln(S1)+ln(S2)+lens(560,1010,240),
+  paper+ln(loops(960),O)+ln(loops(1130),B)+ln('M200 1270Q246 1200 292 1270T384 1270T476 1270T568 1270T660 1270',O)+crayon(660,1270,30)]}][e];
+poster.style.background=`linear-gradient(${EP.bg})`;
+poster.innerHTML=`<svg width="1080" height="1920"><path d="M0 1300Q540 1236 1080 1300V1920H0Z" fill="${EP.floor}"/>${EP.art[f-1]}</svg><div class="logo"><img src="assets/upkidz_logo.png" alt="UpKidz"></div>`+(f<4?`<div class="t">${EP.t[f-1]}</div>`:`<div class="k">They’re ${e===3?'':'practicing'}</div><div class="a">${EP.t[3]}</div><div class="btn">MESSAGE US NOW</div>`);
+</script></body></html>
