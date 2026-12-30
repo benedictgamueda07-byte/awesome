@@ -266,35 +266,36 @@ td small{color:var(--muted);display:block}
 @media print{
   body.printing>*:not(#printArea){display:none !important}
   body.printing #printArea{display:block}
-  .slip{break-after:page;display:flex;flex-direction:column;min-height:250mm;font-size:12px;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slip{break-after:page;display:flex;flex-direction:column;min-height:250mm;font-size:12px;color:var(--navy);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .slip:last-child{break-after:auto}
   .slip h2,.slip h3,.slip p{margin:0}
-  .slip-head{display:flex;align-items:center;justify-content:space-between;background:var(--orange);color:#fff;border-radius:4mm;padding:4mm 6mm}
-  .slip-head b{font-size:26px;font-weight:700;line-height:1}
-  .slip-head div{text-align:right;font-size:11px}
-  .slip-head strong{display:block;font-size:14px;font-weight:600}
-  .slip-name{display:flex;align-items:center;justify-content:space-between;gap:6mm;padding:5mm 1mm}
-  .slip-name h2{font-size:25px;font-weight:700;line-height:1.2;color:var(--navy);overflow-wrap:anywhere}
-  .slip-name p{font-size:13px;color:#55607A;margin-top:1mm}
-  .slip-status{flex:none;background:var(--good-soft);color:var(--good);border:1.5px solid var(--good);border-radius:20mm;padding:1.5mm 5mm;font-size:13px;font-weight:600}
-  .slip-top{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
-  .slip-box{border-radius:4mm;padding:5mm;min-width:0}
-  .slip-details{background:#F1F6FB}
-  .slip-receipt{background:var(--teal-soft);display:flex;flex-direction:column}
-  .slip-note{margin-top:5mm;background:#FFF3EA;flex:1;display:flex;flex-direction:column;min-height:55mm}
-  .slip h3{font-size:14px;font-weight:600;margin-bottom:3mm;color:var(--navy)}
-  .slip-receipt h3{color:var(--teal-700)}
-  .slip-note h3{color:var(--orange-600)}
-  .slip-group+.slip-group{border-top:1px solid #CFDAE6;margin-top:4mm;padding-top:4mm}
-  .slip dl{margin:0;display:grid;grid-template-columns:22mm 1fr;gap:2mm}
+  .slip h3{font-size:13px;font-weight:600;margin-bottom:2.5mm}
+  .slip-head{display:flex;align-items:baseline;justify-content:space-between;border-bottom:.8mm solid var(--orange);padding-bottom:2mm;color:#55607A}
+  .slip-head b{font-size:20px;font-weight:700;line-height:1.2;color:var(--orange)}
+  .slip-id{display:flex;align-items:center;justify-content:space-between;gap:6mm;padding:5mm 0;border-bottom:.3mm solid var(--navy)}
+  .slip-id h2{font-size:32px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+  .slip-id p{font-size:15px;color:#55607A;margin-top:.5mm}
+  .slip-branch{flex:none;max-width:42%;text-align:right;border-left:.5mm solid var(--navy);padding-left:6mm;font-size:27px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+  .slip-branch small{display:block;font-size:11px;font-weight:400;color:#55607A;margin-bottom:1mm}
+  .slip-top{display:grid;grid-template-columns:1fr 1fr;padding:5mm 0;border-bottom:.3mm solid var(--navy)}
+  .slip-top>div{min-width:0;padding-right:6mm}
+  .slip-top>div+div{padding:0 0 0 6mm;border-left:.25mm solid #C3CCDA}
+  .slip-group+.slip-group{margin-top:6mm}
+  .slip dl{margin:0;display:grid;grid-template-columns:20mm 1fr;gap:2mm}
   .slip dt{color:#55607A}
   .slip dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-  .slip-photo{height:122mm;background:#fff;border-radius:3mm;padding:3mm;display:grid;place-items:center;color:#55607A;text-align:center}
-  .slip-photo img{max-width:100%;max-height:116mm;object-fit:contain;display:block;border-radius:1.5mm}
+  .slip-photo{height:92mm;border:.25mm solid #C3CCDA;border-radius:2mm;padding:2mm;display:grid;place-items:center;color:#55607A;text-align:center}
+  .slip-photo img{max-width:100%;max-height:87mm;object-fit:contain;display:block}
+  .slip-check{margin-top:4mm}
+  .slip-check h3{margin-bottom:0}
+  .slip-check p{display:flex;align-items:flex-end;gap:2mm;height:7.5mm;color:#55607A}
+  .slip-check span{flex:none;width:22mm}
+  .slip-check i{flex:1;border-bottom:.25mm solid #7E8AA0}
+  .slip-note{flex:1;display:flex;flex-direction:column;min-height:50mm;padding-top:5mm}
   .slip-fb{display:flex;align-items:baseline;gap:4mm;margin-bottom:3mm}
   .slip-fb span,.slip-other{color:#55607A;flex:none}
-  .slip-fb b{flex:1;min-height:6mm;font-weight:600;overflow-wrap:anywhere;border-bottom:1px solid #E3B797}
-  .slip-lines{flex:1;min-height:24mm;line-height:8mm;font-weight:600;white-space:pre-line;overflow-wrap:anywhere;background:repeating-linear-gradient(transparent 0,transparent 7.3mm,#E3B797 7.3mm,#E3B797 7.7mm,transparent 7.7mm,transparent 8mm)}
+  .slip-fb b{flex:1;min-height:6mm;font-weight:600;overflow-wrap:anywhere;border-bottom:.25mm solid #7E8AA0}
+  .slip-lines{flex:1;min-height:24mm;line-height:8mm;font-weight:600;white-space:pre-line;overflow-wrap:anywhere;background:repeating-linear-gradient(transparent 0,transparent 7.3mm,#AEB8C8 7.3mm,#AEB8C8 7.7mm,transparent 7.7mm,transparent 8mm)}
 }
 
 /* ---------- Parent form ---------- */
@@ -1217,20 +1218,21 @@ body.page-form{background:var(--bg)}
   function reserved(){ return data.registrations.filter(function(r){ return r.status === 'Reserved'; }); }
   function slip(r, photo){
     function group(title, pairs){ return '<div class="slip-group"><h3>' + title + '</h3><dl>' + dl(pairs) + '</dl></div>'; }
-    var registered = [['Date', fmtDate(r.date)], ['Branch', esc(r.branch)], ['Program', esc(r.program)]];
+    var registered = [['Date', fmtDate(r.date)]];
     if (r.promo) registered.push(['Promo', esc(r.promo)]);
     return '<section class="slip">' +
-      '<div class="slip-head"><b>UpKidz</b><div><strong>Registration slip</strong>Printed ' + fmtDate(data.today) + '</div></div>' +
-      '<div class="slip-name"><div><h2>' + esc(r.student) + '</h2><p>' + [r.program, r.branch].filter(Boolean).map(esc).join(' · ') + '</p></div>' +
-        '<span class="slip-status">' + r.status + '</span></div>' +
-      '<div class="slip-top"><div class="slip-box slip-details">' +
+      '<div class="slip-head"><b>UpKidz</b><span>Registration slip, printed ' + fmtDate(data.today) + '</span></div>' +
+      '<div class="slip-id"><div><h2>' + esc(r.student) + '</h2><p>' + esc(r.program) + '</p></div>' +
+        (r.branch ? '<div class="slip-branch"><small>Branch</small>' + esc(r.branch) + '</div>' : '') + '</div>' +
+      '<div class="slip-top"><div>' +
         group('Student', [['Birthday', fmtDate(r.birthday)], ['Age', age(r.birthday)], ['Address', esc(r.address)]]) +
         group('Parent / guardian', [['Name', esc(r.parent)], ['Contact', esc(r.contact)], ['Email', esc(r.email)]]) +
         group('Registration', registered) + '</div>' +
-      '<div class="slip-box slip-receipt"><h3>Receipt</h3><div class="slip-photo">' +
+      '<div><h3>Receipt</h3><div class="slip-photo">' +
         (photo && photo.dataUrl ? '<img alt="" src="' + esc(photo.dataUrl) + '">' : r.hasProof ? 'The receipt photo could not be loaded.' : 'No receipt photo uploaded.') +
-      '</div></div></div>' +
-      '<div class="slip-box slip-note"><h3>Note</h3>' +
+      '</div><div class="slip-check"><h3>Payment check</h3>' + ['Amount', 'Ref. no.', 'Checked by', 'Date'].map(function(x){
+        return '<p><span>' + x + '</span><i></i></p>'; }).join('') + '</div></div></div>' +
+      '<div class="slip-note"><h3>Note</h3>' +
         '<div class="slip-fb"><span>Parent Facebook account</span><b>' + esc(r.facebook) + '</b></div>' +
         '<div class="slip-other">Other notes</div><div class="slip-lines">' + esc(r.notes) + '</div></div></section>';
   }
