@@ -266,22 +266,35 @@ td small{color:var(--muted);display:block}
 @media print{
   body.printing>*:not(#printArea){display:none !important}
   body.printing #printArea{display:block}
-  .slip{break-after:page;font-size:12px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slip{break-after:page;display:flex;flex-direction:column;min-height:250mm;font-size:12px;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .slip:last-child{break-after:auto}
-  .slip-head{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--orange);padding-bottom:3mm;margin-bottom:4mm}
-  .slip-head b{font-size:22px;color:var(--orange);line-height:1}
+  .slip h2,.slip h3,.slip p{margin:0}
+  .slip-head{display:flex;align-items:center;justify-content:space-between;background:var(--orange);color:#fff;border-radius:4mm;padding:4mm 6mm}
+  .slip-head b{font-size:26px;font-weight:700;line-height:1}
+  .slip-head div{text-align:right;font-size:11px}
+  .slip-head strong{display:block;font-size:14px;font-weight:600}
+  .slip-name{display:flex;align-items:center;justify-content:space-between;gap:6mm;padding:5mm 1mm}
+  .slip-name h2{font-size:25px;font-weight:700;line-height:1.2;color:var(--navy);overflow-wrap:anywhere}
+  .slip-name p{font-size:13px;color:#55607A;margin-top:1mm}
+  .slip-status{flex:none;background:var(--good-soft);color:var(--good);border:1.5px solid var(--good);border-radius:20mm;padding:1.5mm 5mm;font-size:13px;font-weight:600}
   .slip-top{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
-  .slip-box{border:1px solid #9AA4B5;border-radius:3mm;padding:4mm;min-width:0}
-  .slip-box h2{font-size:13px;margin:0 0 3mm;color:var(--navy)}
-  .slip-top .slip-box{min-height:145mm}
-  .slip dl{margin:0;display:grid;grid-template-columns:27mm 1fr;gap:2.5mm 2mm}
-  .slip dt{color:#555}
+  .slip-box{border-radius:4mm;padding:5mm;min-width:0}
+  .slip-details{background:#F1F6FB}
+  .slip-receipt{background:var(--teal-soft);display:flex;flex-direction:column}
+  .slip-note{margin-top:5mm;background:#FFF3EA;flex:1;display:flex;flex-direction:column;min-height:55mm}
+  .slip h3{font-size:14px;font-weight:600;margin-bottom:3mm;color:var(--navy)}
+  .slip-receipt h3{color:var(--teal-700)}
+  .slip-note h3{color:var(--orange-600)}
+  .slip-group+.slip-group{border-top:1px solid #CFDAE6;margin-top:4mm;padding-top:4mm}
+  .slip dl{margin:0;display:grid;grid-template-columns:22mm 1fr;gap:2mm}
+  .slip dt{color:#55607A}
   .slip dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-  .slip-photo{height:130mm;display:grid;place-items:center;color:#555;text-align:center}
-  .slip-photo img{max-width:100%;max-height:130mm;object-fit:contain;display:block}
-  .slip-note{margin-top:5mm}
-  .slip-note dl{grid-template-columns:38mm 1fr}
-  .slip-line{border-bottom:1px solid #9AA4B5;height:8mm}
+  .slip-photo{height:122mm;background:#fff;border-radius:3mm;padding:3mm;display:grid;place-items:center;color:#55607A;text-align:center}
+  .slip-photo img{max-width:100%;max-height:116mm;object-fit:contain;display:block;border-radius:1.5mm}
+  .slip-fb{display:flex;align-items:baseline;gap:4mm;margin-bottom:3mm}
+  .slip-fb span,.slip-other{color:#55607A;flex:none}
+  .slip-fb b{flex:1;min-height:6mm;font-weight:600;overflow-wrap:anywhere;border-bottom:1px solid #E3B797}
+  .slip-lines{flex:1;min-height:24mm;line-height:8mm;font-weight:600;white-space:pre-line;overflow-wrap:anywhere;background:repeating-linear-gradient(transparent 0,transparent 7.3mm,#E3B797 7.3mm,#E3B797 7.7mm,transparent 7.7mm,transparent 8mm)}
 }
 
 /* ---------- Parent form ---------- */
@@ -1203,21 +1216,23 @@ body.page-form{background:var(--bg)}
   var printJob = 0;
   function reserved(){ return data.registrations.filter(function(r){ return r.status === 'Reserved'; }); }
   function slip(r, photo){
-    var line = '<div class="slip-line"></div>';
-    var pairs = [
-      ['Student', esc(r.student)], ['Birthday', fmtDate(r.birthday)], ['Age', age(r.birthday)],
-      ['Branch', esc(r.branch)], ['Program', esc(r.program)], ['Address', esc(r.address)],
-      ['Parent / guardian', esc(r.parent)], ['Contact', esc(r.contact)], ['Email', esc(r.email)],
-      ['Registered', fmtDate(r.date)], ['Status', r.status]
-    ];
-    if (r.promo) pairs.push(['Promo', esc(r.promo)]);
-    return '<section class="slip"><div class="slip-head"><b>UpKidz</b><span>Printed ' + fmtDate(data.today) + '</span></div>' +
-      '<div class="slip-top"><div class="slip-box"><h2>Registration details</h2><dl>' + dl(pairs) + '</dl></div>' +
-      '<div class="slip-box"><h2>Receipt</h2><div class="slip-photo">' +
+    function group(title, pairs){ return '<div class="slip-group"><h3>' + title + '</h3><dl>' + dl(pairs) + '</dl></div>'; }
+    var registered = [['Date', fmtDate(r.date)], ['Branch', esc(r.branch)], ['Program', esc(r.program)]];
+    if (r.promo) registered.push(['Promo', esc(r.promo)]);
+    return '<section class="slip">' +
+      '<div class="slip-head"><b>UpKidz</b><div><strong>Registration slip</strong>Printed ' + fmtDate(data.today) + '</div></div>' +
+      '<div class="slip-name"><div><h2>' + esc(r.student) + '</h2><p>' + [r.program, r.branch].filter(Boolean).map(esc).join(' · ') + '</p></div>' +
+        '<span class="slip-status">' + r.status + '</span></div>' +
+      '<div class="slip-top"><div class="slip-box slip-details">' +
+        group('Student', [['Birthday', fmtDate(r.birthday)], ['Age', age(r.birthday)], ['Address', esc(r.address)]]) +
+        group('Parent / guardian', [['Name', esc(r.parent)], ['Contact', esc(r.contact)], ['Email', esc(r.email)]]) +
+        group('Registration', registered) + '</div>' +
+      '<div class="slip-box slip-receipt"><h3>Receipt</h3><div class="slip-photo">' +
         (photo && photo.dataUrl ? '<img alt="" src="' + esc(photo.dataUrl) + '">' : r.hasProof ? 'The receipt photo could not be loaded.' : 'No receipt photo uploaded.') +
       '</div></div></div>' +
-      '<div class="slip-box slip-note"><h2>Note</h2><dl><dt>Parent Facebook account</dt><dd>' + (esc(r.facebook) || line) + '</dd>' +
-      '<dt>Other notes</dt><dd>' + (r.notes ? '<span class="pre">' + esc(r.notes) + '</span>' : line) + line + line + '</dd></dl></div></section>';
+      '<div class="slip-box slip-note"><h3>Note</h3>' +
+        '<div class="slip-fb"><span>Parent Facebook account</span><b>' + esc(r.facebook) + '</b></div>' +
+        '<div class="slip-other">Other notes</div><div class="slip-lines">' + esc(r.notes) + '</div></div></section>';
   }
   /* Loads the receipt photos a few at a time, then opens the print window. Resolves to false when cancelled. */
   function printRegs(regs, progress){
