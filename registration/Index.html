@@ -257,6 +257,33 @@ td small{color:var(--muted);display:block}
 .actions-cell{white-space:nowrap}
 .actions-cell .btn+.btn{margin-left:6px}
 
+@media (max-width:900px){.rm-head{flex-wrap:wrap}.rm-head .rm-title{min-width:140px !important}}
+.pre{white-space:pre-line}
+
+/* ---------- Printed registration slips (one page per student) ---------- */
+#printArea{display:none}
+@page{margin:12mm}
+@media print{
+  body.printing>*:not(#printArea){display:none !important}
+  body.printing #printArea{display:block}
+  .slip{break-after:page;font-size:12px;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slip:last-child{break-after:auto}
+  .slip-head{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--orange);padding-bottom:3mm;margin-bottom:4mm}
+  .slip-head b{font-size:22px;color:var(--orange);line-height:1}
+  .slip-top{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+  .slip-box{border:1px solid #9AA4B5;border-radius:3mm;padding:4mm;min-width:0}
+  .slip-box h2{font-size:13px;margin:0 0 3mm;color:var(--navy)}
+  .slip-top .slip-box{min-height:145mm}
+  .slip dl{margin:0;display:grid;grid-template-columns:27mm 1fr;gap:2.5mm 2mm}
+  .slip dt{color:#555}
+  .slip dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+  .slip-photo{height:130mm;display:grid;place-items:center;color:#555;text-align:center}
+  .slip-photo img{max-width:100%;max-height:130mm;object-fit:contain;display:block}
+  .slip-note{margin-top:5mm}
+  .slip-note dl{grid-template-columns:38mm 1fr}
+  .slip-line{border-bottom:1px solid #9AA4B5;height:8mm}
+}
+
 /* ---------- Parent form ---------- */
 body.page-form{background:var(--bg)}
 .reg{max-width:760px;margin:0 auto;padding:16px}
@@ -402,6 +429,7 @@ body.page-form{background:var(--bg)}
         <select id="fProgram" aria-label="Filter by program"></select>
         <select id="fPromo" aria-label="Filter by promo"></select>
         <select id="fLink" aria-label="Filter by link"></select>
+        <button class="btn teal" id="printBtn">Print reserved</button>
       </div>
       <div class="card section g2">
         <div class="section-head">Registrations <span class="right" id="regCount"></span></div>
@@ -580,7 +608,8 @@ body.page-form{background:var(--bg)}
   <div class="modal-box wide">
     <div class="rm-head">
       <div class="avatar lg" id="rmAvatar"></div>
-      <div style="flex:1;min-width:0"><h2 id="rmName"></h2><div class="muted" id="rmSub"></div></div>
+      <div class="rm-title" style="flex:1;min-width:0"><h2 id="rmName"></h2><div class="muted" id="rmSub"></div></div>
+      <button class="btn small teal" id="rmPrint" hidden>Print</button>
       <button class="btn small" id="rmEditBtn">Edit details</button>
       <button class="icon-btn" id="rmClose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
@@ -600,6 +629,13 @@ body.page-form{background:var(--bg)}
           <div class="field full"><label for="reParent">Name</label><input id="reParent" maxlength="120" autocomplete="off"></div>
           <div class="field"><label for="reContact">Contact number</label><input id="reContact" type="tel" maxlength="30" autocomplete="off"></div>
           <div class="field"><label for="reEmail">Email</label><input id="reEmail" type="text" inputmode="email" maxlength="120" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="rm-sec" style="margin-top:16px">
+        <div class="caps">Note</div>
+        <div class="form">
+          <div class="field full"><label for="reFacebook">Parent Facebook account</label><input id="reFacebook" maxlength="200" autocomplete="off" placeholder="Name or profile link"></div>
+          <div class="field full"><label for="reNotes">Other notes</label><textarea id="reNotes" maxlength="1000"></textarea></div>
         </div>
       </div>
       <div class="modal-actions">
@@ -622,6 +658,7 @@ body.page-form{background:var(--bg)}
         </div>
       </div>
     </div>
+    <div class="rm-sec" style="margin-top:16px"><div class="caps">Note</div><dl id="rmNotes"></dl></div>
     <div class="rm-sec" style="margin-top:16px">
       <div class="row" style="margin-bottom:8px">
         <span class="caps" style="margin:0">Proof of payment</span>
@@ -641,6 +678,23 @@ body.page-form{background:var(--bg)}
     </div>
   </div>
 </div>
+
+<div class="modal" id="printModal" hidden role="dialog" aria-modal="true" aria-labelledby="printTitle">
+  <form class="modal-box" id="printForm">
+    <h2 id="printTitle">Print reserved students</h2>
+    <div class="field">
+      <label for="printBranch">Branch</label>
+      <select id="printBranch"></select>
+      <span class="hint">One page per student: registration details, receipt photo and note.</span>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="printCancel">Cancel</button>
+      <button class="btn primary" id="printGo">Print</button>
+    </div>
+  </form>
+</div>
+
+<div id="printArea"></div>
 
 <div class="modal" id="passModal" hidden role="dialog" aria-modal="true" aria-labelledby="passTitle">
   <form class="modal-box" id="passForm">
@@ -919,7 +973,7 @@ body.page-form{background:var(--bg)}
       if (fg && r.programId !== fg) return false;
       if (fp === 'none' ? r.promoId : (fp && r.promoId !== fp)) return false;
       if (fl === 'direct' ? r.linkId : (fl && r.linkId !== fl)) return false;
-      return !q || [r.student, r.parent, r.contact, r.email, r.address].join(' ').toLowerCase().indexOf(q) >= 0;
+      return !q || [r.student, r.parent, r.contact, r.email, r.address, r.facebook, r.notes].join(' ').toLowerCase().indexOf(q) >= 0;
     });
     $('#regCount').textContent = rows.length + ' of ' + data.registrations.length;
     $('#regRows').innerHTML = rows.length ? rows.map(function(r){
@@ -933,6 +987,7 @@ body.page-form{background:var(--bg)}
         '<td><select class="status-select ' + r.status + '" data-row="' + r.row + '" data-stamp="' + r.stamp + '" aria-label="Status">' +
           data.statuses.map(function(s){ return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
         '</select>' + (r.hasProof ? '<br><span class="badge good" style="margin-top:6px">Proof attached</span>' : '') +
+        (r.status === 'Reserved' ? '<br><button class="btn small" style="margin-top:6px" data-print="' + r.row + '">Print</button>' : '') +
         (r.status === 'Cancelled' ? '<br><button class="btn small danger" style="margin-top:6px" data-delete="' + r.row + '">Delete</button>' : '') + '</td></tr>';
     }).join('') : '<tr><td colspan="7" class="empty">No registrations match.</td></tr>';
   }
@@ -978,6 +1033,10 @@ body.page-form{background:var(--bg)}
       ['Link', esc(r.linkLabel)],
       ['Promo', r.promo ? '<span class="badge peach">' + esc(r.promo) + '</span>' : '']
     ]);
+    $('#rmNotes').innerHTML = dl([
+      ['Facebook', /^https?:\/\//i.test(r.facebook) ? '<a href="' + esc(r.facebook) + '" target="_blank" rel="noopener">' + esc(r.facebook) + '</a>' : esc(r.facebook)],
+      ['Other notes', r.notes ? '<span class="pre">' + esc(r.notes) + '</span>' : '']
+    ]);
     $('#rmStatus').innerHTML = data.statuses.map(function(s){ return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('');
     $('#rmStatus').className = 'status-select ' + r.status;
     var branches = data.settings.branches.slice();
@@ -995,10 +1054,12 @@ body.page-form{background:var(--bg)}
 
   /* edit details */
   var EDIT = { studentName: ['#reName', 'student'], birthday: ['#reBirthday', 'birthday'], programId: ['#reProgram', 'programId'],
-    address: ['#reAddress', 'address'], parentName: ['#reParent', 'parent'], contact: ['#reContact', 'contact'], email: ['#reEmail', 'email'] };
+    address: ['#reAddress', 'address'], parentName: ['#reParent', 'parent'], contact: ['#reContact', 'contact'], email: ['#reEmail', 'email'],
+    facebook: ['#reFacebook', 'facebook'], notes: ['#reNotes', 'notes'] };
   var editStart = {};
   function setEditing(on){
     $('#rmForm').hidden = !on; $('#rmView').hidden = on; $('#rmEditBtn').hidden = on;
+    $('#rmPrint').hidden = on || !current || current.status !== 'Reserved';
   }
   function editChanges(){       // only the fields staff changed, so old records with blanks can still be edited
     var out = {};
@@ -1096,7 +1157,7 @@ body.page-form{background:var(--bg)}
     sel.disabled = true;
     call('adminUpdateRegistration', r.row, r.stamp, { status: status }).then(function(){
       r.status = status; sel.className = 'status-select ' + status; sel.disabled = false;
-      if (current === r) $('#rmDeleteRow').hidden = status !== 'Cancelled';
+      if (current === r) { $('#rmDeleteRow').hidden = status !== 'Cancelled'; $('#rmPrint').hidden = status !== 'Reserved' || !$('#rmForm').hidden; }
       renderRegs(); renderDashboard(); toast(r.student + ' marked ' + status);
     }).catch(function(err){ sel.value = before; sel.disabled = false; fail(err); });
   });
@@ -1136,6 +1197,91 @@ body.page-form{background:var(--bg)}
       done(); r.hasProof = false; delete proofCache[r.row + ':' + r.stamp];
       renderRegs(); renderDashboard(); if (current === r) showProof(); toast('Photo removed');
     }).catch(function(err){ done(); fail(err); });
+  });
+
+  /* ---------- print (reserved students only) ---------- */
+  var printJob = 0;
+  function reserved(){ return data.registrations.filter(function(r){ return r.status === 'Reserved'; }); }
+  function slip(r, photo){
+    var line = '<div class="slip-line"></div>';
+    var pairs = [
+      ['Student', esc(r.student)], ['Birthday', fmtDate(r.birthday)], ['Age', age(r.birthday)],
+      ['Branch', esc(r.branch)], ['Program', esc(r.program)], ['Address', esc(r.address)],
+      ['Parent / guardian', esc(r.parent)], ['Contact', esc(r.contact)], ['Email', esc(r.email)],
+      ['Registered', fmtDate(r.date)], ['Status', r.status]
+    ];
+    if (r.promo) pairs.push(['Promo', esc(r.promo)]);
+    return '<section class="slip"><div class="slip-head"><b>UpKidz</b><span>Printed ' + fmtDate(data.today) + '</span></div>' +
+      '<div class="slip-top"><div class="slip-box"><h2>Registration details</h2><dl>' + dl(pairs) + '</dl></div>' +
+      '<div class="slip-box"><h2>Receipt</h2><div class="slip-photo">' +
+        (photo && photo.dataUrl ? '<img alt="" src="' + esc(photo.dataUrl) + '">' : r.hasProof ? 'The receipt photo could not be loaded.' : 'No receipt photo uploaded.') +
+      '</div></div></div>' +
+      '<div class="slip-box slip-note"><h2>Note</h2><dl><dt>Parent Facebook account</dt><dd>' + (esc(r.facebook) || line) + '</dd>' +
+      '<dt>Other notes</dt><dd>' + (r.notes ? '<span class="pre">' + esc(r.notes) + '</span>' : line) + line + line + '</dd></dl></div></section>';
+  }
+  /* Loads the receipt photos a few at a time, then opens the print window. Resolves to false when cancelled. */
+  function printRegs(regs, progress){
+    var job = ++printJob, photos = [], next = 0, ready = 0, missing = 0;
+    function worker(){
+      if (job !== printJob || next >= regs.length) return Promise.resolve();
+      var i = next++, r = regs[i], key = r.row + ':' + r.stamp;
+      var got = !r.hasProof ? Promise.resolve(null) : proofCache[key] ? Promise.resolve(proofCache[key]) :
+        call('adminGetProof', r.row, r.stamp).catch(function(err){
+          if (/passcode|refresh/i.test(err.message)) throw err;      // wrong passcode or outdated list: stop
+          return null;
+        });
+      return got.then(function(p){
+        photos[i] = p; if (r.hasProof && !(p && p.dataUrl)) missing++;
+        progress(++ready, regs.length);
+        return worker();
+      });
+    }
+    return Promise.all([worker(), worker(), worker(), worker()]).then(function(){
+      if (job !== printJob) return false;
+      var area = $('#printArea');
+      area.innerHTML = regs.map(function(r, i){ return slip(r, photos[i]); }).join('');
+      return Promise.all(Array.prototype.map.call(area.querySelectorAll('img'), function(img){
+        return img.decode().catch(function(){});
+      })).then(function(){
+        if (job !== printJob) return false;
+        document.body.classList.add('printing');
+        window.print();
+        if (missing) toast(missing + (missing === 1 ? ' receipt photo' : ' receipt photos') + ' could not be loaded.', true);
+        return true;
+      });
+    }).catch(function(err){ if (job === printJob) printJob++; throw err; });
+  }
+  window.addEventListener('afterprint', function(){ document.body.classList.remove('printing'); $('#printArea').innerHTML = ''; });
+  function printOne(r, btn){
+    var done = busy(btn, 'Preparing…');
+    printRegs([r], function(){}).catch(fail).then(done);
+  }
+  $('#rmPrint').addEventListener('click', function(){ printOne(current, this); });
+  $('#regRows').addEventListener('click', function(e){
+    var b = e.target.closest('[data-print]'); if (b) printOne(findReg(+b.dataset.print), b);
+  });
+
+  $('#printBtn').addEventListener('click', function(){
+    var regs = reserved();
+    if (!regs.length) { toast('There are no reserved students to print.', true); return; }
+    var names = data.settings.branches.slice(), count = {};
+    regs.forEach(function(r){ count[r.branch] = (count[r.branch] || 0) + 1; if (r.branch && names.indexOf(r.branch) < 0) names.push(r.branch); });
+    $('#printBranch').innerHTML = '<option value="all">All branches (' + regs.length + ')</option>' + names.map(function(b){
+      return '<option value="b:' + esc(b) + '"' + (count[b] ? '' : ' disabled') + '>' + esc(b) + ' (' + (count[b] || 0) + ')</option>';
+    }).join('') + (count[''] ? '<option value="b:">No branch (' + count[''] + ')</option>' : '');
+    if (count[$('#fBranch').value] && $('#fBranch').value) $('#printBranch').value = 'b:' + $('#fBranch').value;
+    $('#printModal').hidden = false; $('#printBranch').focus();
+  });
+  function closePrint(){ printJob++; $('#printModal').hidden = true; }
+  $('#printCancel').addEventListener('click', closePrint);
+  $('#printForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = $('#printBranch').value;
+    var regs = reserved().filter(function(r){ return v === 'all' || 'b:' + r.branch === v; });
+    regs.sort(function(a, b){ return a.branch.localeCompare(b.branch) || a.student.localeCompare(b.student); });
+    var btn = $('#printGo'), done = busy(btn, 'Preparing…');
+    printRegs(regs, function(n, total){ btn.lastChild.textContent = ' Preparing ' + n + ' of ' + total + '…'; })
+      .then(function(printed){ if (printed) closePrint(); }).catch(fail).then(done);
   });
 
   /* ---------- programs ---------- */

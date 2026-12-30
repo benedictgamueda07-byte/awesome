@@ -2,7 +2,7 @@
  * UpKidz — Online Student Registration (Google Apps Script web app)
  *
  * Features: parent form, registration links, programs, promos (e.g. Early Bird with dates),
- *           follow-up status, editing and deleting registrations, and a staff dashboard with KPIs.
+ *           follow-up status, editing, deleting and printing registrations, and a staff dashboard with KPIs.
  *
  * Files in the Apps Script project:  Code.gs  ·  Index.html  (one page: parent form + staff page)
  *
@@ -30,9 +30,9 @@ const PROMO_SHEET = 'Promos';
 const PROGRAM_SHEET = 'Programs';
 const REG_HEADERS = ['Timestamp', 'Student Full Name', 'Birthday', 'Address',
   'Parent/Guardian Name', 'Contact Number', 'Link', 'Link ID', 'Status', 'Promo', 'Promo ID', 'Program', 'Program ID', 'Parent Email',
-  'Branch', 'Payment Proof', 'Payment Proof File ID'];
+  'Branch', 'Payment Proof', 'Payment Proof File ID', 'Parent Facebook', 'Staff Notes'];
 const COL = { student: 2, birthday: 3, address: 4, parent: 5, contact: 6, status: 9, program: 12, programId: 13,
-  email: 14, branch: 15, proofUrl: 16, proofId: 17 };   // 1-based sheet columns
+  email: 14, branch: 15, proofUrl: 16, proofId: 17, facebook: 18, notes: 19 };   // 1-based sheet columns
 const LINK_HEADERS = ['Link ID', 'Label', 'Created', 'Max Registrations', 'Active'];
 const PROGRAM_HEADERS = ['Program ID', 'Name', 'Description', 'Shown to Parents'];
 const PROMO_HEADERS = ['Promo ID', 'Name', 'Details', 'Start Date', 'End Date', 'Link ID', 'Active'];
@@ -205,7 +205,9 @@ function adminGetData(pass) {
     programId: String(r[12] || ''),
     email: String(r[13] || ''),
     branch: String(r[14] || ''),
-    hasProof: !!r[16]
+    hasProof: !!r[16],
+    facebook: String(r[17] || ''),
+    notes: String(r[18] || '')
   })).filter(r => r.student);
 
   const uses = {};
@@ -398,7 +400,7 @@ function adminUpdateRegistration(pass, row, stamp, changes) {
 
 /**
  * Edit the student and parent details of a registration. d holds only the fields that changed:
- * { studentName, birthday (yyyy-MM-dd), address, programId, parentName, contact, email }
+ * { studentName, birthday (yyyy-MM-dd), address, programId, parentName, contact, email, facebook, notes }
  */
 function adminEditRegistration(pass, row, stamp, d) {
   checkPass_(pass);
@@ -459,6 +461,8 @@ function editedCells_(d) {
     }
     cells.push([COL.email, text(v)]);
   }
+  if (d.facebook != null) cells.push([COL.facebook, text(line(d.facebook, 200))]);
+  if (d.notes != null) cells.push([COL.notes, text(String(d.notes).trim().slice(0, 1000))]);
   return cells;
 }
 
