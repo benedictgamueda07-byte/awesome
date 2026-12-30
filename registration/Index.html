@@ -581,8 +581,33 @@ body.page-form{background:var(--bg)}
     <div class="rm-head">
       <div class="avatar lg" id="rmAvatar"></div>
       <div style="flex:1;min-width:0"><h2 id="rmName"></h2><div class="muted" id="rmSub"></div></div>
+      <button class="btn small" id="rmEditBtn">Edit details</button>
       <button class="icon-btn" id="rmClose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
+    <form id="rmForm" hidden>
+      <div class="rm-sec">
+        <div class="caps">Student</div>
+        <div class="form">
+          <div class="field full"><label for="reName">Full name</label><input id="reName" maxlength="120" autocomplete="off"></div>
+          <div class="field"><label for="reBirthday">Birthday</label><input id="reBirthday" type="date"></div>
+          <div class="field"><label for="reProgram">Program</label><select id="reProgram"></select></div>
+          <div class="field full"><label for="reAddress">Address</label><textarea id="reAddress" maxlength="400"></textarea></div>
+        </div>
+      </div>
+      <div class="rm-sec" style="margin-top:16px">
+        <div class="caps">Parent / guardian</div>
+        <div class="form">
+          <div class="field full"><label for="reParent">Name</label><input id="reParent" maxlength="120" autocomplete="off"></div>
+          <div class="field"><label for="reContact">Contact number</label><input id="reContact" type="tel" maxlength="30" autocomplete="off"></div>
+          <div class="field"><label for="reEmail">Email</label><input id="reEmail" type="text" inputmode="email" maxlength="120" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="reCancel">Cancel</button>
+        <button class="btn primary" id="reSave">Save changes</button>
+      </div>
+    </form>
+    <div id="rmView">
     <div class="grid grid-2">
       <div class="rm-sec"><div class="caps">Student</div><dl id="rmStudent"></dl></div>
       <div class="stack">
@@ -608,6 +633,11 @@ body.page-form{background:var(--bg)}
       </div>
       <div class="proof" id="rmProof"></div>
       <p class="note" style="margin:8px 0 0">Photos are saved privately in your Google Drive, in the "UpKidz Payment Proofs" folder.</p>
+    </div>
+    <div class="row" id="rmDeleteRow" style="margin-top:16px" hidden>
+      <span class="hint">This registration is cancelled.</span>
+      <button class="btn small danger right" id="rmDelete">Delete registration</button>
+    </div>
     </div>
   </div>
 </div>
@@ -876,7 +906,9 @@ body.page-form{background:var(--bg)}
     $('#fLink').innerHTML = options(data.links, 'All links', 'id', 'label', '<option value="direct">Direct link</option>');
     $('#fBranch').innerHTML = options(data.settings.branches, 'All branches');
     ['#fStatus', '#fBranch', '#fProgram', '#fPromo', '#fLink'].forEach(function(s, i){ $(s).value = keep[i]; if ($(s).selectedIndex < 0) $(s).value = ''; });
+    var promoLink = $('#prLink').value;      // keep the choice of a promo that is being edited
     $('#prLink').innerHTML = options(data.links, 'All registration links', 'id', 'label');
+    $('#prLink').value = promoLink; if ($('#prLink').selectedIndex < 0) $('#prLink').value = '';
   }
 
   function renderRegs(){
@@ -900,7 +932,8 @@ body.page-form{background:var(--bg)}
           (r.promo ? '<br><span class="badge peach" style="margin-top:4px">' + esc(r.promo) + '</span>' : '') + '</td>' +
         '<td><select class="status-select ' + r.status + '" data-row="' + r.row + '" data-stamp="' + r.stamp + '" aria-label="Status">' +
           data.statuses.map(function(s){ return '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
-        '</select>' + (r.hasProof ? '<br><span class="badge good" style="margin-top:6px">Proof attached</span>' : '') + '</td></tr>';
+        '</select>' + (r.hasProof ? '<br><span class="badge good" style="margin-top:6px">Proof attached</span>' : '') +
+        (r.status === 'Cancelled' ? '<br><button class="btn small danger" style="margin-top:6px" data-delete="' + r.row + '">Delete</button>' : '') + '</td></tr>';
     }).join('') : '<tr><td colspan="7" class="empty">No registrations match.</td></tr>';
   }
   ['#q', '#fStatus', '#fBranch', '#fProgram', '#fPromo', '#fLink'].forEach(function(s){ $(s).addEventListener('input', renderRegs); });
@@ -911,8 +944,8 @@ body.page-form{background:var(--bg)}
     var reg = data.registrations.filter(function(r){ return r.row === row; })[0], before = reg.status;
     sel.disabled = true;
     call('adminUpdateRegistration', row, +sel.dataset.stamp, { status: status }).then(function(){
-      reg.status = status; sel.className = 'status-select ' + status; sel.disabled = false;
-      renderDashboard();
+      reg.status = status;
+      renderRegs(); renderDashboard();
       toast(reg.student + ' marked ' + status);
     }).catch(function(err){ sel.value = before; sel.disabled = false; fail(err); });
   });
@@ -952,11 +985,66 @@ body.page-form{background:var(--bg)}
     $('#rmBranch').innerHTML = '<option value="">No branch</option>' + branches.map(function(b){
       return '<option' + (b === r.branch ? ' selected' : '') + '>' + esc(b) + '</option>';
     }).join('');
+    $('#rmDeleteRow').hidden = r.status !== 'Cancelled';
+    setEditing(false);
     $('#regModal').hidden = false;
     $('#rmClose').focus();
     showProof();
   }
-  function closeReg(){ $('#regModal').hidden = true; current = null; proofReq++; }
+  function closeReg(){ $('#regModal').hidden = true; current = null; proofReq++; setEditing(false); }
+
+  /* edit details */
+  var EDIT = { studentName: ['#reName', 'student'], birthday: ['#reBirthday', 'birthday'], programId: ['#reProgram', 'programId'],
+    address: ['#reAddress', 'address'], parentName: ['#reParent', 'parent'], contact: ['#reContact', 'contact'], email: ['#reEmail', 'email'] };
+  var editStart = {};
+  function setEditing(on){
+    $('#rmForm').hidden = !on; $('#rmView').hidden = on; $('#rmEditBtn').hidden = on;
+  }
+  function editChanges(){       // only the fields staff changed, so old records with blanks can still be edited
+    var out = {};
+    if ($('#rmForm').hidden) return out;
+    Object.keys(EDIT).forEach(function(k){ var v = $(EDIT[k][0]).value; if (v !== editStart[k]) out[k] = v; });
+    return out;
+  }
+  function leaveEdit(){ return !Object.keys(editChanges()).length || confirm('Discard your changes?'); }
+  function tryCloseReg(){ if (leaveEdit()) closeReg(); }
+  $('#rmEditBtn').addEventListener('click', function(){
+    var r = current;
+    var known = data.programs.some(function(g){ return g.id === r.programId; });
+    $('#reProgram').innerHTML = options(data.programs, 'No program', 'id', 'name',
+      r.programId && !known ? '<option value="' + esc(r.programId) + '">' + esc(r.program) + '</option>' : '');
+    $('#reBirthday').max = data.today;
+    Object.keys(EDIT).forEach(function(k){ var f = $(EDIT[k][0]); f.value = r[EDIT[k][1]]; editStart[k] = f.value; });
+    setEditing(true); $('#reName').focus();
+  });
+  $('#reCancel').addEventListener('click', function(){ if (leaveEdit()) setEditing(false); });
+  $('#rmForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var r = current, changes = editChanges();
+    if (!Object.keys(changes).length) { setEditing(false); return; }
+    var done = busy($('#reSave'), 'Saving…');
+    $('#reCancel').disabled = true;
+    call('adminEditRegistration', r.row, r.stamp, changes).then(function(d){
+      done(); $('#reCancel').disabled = false; setData(d);
+      if (current === r) openReg(r.row);
+      toast('Details saved');
+    }).catch(function(err){ done(); $('#reCancel').disabled = false; fail(err); });
+  });
+
+  /* delete (cancelled only) */
+  function deleteReg(r, btn){
+    if (!confirm('Delete the registration of ' + r.student + '? This removes it from the Google Sheet' +
+      (r.hasProof ? ' and moves the payment photo to the Drive trash' : '') + '.')) return;
+    var done = busy(btn, 'Deleting…');
+    call('adminDeleteRegistration', r.row, r.stamp).then(function(d){
+      done(); if (current === r) closeReg();
+      setData(d); toast(r.student + ' deleted');
+    }).catch(function(err){ done(); fail(err); });
+  }
+  $('#rmDelete').addEventListener('click', function(){ deleteReg(current, this); });
+  $('#regRows').addEventListener('click', function(e){
+    var b = e.target.closest('[data-delete]'); if (b) deleteReg(findReg(+b.dataset.delete), b);
+  });
   function showProof(){
     var r = current, box = $('#rmProof');
     box.classList.remove('zoom');
@@ -998,9 +1086,9 @@ body.page-form{background:var(--bg)}
     var b = e.target.closest('[data-open]');
     if (b) { e.preventDefault(); openReg(+b.dataset.open); }
   });
-  $('#rmClose').addEventListener('click', closeReg);
-  $('#regModal').addEventListener('click', function(e){ if (e.target === this) closeReg(); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('#regModal').hidden) closeReg(); });
+  $('#rmClose').addEventListener('click', tryCloseReg);
+  $('#regModal').addEventListener('click', function(e){ if (e.target === this) tryCloseReg(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('#regModal').hidden) tryCloseReg(); });
   $('#rmProof').addEventListener('click', function(e){ if (e.target.tagName === 'IMG') this.classList.toggle('zoom'); });
 
   $('#rmStatus').addEventListener('change', function(){
@@ -1008,6 +1096,7 @@ body.page-form{background:var(--bg)}
     sel.disabled = true;
     call('adminUpdateRegistration', r.row, r.stamp, { status: status }).then(function(){
       r.status = status; sel.className = 'status-select ' + status; sel.disabled = false;
+      if (current === r) $('#rmDeleteRow').hidden = status !== 'Cancelled';
       renderRegs(); renderDashboard(); toast(r.student + ' marked ' + status);
     }).catch(function(err){ sel.value = before; sel.disabled = false; fail(err); });
   });

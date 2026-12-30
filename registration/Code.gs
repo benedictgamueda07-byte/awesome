@@ -2,7 +2,7 @@
  * UpKidz — Online Student Registration (Google Apps Script web app)
  *
  * Features: parent form, registration links, programs, promos (e.g. Early Bird with dates),
- *           follow-up status and a staff dashboard with KPIs.
+ *           follow-up status, editing and deleting registrations, and a staff dashboard with KPIs.
  *
  * Files in the Apps Script project:  Code.gs  ·  Index.html  (one page: parent form + staff page)
  *
@@ -31,7 +31,8 @@ const PROGRAM_SHEET = 'Programs';
 const REG_HEADERS = ['Timestamp', 'Student Full Name', 'Birthday', 'Address',
   'Parent/Guardian Name', 'Contact Number', 'Link', 'Link ID', 'Status', 'Promo', 'Promo ID', 'Program', 'Program ID', 'Parent Email',
   'Branch', 'Payment Proof', 'Payment Proof File ID'];
-const COL = { status: 9, branch: 15, proofUrl: 16, proofId: 17 };   // 1-based sheet columns
+const COL = { student: 2, birthday: 3, address: 4, parent: 5, contact: 6, status: 9, program: 12, programId: 13,
+  email: 14, branch: 15, proofUrl: 16, proofId: 17 };   // 1-based sheet columns
 const LINK_HEADERS = ['Link ID', 'Label', 'Created', 'Max Registrations', 'Active'];
 const PROGRAM_HEADERS = ['Program ID', 'Name', 'Description', 'Shown to Parents'];
 const PROMO_HEADERS = ['Promo ID', 'Name', 'Details', 'Start Date', 'End Date', 'Link ID', 'Active'];
@@ -379,18 +380,118 @@ function parseYmd_(s) {
 function adminUpdateRegistration(pass, row, stamp, changes) {
   checkPass_(pass);
   changes = changes || {};
-  const sheet = getRegSheet_();
-  row = regRow_(sheet, row, stamp);
-  if (changes.status != null) {
-    if (STATUSES.indexOf(changes.status) < 0) throw new Error('Unknown status.');
-    sheet.getRange(row, COL.status).setValue(changes.status);
+  return withLock_(() => {
+    const sheet = getRegSheet_();
+    row = regRow_(sheet, row, stamp);
+    if (changes.status != null) {
+      if (STATUSES.indexOf(changes.status) < 0) throw new Error('Unknown status.');
+      sheet.getRange(row, COL.status).setValue(changes.status);
+    }
+    if (changes.branch != null) {
+      const branch = String(changes.branch);
+      if (branch && getSettings_().branches.indexOf(branch) < 0) throw new Error('Unknown branch.');
+      sheet.getRange(row, COL.branch).setValue(branch);
+    }
+    return { ok: true };
+  });
+}
+
+/**
+ * Edit the student and parent details of a registration. d holds only the fields that changed:
+ * { studentName, birthday (yyyy-MM-dd), address, programId, parentName, contact, email }
+ */
+function adminEditRegistration(pass, row, stamp, d) {
+  checkPass_(pass);
+  const cells = editedCells_(d || {});       // checks everything before anything is written
+  withLock_(() => {
+    const sheet = getRegSheet_();
+    row = regRow_(sheet, row, stamp);
+    cells.forEach(c => sheet.getRange(row, c[0]).setValue(c[1]));
+  });
+  return adminGetData(pass);
+}
+
+/** Validates edited details and returns them as [column, value] pairs. */
+function editedCells_(d) {
+  const line = (v, max) => String(v).trim().replace(/\s+/g, ' ').slice(0, max);
+  const text = v => v ? "'" + v : '';        // always plain text: never a formula, number or date
+  const cells = [];
+
+  if (d.studentName != null) {
+    const v = line(d.studentName, 120);
+    if (v.length < 2) throw new Error("Please enter the student's full name.");
+    cells.push([COL.student, text(v)]);
   }
-  if (changes.branch != null) {
-    const branch = String(changes.branch);
-    if (branch && getSettings_().branches.indexOf(branch) < 0) throw new Error('Unknown branch.');
-    sheet.getRange(row, COL.branch).setValue(branch);
+  if (d.birthday != null) {
+    const v = parseYmd_(d.birthday);
+    if (!v || v > new Date() || Number(String(d.birthday).slice(0, 4)) < 1900) {
+      throw new Error('Please enter a valid birthday (not in the future).');
+    }
+    cells.push([COL.birthday, v]);
   }
-  return { ok: true };
+  if (d.address != null) {
+    const v = String(d.address).trim().slice(0, 400);
+    if (v.length < 5) throw new Error('Please enter a complete address.');
+    cells.push([COL.address, text(v)]);
+  }
+  if (d.programId != null) {
+    const id = String(d.programId);
+    const program = readPrograms_().filter(g => g.id === id)[0];
+    if (id && !program) throw new Error('That program no longer exists. Please refresh.');
+    cells.push([COL.program, program ? text(program.name) : ''], [COL.programId, text(id)]);
+  }
+  if (d.parentName != null) {
+    const v = line(d.parentName, 120);
+    if (v.length < 2) throw new Error("Please enter the parent/guardian's name.");
+    cells.push([COL.parent, text(v)]);
+  }
+  if (d.contact != null) {
+    const v = line(d.contact, 30), digits = v.replace(/\D/g, '');
+    if (!/^[+(\d][\d\s()-]*$/.test(v) || digits.length < 7 || digits.length > 15) {
+      throw new Error('Please enter a valid contact number.');
+    }
+    cells.push([COL.contact, text(v)]);
+  }
+  if (d.email != null) {
+    const v = line(d.email, 200).toLowerCase();
+    if (v.length > 120 || !/^[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}$/.test(v)) {
+      throw new Error('Please enter a valid email address.');
+    }
+    cells.push([COL.email, text(v)]);
+  }
+  return cells;
+}
+
+/** Deletes a registration for good. Only works while its status is Cancelled. */
+function adminDeleteRegistration(pass, row, stamp) {
+  checkPass_(pass);
+  const proofId = withLock_(() => {
+    const sheet = getRegSheet_();
+    row = regRow_(sheet, row, stamp);
+    if (sheet.getRange(row, COL.status).getValue() !== 'Cancelled') {
+      throw new Error('Only cancelled registrations can be deleted. Please refresh.');
+    }
+    const id = String(sheet.getRange(row, COL.proofId).getValue() || '');
+    // Google Sheets refuses to delete the last row under the header.
+    if (sheet.getMaxRows() <= 2) sheet.insertRowAfter(sheet.getMaxRows());
+    sheet.deleteRow(row);
+    return id;
+  });
+  if (proofId) { try { DriveApp.getFileById(proofId).setTrashed(true); } catch (e) {} }
+  return adminGetData(pass);
+}
+
+/** Runs fn while no one else can change the sheet, so a deleted row can't shift another change onto the wrong student. */
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const result = fn();
+    SpreadsheetApp.flush();
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** Returns the proof-of-payment photo of one registration as a data URL (or null). */
@@ -443,10 +544,13 @@ function adminUploadProof(pass, row, stamp, base64, mime) {
 
 function adminRemoveProof(pass, row, stamp) {
   checkPass_(pass);
-  const sheet = getRegSheet_();
-  row = regRow_(sheet, row, stamp);
-  const id = String(sheet.getRange(row, COL.proofId).getValue() || '');
-  sheet.getRange(row, COL.proofUrl, 1, 2).clearContent();
+  const id = withLock_(() => {
+    const sheet = getRegSheet_();
+    row = regRow_(sheet, row, stamp);
+    const oldId = String(sheet.getRange(row, COL.proofId).getValue() || '');
+    sheet.getRange(row, COL.proofUrl, 1, 2).clearContent();
+    return oldId;
+  });
   if (id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} }
   return { ok: true };
 }
